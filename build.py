@@ -21,6 +21,7 @@ import struct
 import sys
 import time
 import zlib
+import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -190,56 +191,283 @@ def _argos_translate(texts):
         print(f"Argos 翻譯失敗，改試線上翻譯：{exc}", file=sys.stderr)
         return None
 
+# ---------- 翻譯品質：正規化、專名、完整性檢查 ----------
+# 引擎優先序：快取 -> Google（降速重試）-> MyMemory（額度小，只救
+# 標題等短句）-> Argos 離線（最後手段）。全部免費、無金鑰。
+TRANSLATION_STATS = {"cache": 0, "google": 0, "mymemory": 0, "argos": 0,
+                     "failed": 0, "suspect_rejected": 0, "retranslated": 0}
+_MYMEMORY_BUDGET = {"remaining": 4500}  # 匿名 5000 字/日，留餘裕
+_GLOSSARY = [
+    ("Sheikh Hasina", "謝赫·哈西娜"), ("Donald Trump", "川普"),
+    ("Joe Biden", "拜登"), ("Xi Jinping", "習近平"),
+    ("Vladimir Putin", "普丁"), ("Volodymyr Zelenskyy", "澤倫斯基"),
+    ("Volodymyr Zelensky", "澤倫斯基"),
+    ("Benjamin Netanyahu", "納坦雅胡"), ("Narendra Modi", "莫迪"),
+    ("Keir Starmer", "施凱爾"), ("Emmanuel Macron", "馬克宏"),
+    ("Friedrich Merz", "梅爾茨"), ("Bangladesh", "孟加拉"),
+    ("Kyiv", "基輔"), ("Gaza", "加薩"), ("Kremlin", "克里姆林宮"),
+    ("White House", "白宮"), ("Downing Street", "唐寧街"),
+    ("Hong Kong", "香港"), ("Taipei", "台北"), ("Beijing", "北京"),
+    ("Washington", "華盛頓"), ("London", "倫敦"), ("Paris", "巴黎"),
+    ("Berlin", "柏林"), ("Moscow", "莫斯科"), ("Tokyo", "東京"),
+    ("Seoul", "首爾"), ("Ukraine", "烏克蘭"), ("Israel", "以色列"),
+    ("Zelensky", "澤倫斯基"), ("Trump", "川普"), ("Hasina", "哈西娜"),
+    ("Netanyahu", "納坦雅胡"), ("Putin", "普丁"), ("Modi", "莫迪"),
+]
+_PHRASE_FIXES = [
+    ("違抗的音符", "強硬聲明"), ("反抗的音符", "強硬聲明"),
+    ("挑釁的音符", "強硬聲明"), ("謝赫哈西娜", "謝赫·哈西娜"),
+    ("謝赫·雜湊納", "謝赫·哈西娜"), ("特朗普", "川普"),
+    ("謝赫·哈西娜（謝赫·哈西娜）", "謝赫·哈西娜"),
+    ("謝赫·哈西娜 (謝赫·哈西娜)", "謝赫·哈西娜"),
+    ("澤連斯基", "澤倫斯基"), ("普京", "普丁"),
+]
+_CJK = r"\u4e00-\u9fff"
+
+
+def normalize_zh(text):
+    """譯文標點與格式正規化：半形標點轉全形、數字千分位、
+    中英文適當空格、專名統一。"""
+    if not text:
+        return text
+    text = text.strip()
+    for en, zh in _GLOSSARY:
+        text = re.sub(r"(?<![A-Za-z])" + re.escape(en) + r"(?![A-Za-z])", zh, text)
+    for wrong, right in _PHRASE_FIXES:
+        text = text.replace(wrong, right)
+    # 數字千分位空格：1 400 -> 1,400（重複處理 1 400 000）
+    for _ in range(3):
+        text = re.sub(r"(\d)\s(\d{3})(?=\D|$)", r"\1,\2", text)
+    # 引號轉全形（內容含中文時）
+    text = re.sub(r'"([^"]*[' + _CJK + r'][^"]*)"', r"「\1」", text)
+    # 半形標點轉全形（避開小數點、網址、時間）
+    text = re.sub(r"(?<=[" + _CJK + r"）」』%])\s*,\s*", "，", text)
+    text = re.sub(r"(?<=\d)\s*,\s+(?=[" + _CJK + r"])", "，", text)
+    text = re.sub(r"(?<=[" + _CJK + r"])\s*;\s*", "；", text)
+    text = re.sub(r"(?<=[" + _CJK + r"])\s*:\s*", "：", text)
+    text = re.sub(r"(?<=[" + _CJK + r"])\s*\?(?=\s|$|[」』）])", "？", text)
+    text = re.sub(r"(?<=[" + _CJK + r"])\s*!(?=\s|$|[」』）])", "！", text)
+    text = re.sub(r"(?<=[" + _CJK + r"」』）])\s*\.(?=\s|$|[」』）])", "。", text)
+    # 中文之間多餘空格移除；中英文之間補空格
+    text = re.sub(r"(?<=[" + _CJK + r"])\s+(?=[" + _CJK + r"])", "", text)
+    text = re.sub(r"(?<=[" + _CJK + r"])(?=[A-Za-z0-9])", " ", text)
+    text = re.sub(r"(?<=[A-Za-z0-9])(?=[" + _CJK + r"])", " ", text)
+    text = re.sub(r"\s+([，。；：？！、」』）])", r"\1", text)
+    text = re.sub(r"([「『（])\s+", r"\1", text)
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def translation_suspect(source, zh):
+    """完整性檢查：譯文明顯過短、漏數字或仍多為英文時判定可疑。"""
+    if not zh:
+        return True
+    src_words = len(re.findall(r"[A-Za-z]+", source))
+    cjk = len(re.findall(r"[" + _CJK + r"]", zh))
+    if src_words >= 8 and cjk < src_words * 1.1:
+        return True
+    if len(source) > 30 and len(zh) < len(source) * 0.22:
+        return True
+    src_numbers = set(re.findall(r"\d[\d,]*", source))
+    zh_numbers = set(n.replace(",", "") for n in re.findall(r"\d[\d,]*", zh))
+    if src_numbers and not {n.replace(",", "") for n in src_numbers} <= zh_numbers:
+        # 年份等數字漏譯（容許中文數字表達的情況除外，寧可重譯確認）
+        if not re.search(r"[一二三四五六七八九十百千萬億]", zh):
+            return True
+    latin_words = len(re.findall(r"[A-Za-z]{3,}", zh))
+    if latin_words > max(4, cjk):
+        return True
+    return False
+
+
+def _translation_cache():
+    path = FACT_CACHE_DIR / "translations.json"
+    try:
+        return path, json.loads(path.read_text(encoding="utf-8"))
+    except Exception:
+        return path, {}
+
+
+_GOOGLE_DOWN = {"down": False}
+
+
 def _google_translate(texts):
-    """deep-translator GoogleTranslator；合併成少數請求以降低限流機率。"""
+    """Google 翻譯：小批次、循序、退避重試；合併失敗改逐句慢速。
+    一旦被限流就熔斷本輪後續請求，避免逐句重試拖慢建置，
+    直接交給 MyMemory／Argos。"""
+    if _GOOGLE_DOWN["down"]:
+        return [None] * len(texts)
     try:
         from deep_translator import GoogleTranslator
     except Exception:
-        return None
+        return [None] * len(texts)
     sep = "\n@@@\n"
+    translator = GoogleTranslator(source="en", target="zh-TW")
+
+    def call(joined):
+        for attempt, wait in enumerate((0, 3, 8)):
+            if wait:
+                time.sleep(wait)
+            try:
+                return translator.translate(joined)
+            except Exception as exc:
+                print(f"Google 翻譯失敗（第 {attempt + 1} 次）：{exc}",
+                      file=sys.stderr)
+                if "too many" in str(exc).lower() or "429" in str(exc):
+                    _GOOGLE_DOWN["down"] = True
+                    return None
+        return None
+
     out, chunk, chunk_len = [], [], 0
 
     def flush(chunk):
         if not chunk:
             return []
-        joined = sep.join(chunk)
-        for attempt in range(2):
-            try:
-                result = GoogleTranslator(
-                    source="en", target="zh-TW"
-                ).translate(joined)
-                parts = [p.strip() for p in result.split("@@@")]
-                if len(parts) == len(chunk):
-                    return parts
-                break
-            except Exception as exc:
-                print(f"Google 翻譯失敗（第 {attempt + 1} 次）：{exc}",
-                      file=sys.stderr)
-                time.sleep(2 * (attempt + 1))
-        return [None] * len(chunk)
+        result = call(sep.join(chunk))
+        if result:
+            parts = [part.strip() for part in result.split("@@@")]
+            if len(parts) == len(chunk):
+                return parts
+        if len(chunk) == 1:
+            return [None]
+        # 合併失敗：降速逐句重試（限流熔斷時不逐句硬撐）
+        if _GOOGLE_DOWN["down"]:
+            return [None] * len(chunk)
+        singles = []
+        for text in chunk:
+            time.sleep(1.2)
+            singles.append(call(text))
+        return singles
 
     for text in texts:
-        if chunk and chunk_len + len(text) > 3500:
+        if chunk and chunk_len + len(text) > 1800:
             out.extend(flush(chunk))
             chunk, chunk_len = [], 0
+            time.sleep(0.8)
         chunk.append(text)
         chunk_len += len(text) + len(sep)
     out.extend(flush(chunk))
     return out
 
 
-def translate_english(texts):
-    """英文 -> 繁體中文。回傳與輸入等長的清單，失敗項目為 None。"""
+def _mymemory_translate(text):
+    """MyMemory 免費 API（匿名 5000 字/日、單次 q 上限 500 bytes）。
+    只用於救援短句並受每輪預算限制；查證自官方 usage limits 頁。"""
+    if len(text) > _MYMEMORY_BUDGET["remaining"]:
+        return None
+    chunks, current = [], ""
+    for sentence in re.split(r"(?<=[.!?])\s+", text):
+        if len((current + " " + sentence).encode()) > 450 and current:
+            chunks.append(current)
+            current = sentence
+        else:
+            current = (current + " " + sentence).strip()
+    if current:
+        chunks.append(current)
+    if any(len(c.encode()) > 500 for c in chunks):
+        return None
+    translated = []
+    for chunk in chunks:
+        query = urllib.parse.urlencode(
+            {"q": chunk, "langpair": "en|zh-TW"})
+        req = urllib.request.Request(
+            "https://api.mymemory.translated.net/get?" + query,
+            headers={"User-Agent": "NOIZ/1.0 (news reader)"})
+        try:
+            with urllib.request.urlopen(req, timeout=15) as resp:
+                data = json.loads(resp.read().decode("utf-8", "ignore"))
+        except Exception as exc:
+            print(f"MyMemory 翻譯失敗：{exc}", file=sys.stderr)
+            return None
+        if data.get("quotaFinished"):
+            _MYMEMORY_BUDGET["remaining"] = 0
+            return None
+        result = (data.get("responseData") or {}).get("translatedText", "")
+        if str(data.get("responseStatus")) not in ("200", "None") \
+                or not result or "QUERY LENGTH LIMIT" in result \
+                or "INVALID" in result.upper()[:40]:
+            return None
+        translated.append(result.strip())
+        _MYMEMORY_BUDGET["remaining"] -= len(chunk)
+        time.sleep(0.4)
+    return "".join(translated)
+
+
+def translate_english(texts, return_meta=False):
+    """英文 -> 繁體中文。快取 -> Google -> MyMemory（短句救援）
+    -> Argos 離線；每階段做完整性檢查，可疑譯文自動換引擎重譯。
+    回傳等長清單（失敗 None）；return_meta 時另回傳每項
+    {engine, ok}。"""
     if not texts:
-        return []
-    # 先試 Google（品質較好，一次合併請求）；被限流時改用 Argos 離線模型。
-    result = _google_translate(texts)
-    if result is None or all(t is None for t in result):
-        result = _argos_translate(texts)
-    if result is None:
-        return [None] * len(texts)
-    # Argos 輸出多為簡體，再用 OpenCC 轉繁體；Google 已是繁體，轉換無害。
-    return [to_traditional(t) if t else None for t in result]
+        return ([], []) if return_meta else []
+    results = [None] * len(texts)
+    meta = [{"engine": None, "ok": False} for _ in texts]
+    cache_path, cache = _translation_cache()
+    pending = []
+    for i, text in enumerate(texts):
+        if not text:
+            results[i] = text
+            meta[i] = {"engine": "cache", "ok": True}
+            continue
+        key = hashlib.sha1(text.encode()).hexdigest()
+        hit = cache.get(key)
+        if hit and not translation_suspect(text, hit):
+            results[i] = normalize_zh(hit)
+            meta[i] = {"engine": "cache", "ok": True}
+            TRANSLATION_STATS["cache"] += 1
+        else:
+            pending.append(i)
+
+    def accept(index, zh, engine):
+        zh = normalize_zh(to_traditional(zh)) if zh else None
+        if zh and not translation_suspect(texts[index], zh):
+            results[index] = zh
+            meta[index] = {"engine": engine, "ok": True}
+            TRANSLATION_STATS[engine] += 1
+            if engine in ("google", "mymemory"):
+                cache[hashlib.sha1(texts[index].encode()).hexdigest()] = zh
+            return True
+        if zh:
+            TRANSLATION_STATS["suspect_rejected"] += 1
+            # 保留可疑譯文當最後備案（之後標示不完整）
+            if results[index] is None:
+                results[index] = zh
+                meta[index] = {"engine": engine, "ok": False}
+        return False
+
+    if pending:
+        google = _google_translate([texts[i] for i in pending])
+        still = []
+        for i, zh in zip(pending, google):
+            if not accept(i, zh, "google"):
+                still.append(i)
+        pending = still
+    if pending:
+        # MyMemory 額度小：短句（標題）優先
+        still = []
+        for i in sorted(pending, key=lambda x: len(texts[x])):
+            if len(texts[i]) <= 300:
+                TRANSLATION_STATS["retranslated"] += 1
+                if accept(i, _mymemory_translate(texts[i]), "mymemory"):
+                    continue
+            still.append(i)
+        pending = still
+    if pending:
+        argos = _argos_translate([texts[i] for i in pending]) or []
+        for i, zh in zip(pending, argos):
+            TRANSLATION_STATS["retranslated"] += 1
+            accept(i, zh, "argos")
+    for i in range(len(texts)):
+        if results[i] is None:
+            TRANSLATION_STATS["failed"] += 1
+    try:
+        FACT_CACHE_DIR.mkdir(parents=True, exist_ok=True)
+        if len(cache) > 4000:
+            cache = dict(list(cache.items())[-4000:])
+        cache_path.write_text(json.dumps(cache, ensure_ascii=False),
+                              encoding="utf-8")
+    except Exception:
+        pass
+    return (results, meta) if return_meta else results
 
 
 
@@ -383,24 +611,32 @@ def translate_articles(articles):
     lang = articles[0]["lang"] if articles else "zh-Hant"
     if lang == "zh-Hans":
         for art in articles:
-            converted_title = clean_headline(to_traditional(art["title"]))
+            converted_title = clean_headline(
+                normalize_zh(to_traditional(art["title"])))
             if converted_title != art["title"]:
                 art["original_title"] = art["title"]
                 art["translation_note"] = "簡體轉繁體"
             art["title"] = converted_title
-            art["excerpt"] = to_traditional(art["excerpt"])
+            art["excerpt"] = normalize_zh(to_traditional(art["excerpt"]))
     elif lang == "en":
         texts = []
         for art in articles:
             texts.append(art["title"])
             texts.append(art["excerpt"])
-        translated = translate_english(texts)
+        translated, meta = translate_english(texts, return_meta=True)
         for i, art in enumerate(articles):
             zh_title, zh_excerpt = translated[2 * i], translated[2 * i + 1]
-            if zh_title:
+            if zh_title and meta[2 * i]["ok"]:
                 art["original_title"] = art["title"]
                 art["title"] = clean_headline(zh_title)
                 art["translation_note"] = "譯自英文原文（機器翻譯）"
+                if zh_excerpt:
+                    art["excerpt"] = zh_excerpt
+            elif zh_title:
+                # 譯文完整性不合格：中文譯題附原文，不給殘缺譯文
+                art["original_title"] = art["title"]
+                art["title"] = f"{clean_headline(zh_title)}（{art['title']}）"
+                art["translation_note"] = "機器翻譯可能不完整，附原文標題"
                 if zh_excerpt:
                     art["excerpt"] = zh_excerpt
             else:
@@ -422,13 +658,14 @@ def classify(title, excerpt, feed):
 
 def tokens(title):
     """中文雙字組 + 英文詞 + 數字，用於跨媒體標題相似度。"""
-    text = re.sub(r"[^\w\u4e00-\u9fff]", "", title.lower())
+    lowered = title.lower()
     grams = set()
-    chinese = re.findall(r"[\u4e00-\u9fff]+", text)
+    chinese = re.findall(r"[\u4e00-\u9fff]+", lowered)
     for run in chinese:
         for i in range(len(run) - 1):
             grams.add(run[i:i + 2])
-    grams.update(re.findall(r"[a-z]{3,}", text))
+    # 英文詞要在移除空白前抽取，否則整句會黏成一個 token、去重失效
+    grams.update(re.findall(r"[a-z]{3,}", lowered))
     grams.update(re.findall(r"\d+(?:\.\d+)?", title))
     return grams
 
@@ -512,6 +749,10 @@ def finalize_story(story):
         (a for a in arts if a.get("image")), None
     )
     return {
+        # 穩定 ID：以事件最早一篇報導連結為準，新報導加入也不變，
+        # 供收藏／已讀／分享錨點（#story-<id>）使用。
+        "id": hashlib.sha1(arts[0]["link"].encode()).hexdigest()[:12],
+        "has_new_progress": False,
         "title": lead["title"],
         "lead_link": lead["link"],
         "lead_outlet": lead["outlet"],
@@ -529,6 +770,9 @@ def finalize_story(story):
         "importance": importance,
         "fact_summary": [],
         "fact_summary_sources": [],
+        "timeline_nodes": [],
+        "timeline_mode": "none",
+        "timeline_note": "",
         "timeline": [
             {
                 "time": a["published"],
@@ -740,6 +984,10 @@ def _cache_path(url):
 _IMAGE_SKIP_MARKERS = (
     "logo", "icon", "avatar", "placeholder", "sprite", "favicon",
     "default", "blank", "pixel", "tracking", "banner-ad", "advert",
+    # 已知來源預設佔位圖：中央社無照片文章的 og:image 是藍色 logo 圖
+    "pic_fb", "/images/pic_", "og_default", "default_og", "share_default",
+    "fb_share", "noimage", "no_image", "no-photo", "nophoto",
+    "ogimage", "og-image-default", "site-image", "brand-image",
 )
 
 
@@ -844,7 +1092,9 @@ def fetch_article_candidates(entry):
         if cache_file.exists():
             cached = json.loads(cache_file.read_text(encoding="utf-8"))
             if cached.get("candidates"):
-                return cached["candidates"], "cache", cached.get("image", "")
+                return (cached["candidates"], "cache",
+                        _usable_image_url(cached.get("image", ""),
+                                          entry["link"]))
     except Exception:
         pass
     req = urllib.request.Request(
@@ -892,7 +1142,8 @@ def fetch_article_candidates(entry):
 # ---------- 事件發生時間抽取 ----------
 # 原則：每個脈絡節點都要有事件發生時間。相對時間（昨天、今天中午、昨晚）
 # 以該報導的發布日期（台北時間）換算成絕對日期顯示；完全沒有時間資訊
-# 才標「時間未明」，絕不假造精確時間，也不用「進展」冒充時間。
+# 才視為無具體時間，絕不假造精確時間；這類節點不逐一標示，
+# 只在含明確順序詞時以敘事階段呈現，否則不進時間軸。
 
 _CN_NUM = {"零": 0, "一": 1, "二": 2, "兩": 2, "三": 3, "四": 4, "五": 5,
            "六": 6, "七": 7, "八": 8, "九": 9}
@@ -1041,11 +1292,11 @@ def event_time(sentence, published_iso):
     回傳 dict：label（顯示文字）、sort（排序值，None 表示無法定位）、
     has_time（是否有具體時間）、precision。
     相對時間以該報導發布日期（台北時間）換算成絕對日期；
-    沒有時間資訊回傳「時間未明」，不假造。
+    沒有時間資訊回傳 has_time=False，不假造。
     """
     published = parse_date(published_iso) if published_iso else None
     pub_local = published.astimezone(TAIPEI) if published else None
-    unknown = {"label": "時間未明", "sort": None,
+    unknown = {"label": "", "sort": None,
                "has_time": False, "precision": "unknown"}
     if not pub_local:
         return unknown
@@ -1092,33 +1343,48 @@ def event_time(sentence, published_iso):
                 .date().toordinal() + 0.5,
                 "has_time": True, "precision": "month"}
 
-    # 1. 明示年月日 / 月日（含「1月2、3日」這類日期範圍，取起始日）
+    # 1. 明示年月日 / 月日（含「1月2、3日」這類日期範圍，取起始日）。
+    #    英文原文在此（翻譯前）就抽時間，涵蓋 BBC 常用的
+    #    「9 September 2025」「9 September」與「September 9, 2025」，
+    #    避免翻譯後格式改變而遺失日期。
+    explicit = None  # (year or None, month, day)
     m = re.search(
         r"(?:(\d{4})年)?\s*(\d{1,2})月\s*(\d{1,2})"
         r"(?:\s*[、至\-–~]\s*\d{1,2})?\s*日", sentence)
-    if not m:
-        m_en = re.search(
-            r"\b(january|february|march|april|may|june|july|august|"
-            r"september|october|november|december|jan|feb|mar|apr|jun|"
-            r"jul|aug|sep|sept|oct|nov|dec)\.?\s+(\d{1,2})\b", lowered)
-        if m_en:
-            month = _EN_MONTHS[m_en.group(1)[:3]]
-            m = ("en", month, int(m_en.group(2)))
     if m:
-        if isinstance(m, tuple):
-            year, month, day = pub_date.year, m[1], m[2]
+        explicit = (int(m.group(1)) if m.group(1) else None,
+                    int(m.group(2)), int(m.group(3)))
+    if explicit is None:
+        m = re.search(r"(?<!\d)((?:19|20)\d{2})[/.\-](\d{1,2})[/.\-]"
+                      r"(\d{1,2})(?!\d)", sentence)
+        if m:
+            explicit = (int(m.group(1)), int(m.group(2)), int(m.group(3)))
+    if explicit is None:
+        month_alt = (r"january|february|march|april|may|june|july|august|"
+                     r"september|october|november|december|jan|feb|mar|apr|"
+                     r"jun|jul|aug|sept|sep|oct|nov|dec")
+        m = re.search(r"\b(\d{1,2})(?:st|nd|rd|th)?\s+(" + month_alt +
+                      r")\.?(?:\s*,?\s*((?:19|20)\d{2}))?\b", lowered)
+        if m:
+            explicit = (int(m.group(3)) if m.group(3) else None,
+                        _EN_MONTHS[m.group(2)[:3]], int(m.group(1)))
         else:
-            year = int(m.group(1) or pub_date.year)
-            month, day = int(m.group(2)), int(m.group(3))
+            m = re.search(r"\b(" + month_alt +
+                          r")\.?\s+(\d{1,2})(?:st|nd|rd|th)?"
+                          r"(?:\s*,?\s*((?:19|20)\d{2}))?\b", lowered)
+            if m:
+                explicit = (int(m.group(3)) if m.group(3) else None,
+                            _EN_MONTHS[m.group(1)[:3]], int(m.group(2)))
+    if explicit:
+        year = explicit[0] or pub_date.year
         try:
-            event_date = datetime(year, month, day).date()
+            event_date = datetime(year, explicit[1], explicit[2]).date()
         except ValueError:
             event_date = None
         if event_date:
-            if not (isinstance(m, tuple) or m.group(1)):
+            if explicit[0] is None and (event_date - pub_date).days > 180:
                 # 沒寫年份且日期在半年後，多半是去年底
-                if (event_date - pub_date).days > 180:
-                    event_date = event_date.replace(year=year - 1)
+                event_date = event_date.replace(year=year - 1)
             return _timed_result(event_date, pub_date, clock, period)
 
     # 2. 相對日（昨天、今天中午、昨晚、明天…）換算絕對日期
@@ -1165,6 +1431,19 @@ def event_time(sentence, published_iso):
 
     # 5. 上週／本週／上個月／去年／明年：給出對應區間或年份
     monday = pub_date - timedelta(days=pub_date.weekday())
+    if re.search(r"下週|下周|下星期|next week", lowered):
+        start = monday + timedelta(days=7)
+        end = start + timedelta(days=6)
+        return {"label": f"後續・下週（{_date_label(start, pub_date)}–"
+                         f"{_date_label(end, pub_date)}）",
+                "sort": start.toordinal() + 0.5,
+                "has_time": True, "precision": "week"}
+    if re.search(r"下個月|下月|next month", lowered):
+        year = pub_date.year + (1 if pub_date.month == 12 else 0)
+        month = 1 if pub_date.month == 12 else pub_date.month + 1
+        return {"label": f"後續・{year}/{month}（下個月）",
+                "sort": datetime(year, month, 1).date().toordinal() + 0.5,
+                "has_time": True, "precision": "month"}
     if re.search(r"上週|上周|last week", lowered):
         start = monday - timedelta(days=7)
         end = start + timedelta(days=6)
@@ -1239,31 +1518,68 @@ def event_time(sentence, published_iso):
     return unknown
 
 
+# 敘事階段只認明確順序詞；沒有順序線索的句子回傳 None，
+# 不進時間軸（留在事實摘要），避免任意穿插假裝時序。
+_STAGE_MARKERS = [
+    ("背景", [r"此前", r"之前", r"早前", r"起初", r"最初", r"原本",
+              r"背景", r"日前", r"近日", r"previously", r"earlier",
+              r"originally", r"\bbefore\b"]),
+    ("發展", [r"隨後", r"接著", r"之後", r"後來", r"然後", r"其後",
+              r"\bthen\b", r"\blater\b", r"afterwards", r"subsequently",
+              r"following that"]),
+    ("最新進展", [r"目前", r"截至", r"最新", r"至今", r"currently",
+                  r"so far", r"\blatest\b", r"as of now"]),
+    ("後續", [r"預計", r"即將", r"將於", r"將在", r"將會", r"下一步",
+              r"計畫", r"計劃", r"打算", r"expected to", r"plans to",
+              r"\bwill\b", r"scheduled to", r"in the coming days"]),
+]
+_STAGE_ORDER = {"背景": 0, "發展": 2, "最新進展": 3, "後續": 4}
+
+
 def stage_of(sentence):
-    """沒有明示時間時，依敘事標記判斷階段（只供排序定位，不作時間標示）。"""
+    """依明確順序詞判斷敘事階段；無順序線索回傳 None。"""
     text = sentence.lower()
-    if any(m in text for m in ("此前", "早前", "起初", "最初", "過去", "背景",
-                               "日前", "近日", "previously", "earlier",
-                               "originally")):
-        return "背景"
-    if any(m in text for m in ("預計", "將於", "下一步", "計畫", "計劃",
-                               "expected to", "plans to", "will ")):
-        return "後續"
-    if any(m in text for m in ("目前", "截至", "最新", "至今", "currently",
-                               "so far", "latest")):
-        return "最新進展"
-    return "發展"
+    best = None  # (出現位置, 階段)
+    for stage, patterns in _STAGE_MARKERS:
+        for pattern in patterns:
+            m = re.search(pattern, text)
+            if m and (best is None or m.start() < best[0]):
+                best = (m.start(), stage)
+    return best[1] if best else None
+
+
+# 媒體自身行為與純評論不是事件，不進時間軸。
+_NON_EVENT_PATTERNS = [
+    r"(bbc|英國廣播公司|本報|本台|本社|記者|中央社|自由時報|公視|央廣|dw|"
+    r"德國之聲).{0,24}(接觸|聯繫|徵求|詢問|求證|置評|contacted|approached|reached out|"
+    r"sought comment|asked)",
+    r"(contacted|approached|reached out to|asked|sought).{0,60}(for comment|to comment|comment from)",
+    r"(拒絕置評|未回應.{0,8}置評|declined to comment|"
+    r"did not respond to.{0,30}comment|no response to.{0,30}comment)",
+    r"^(評論|社論|觀點|分析)[：:]",
+    r"(筆者認為|我認為|in my opinion)",
+]
+
+
+def is_non_event(sentence):
+    text = sentence.lower()
+    return any(re.search(pat, text) for pat in _NON_EVENT_PATTERNS)
 
 
 def _similar_text(a, b):
     return similarity(tokens(a), tokens(b)) > 0.5
 
 
-def build_fact_summary(pool):
-    """從候選句池挑關鍵事實：分數優先、跨來源去重、總長度設上限。"""
+def build_fact_summary(pool, exclude_texts=()):
+    """從候選句池挑關鍵事實：分數優先、跨來源去重、總長度設上限。
+    exclude_texts 中的句子（已用於時間軸）不再重複出現在摘要。"""
     ranked = sorted(pool, key=lambda c: c["score"], reverse=True)
     chosen, total = [], 0
     for cand in ranked:
+        if is_non_event(cand["text"]):
+            continue
+        if any(_similar_text(cand["text"], t) for t in exclude_texts):
+            continue
         if any(_similar_text(cand["text"], c["text"]) for c in chosen):
             continue
         if total + len(cand["text"]) > FACT_SUMMARY_MAX_CHARS and chosen:
@@ -1277,7 +1593,9 @@ def build_fact_summary(pool):
     if len(outlets) >= 2 and len({c["outlet"] for c in chosen}) < 2:
         extra = next(
             (c for c in ranked
-             if c["outlet"] not in {x["outlet"] for x in chosen}
+             if not is_non_event(c["text"])
+             and c["outlet"] not in {x["outlet"] for x in chosen}
+             and not any(_similar_text(c["text"], t) for t in exclude_texts)
              and not any(_similar_text(c["text"], x["text"]) for x in chosen)),
             None,
         )
@@ -1294,27 +1612,52 @@ _PRECISION_RANK = {"datetime": 5, "period": 4, "date": 3, "week": 2,
                    "month": 2, "year": 1, "clock_only": 2, "unknown": 0}
 
 
-def build_timeline_nodes(pool, published_iso=None):
-    """事件發展脈絡：每節點標示事件發生時間，依事件時間排序。
-
-    相對時間以各報導自己的發布日期換算絕對日期；時間未明的節點
-    依敘事階段與原文位置穿插，不假造時間。相同事實跨來源合併，
-    合併時保留較精確的時間標示。
-    """
+def _enrich_pool(pool, published_iso=None):
     enriched = []
     for cand in pool:
-        info = event_time(
-            cand["text"], cand.get("published") or published_iso)
+        info = event_time(cand["text"],
+                          cand.get("published") or published_iso)
+        stage = stage_of(cand["text"])
         enriched.append({
             **cand,
-            "time_label": info["label"],
+            "time_label": info["label"] if info["has_time"] else (stage or ""),
             "has_time": info["has_time"],
+            "label_kind": "time" if info["has_time"] else "stage",
             "precision": info["precision"],
             "_sort": info["sort"],
-            "_stage": stage_of(cand["text"]),
+            "_stage": stage,
             "outlets": [cand["outlet"]],
         })
+    return enriched
 
+
+def _sort_nodes(selected):
+    """排序規則（介面小字會向使用者說明）：
+    1. 「背景」階段節點在最前；
+    2. 有具體時間的節點是主幹，嚴格依事件時間排序；
+    3. 「發展／最新進展」階段節點排在主幹之後、未來時間節點之前，
+       「後續」階段最後。
+    階段節點不穿插在有時間節點之間，不假裝知道確切時序；
+    同階段內依原文出現順序。"""
+    def key(c):
+        if c["has_time"]:
+            published = parse_date(c.get("published") or "")
+            future = bool(published and c["_sort"] is not None
+                          and c["_sort"] > published.astimezone(TAIPEI)
+                          .date().toordinal() + 1)
+            # 未來時間節點排在「最新進展」之後、「後續」階段之前
+            return (4.5 if future else 1, c["_sort"] or 0, c["index"])
+        return (_STAGE_ORDER.get(c["_stage"], 2), c["index"], 0)
+    selected.sort(key=key)
+    for order, cand in enumerate(selected):
+        cand["_sort_key"] = order
+    return selected
+
+
+def _select_nodes(enriched, exclude_texts=(), cap=6, stage_cap=2):
+    """挑時間軸節點：優先含時間表達的事件句；無時間者必須含明確
+    順序詞（有階段）才入選，且階段節點數量設上限。相同事實跨來源
+    合併，保留較精確的時間標示。"""
     def desirability(c):
         bonus = 2.5 if c["has_time"] else 0.0
         bonus += _PRECISION_RANK.get(c["precision"], 0) * 0.3
@@ -1322,55 +1665,104 @@ def build_timeline_nodes(pool, published_iso=None):
             bonus += 1.0
         return c["score"] + bonus
 
-    selected = []
+    selected, stage_count = [], 0
     for cand in sorted(enriched, key=desirability, reverse=True):
+        if is_non_event(cand["text"]):
+            continue
+        if not cand["has_time"] and not cand["_stage"]:
+            continue  # 無時間也無順序線索：不進時間軸
+        if any(_similar_text(cand["text"], t) for t in exclude_texts):
+            continue
         duplicate = next(
-            (s for s in selected if _similar_text(cand["text"], s["text"])),
+            (x for x in selected if _similar_text(cand["text"], x["text"])),
             None,
         )
         if duplicate:
             if cand["outlet"] not in duplicate["outlets"]:
                 duplicate["outlets"].append(cand["outlet"])
-            # 同一事實保留較精確的事件時間
             if _PRECISION_RANK.get(cand["precision"], 0) > \
                     _PRECISION_RANK.get(duplicate["precision"], 0):
-                for key in ("time_label", "has_time", "precision", "_sort"):
+                was_stage = not duplicate["has_time"]
+                for key in ("time_label", "has_time", "label_kind",
+                            "precision", "_sort", "_stage"):
                     duplicate[key] = cand[key]
+                if was_stage and duplicate["has_time"]:
+                    stage_count -= 1
             continue
-        selected.append(cand)
-        if len(selected) >= 6:
+        if not cand["has_time"] and stage_count >= stage_cap:
+            continue
+        selected.append(dict(cand))
+        if not cand["has_time"]:
+            stage_count += 1
+        if len(selected) >= cap:
             break
+    return _sort_nodes(selected)
 
-    # 時間未明／只有時刻的節點：依敘事階段與原文位置估計排序位置，
-    # 穿插在有時間的節點之間（僅供排序，標示仍為時間未明）。
-    timed = [c["_sort"] for c in selected if c["_sort"] is not None]
-    max_index = max((c["index"] for c in selected), default=1) or 1
-    for cand in selected:
-        if cand["_sort"] is not None:
-            cand["_sort_key"] = cand["_sort"]
-            continue
-        if timed:
-            low, high = min(timed), max(timed)
-            if cand["_stage"] == "背景":
-                cand["_sort_key"] = low - 0.5 + cand["index"] * 0.001
-            elif cand["_stage"] in ("後續", "最新進展"):
-                cand["_sort_key"] = high + 0.5 + cand["index"] * 0.001
-            elif high > low:
-                cand["_sort_key"] = low + (high - low) * \
-                    (cand["index"] / (max_index + 1))
-            else:
-                cand["_sort_key"] = low + cand["index"] * 0.001
+
+def _excerpt_texts(story):
+    """詳情頁無事實摘要時會顯示的 RSS 摘要句（節點需與之去重）。"""
+    excerpts = list(dict.fromkeys(
+        t["excerpt"] for t in story["timeline"] if t.get("excerpt")))[:2]
+    texts = []
+    for excerpt in excerpts:
+        texts.extend(split_sentences(excerpt))
+    return texts
+
+
+def assemble_content(story, pool, allow_summary):
+    """組裝一則新聞的事實摘要與脈絡呈現，回傳 (bullets, nodes, mode)。
+
+    mode="timeline"：至少 2 個有具體時間的節點，顯示事件發展脈絡；
+      時間軸優先取含時間的句子，摘要避開已用句子，兩邊互斥。
+    mode="background"：有時間節點不足 2 個，改顯示「背景與後續」
+      （最多 3 點，階段標示），摘要優先取核心事實。
+    mode="none"：節點不足以構成脈絡，不顯示該區塊（摘要已足夠）。
+    """
+    enriched = _enrich_pool(pool, story["latest"])
+    bullets, nodes, mode = [], [], "none"
+    if allow_summary:
+        provisional = _select_nodes(enriched, cap=6, stage_cap=2)
+        if sum(1 for n in provisional if n["has_time"]) >= 2:
+            nodes, mode = provisional, "timeline"
+            bullets = build_fact_summary(
+                pool, exclude_texts=[n["text"] for n in nodes])
+            def _valid(bs):
+                return bs and (len(bs) >= 2 or
+                               sum(len(b["text"]) for b in bs) >= 80)
+            if not _valid(bullets):
+                # 摘要被時間軸擠掉時，縮減節點（只留有時間者、最多 4 個）
+                # 再試，兩邊仍互斥
+                trimmed = _sort_nodes(
+                    [n for n in nodes if n["has_time"]][:4])
+                retry = build_fact_summary(
+                    pool, exclude_texts=[n["text"] for n in trimmed])
+                if _valid(retry):
+                    nodes, bullets = trimmed, retry
         else:
-            stage_rank = {"背景": -2.0, "發展": 0.0,
-                          "最新進展": 1.0, "後續": 2.0}.get(
-                              cand["_stage"], 0.0)
-            cand["_sort_key"] = stage_rank + cand["index"] * 0.01
-    selected.sort(key=lambda c: (c["_sort_key"], c["index"]))
-    return selected
+            bullets = build_fact_summary(pool)
+    if mode != "timeline":
+        valid = bullets and (len(bullets) >= 2 or
+                             sum(len(b["text"]) for b in bullets) >= 80)
+        if not valid:
+            bullets = []
+        exclude = [b["text"] for b in bullets] or _excerpt_texts(story)
+        nodes = _select_nodes(enriched, exclude_texts=exclude,
+                              cap=3, stage_cap=3)
+        if len(nodes) >= 2 or (len(nodes) == 1 and not bullets
+                               and allow_summary is False):
+            mode = "background"
+        elif len(nodes) >= 2:
+            mode = "background"
+        else:
+            nodes, mode = [], "none"
+    elif bullets and not (len(bullets) >= 2 or
+                          sum(len(b["text"]) for b in bullets) >= 80):
+        bullets = []
+    return bullets, nodes, mode
 
 
-def fallback_nodes(story):
-    """抓不到原文時，用 RSS 摘要句子做 1-2 個關鍵事實節點。"""
+def fallback_pool(story):
+    """抓不到原文時，用 RSS 摘要句子當候選池。"""
     pool = []
     for entry in story["timeline"]:
         for index, raw in enumerate(split_sentences(entry["excerpt"])):
@@ -1380,14 +1772,13 @@ def fallback_nodes(story):
             pool.append({
                 "text": compress_sentence(sentence),
                 "index": index,
-                "score": sentence_score(sentence, index, tokens(story["title"])),
+                "score": sentence_score(sentence, index,
+                                        tokens(story["title"])),
                 "outlet": entry["outlet"],
                 "lang": entry.get("lang", "zh-Hant"),
                 "published": entry.get("time"),
             })
-    if not pool:
-        return []
-    return build_timeline_nodes(pool, story["latest"])[:2]
+    return pool
 
 
 def enrich_stories(stories):
@@ -1457,6 +1848,33 @@ def enrich_stories(stories):
                 story["image"] = image
                 story["image_outlet"] = entry["outlet"]
                 break
+    # 佔位圖偵測：同一圖片 URL 在本輪 ≥3 則不同新聞重複出現，
+    # 判定為來源預設圖（如中央社 logo），全部剔除；同事件改選
+    # 其他來源的真實新聞圖，沒有就維持純文字，不用 logo 充數。
+    from collections import Counter
+    image_counts = Counter(s["image"] for s in stories if s.get("image"))
+    placeholder_urls = {url for url, count in image_counts.items()
+                        if count >= 3}
+    placeholder_removed = 0
+    if placeholder_urls:
+        for story in stories:
+            for entry in story["timeline"]:
+                if entry.get("image") in placeholder_urls:
+                    entry["image"] = ""
+            if story.get("image") in placeholder_urls:
+                placeholder_removed += 1
+                story["image"] = ""
+                story["image_outlet"] = ""
+                # 優先其他來源的真實圖，其次同來源的真實圖
+                entries = sorted(
+                    story["timeline"],
+                    key=lambda e: e["outlet"] == "中央社")
+                for entry in entries:
+                    image = fetched_images.get(id(entry)) or entry.get("image")
+                    if image and image not in placeholder_urls:
+                        story["image"] = image
+                        story["image_outlet"] = entry["outlet"]
+                        break
     images_after = sum(1 for s in targets if s.get("image"))
 
     # 先組裝未翻譯的摘要與節點，收集英文句子一次批次翻譯
@@ -1478,37 +1896,30 @@ def enrich_stories(stories):
                             "published": entry.get("time"),
                         })
         if pool:
-            bullets = build_fact_summary(pool)
-            nodes = build_timeline_nodes(pool, story["latest"])
-            if len(bullets) >= 2 or sum(len(b["text"]) for b in bullets) >= 80:
-                story["fact_summary"] = [
-                    {"text": b["text"], "outlet": b["outlet"],
-                     "lang": b["lang"]}
-                    for b in bullets
-                ]
-                story["fact_summary_sources"] = sorted(
-                    {b["outlet"] for b in bullets})
-                summary_count += 1
-            story["timeline_nodes"] = [
-                {"text": n["text"], "time_label": n["time_label"],
-                 "has_time": n["has_time"], "_sort_key": n["_sort_key"],
-                 "outlets": n["outlets"], "lang": n["lang"]}
-                for n in nodes
-            ]
+            bullets, nodes, mode = assemble_content(story, pool, True)
         else:
-            story["timeline_nodes"] = [
-                {"text": n["text"], "time_label": n["time_label"],
-                 "has_time": n["has_time"], "_sort_key": n["_sort_key"],
-                 "outlets": n["outlets"], "lang": n["lang"]}
-                for n in fallback_nodes(story)
+            bullets, nodes, mode = assemble_content(
+                story, fallback_pool(story), False)
+        if bullets:
+            story["fact_summary"] = [
+                {"text": b["text"], "outlet": b["outlet"], "lang": b["lang"]}
+                for b in bullets
             ]
-        if len(story["timeline_nodes"]) < 2 or len(story["outlets"]) < 2:
-            story["timeline_note"] = "目前僅有單一時間點的報導，尚無後續發展。"
-        else:
-            story["timeline_note"] = ""
+            story["fact_summary_sources"] = sorted(
+                {b["outlet"] for b in bullets})
+            summary_count += 1
+        story["timeline_mode"] = mode
+        story["timeline_nodes"] = [
+            {"text": n["text"], "time_label": n["time_label"],
+             "has_time": n["has_time"], "label_kind": n["label_kind"],
+             "stage": n["_stage"], "_sort_key": n["_sort_key"],
+             "outlets": n["outlets"], "lang": n["lang"]}
+            for n in nodes
+        ]
+        story["timeline_note"] = ""
         for item in story["fact_summary"] + story["timeline_nodes"]:
             if item.get("lang") == "zh-Hans":
-                item["text"] = to_traditional(item["text"])
+                item["text"] = normalize_zh(to_traditional(item["text"]))
             elif item.get("lang") == "en":
                 english_refs.append(item)
                 english_texts.append(item["text"])
@@ -1536,6 +1947,8 @@ def enrich_stories(stories):
                     if node.get("has_time") and not dup.get("has_time"):
                         dup["time_label"] = node["time_label"]
                         dup["has_time"] = True
+                        dup["label_kind"] = "time"
+                        dup["stage"] = node.get("stage")
                         dup["_sort_key"] = node["_sort_key"]
                 else:
                     deduped.append(node)
@@ -1545,8 +1958,29 @@ def enrich_stories(stories):
     for story in stories:
         story["fact_summary"] = [
             f for f in story["fact_summary"] if "�" not in f["text"]]
-        story["timeline_nodes"] = [
-            n for n in story["timeline_nodes"] if "�" not in n["text"]]
+        nodes = [n for n in story["timeline_nodes"]
+                 if "�" not in n["text"] and n.get("time_label")]
+        # 翻譯後若節點與摘要變成同一句，移除節點（兩邊互斥）
+        nodes = [n for n in nodes
+                 if not any(_similar_text(n["text"], f["text"])
+                            for f in story["fact_summary"])]
+        # 翻譯去重後重新判定呈現方式，避免有時間節點不足還掛時間軸
+        timed = sum(1 for n in nodes if n.get("has_time"))
+        if story.get("timeline_mode") == "timeline" and timed < 2:
+            story["timeline_mode"] = "background"
+            keep = sorted(nodes, key=lambda n: (not n.get("has_time"),
+                                                n.get("_sort_key", 0)))[:3]
+            nodes = sorted(keep, key=lambda n: n.get("_sort_key", 0))
+        if story.get("timeline_mode") == "background" and len(nodes) < 2:
+            if not (len(nodes) == 1 and not story["fact_summary"]):
+                nodes, story["timeline_mode"] = [], "none"
+        if story.get("timeline_mode") == "none":
+            nodes = []
+        story["timeline_nodes"] = nodes
+        # 矛盾文案只在真的只有 1 個節點時出現
+        story["timeline_note"] = (
+            "目前僅有單一時間點的報導，尚無後續發展。"
+            if len(nodes) == 1 else "")
         for item in story["fact_summary"] + story["timeline_nodes"]:
             item.pop("lang", None)
             item.pop("_sort_key", None)
@@ -1561,9 +1995,20 @@ def enrich_stories(stories):
         "fetch_seconds": round(time.monotonic() - started, 1),
         "timeline_nodes": len(all_nodes),
         "timeline_nodes_with_time": nodes_with_time,
-        "timeline_nodes_unknown_time": len(all_nodes) - nodes_with_time,
+        "timeline_nodes_stage": sum(
+            1 for n in all_nodes if n.get("label_kind") == "stage"),
+        "timeline_nodes_unknown_time": sum(
+            1 for n in all_nodes if not n.get("time_label")),
+        "translation_stats": dict(TRANSLATION_STATS),
+        "timeline_mode_counts": {
+            mode: sum(1 for s in stories
+                      if s.get("timeline_mode") == mode)
+            for mode in ("timeline", "background", "none")
+        },
         "target_stories_with_image_before": images_before,
         "target_stories_with_image_after": images_after,
+        "placeholder_images_removed": placeholder_removed,
+        "placeholder_image_urls": sorted(placeholder_urls),
         "stories_with_image": sum(1 for s in stories if s.get("image")),
         "stories_total": len(stories),
     }
@@ -1607,10 +2052,20 @@ def main():
     for outlet, stat in sorted(fact_report["fetch_by_outlet"].items()):
         print(f"  原文抓取 {outlet}：成功 {stat['success']}/{stat['attempted']}")
     total_nodes = fact_report["timeline_nodes"] or 1
+    ts = fact_report["translation_stats"]
+    print(f"翻譯引擎：快取 {ts['cache']}、Google {ts['google']}、"
+          f"MyMemory {ts['mymemory']}、Argos {ts['argos']}、"
+          f"失敗 {ts['failed']}；完整性檢查攔下 {ts['suspect_rejected']} 則、"
+          f"換引擎重譯 {ts['retranslated']} 則")
+    modes = fact_report["timeline_mode_counts"]
     print(f"事件脈絡節點：共 {fact_report['timeline_nodes']} 個，"
-          f"有具體事件時間 {fact_report['timeline_nodes_with_time']} 個"
+          f"具體時間 {fact_report['timeline_nodes_with_time']} 個"
           f"（{fact_report['timeline_nodes_with_time'] / total_nodes:.0%}）、"
-          f"時間未明 {fact_report['timeline_nodes_unknown_time']} 個")
+          f"階段標示 {fact_report['timeline_nodes_stage']} 個、"
+          f"無標示 {fact_report['timeline_nodes_unknown_time']} 個；"
+          f"呈現方式：時間軸 {modes['timeline']} 則、"
+          f"背景與後續 {modes['background']} 則、"
+          f"不顯示 {modes['none']} 則")
     target_total = fact_report["target_stories"] or 1
     print(f"圖片：主列表最近 {fact_report['target_stories']} 則中，"
           f"補圖前有圖 {fact_report['target_stories_with_image_before']} 則"
@@ -1618,7 +2073,8 @@ def main():
           f"補圖後 {fact_report['target_stories_with_image_after']} 則"
           f"（{fact_report['target_stories_with_image_after'] / target_total:.0%}）；"
           f"全部 {fact_report['stories_total']} 則中有圖 "
-          f"{fact_report['stories_with_image']} 則")
+          f"{fact_report['stories_with_image']} 則；"
+          f"剔除重複佔位圖 {fact_report['placeholder_images_removed']} 則")
 
     breaking_cutoff = now - timedelta(hours=6)
     breaking = [
@@ -1628,8 +2084,53 @@ def main():
         and (s["family_count"] >= 3 or s["importance"] >= 6)
     ][:8]
 
+    # 「有新進展」：最近 3 小時內有新報導加入、且事件已存在逾 1 小時
+    # 的多來源事件（無前次建置資料可比對時的可解釋定義，介面有說明）。
+    for story in stories:
+        latest = parse_date(story["latest"]) if story["latest"] else None
+        first = parse_date(story["first_seen"]) if story["first_seen"] else None
+        story["has_new_progress"] = bool(
+            story["family_count"] >= 2 and latest and first
+            and latest >= now - timedelta(hours=3)
+            and latest - first >= timedelta(hours=1))
+    # 每日重點：最近 24 小時最重要的 10 則，多來源確認優先
+    level_rank = {"多來源確認": 0, "多家刊載": 1, "單一權威來源": 2,
+                  "待交叉確認": 3}
+    daily_top = sorted(
+        [s for s in stories
+         if s["latest"] and parse_date(s["latest"]) >= now - timedelta(hours=24)],
+        key=lambda s: (level_rank.get(s["level"], 9), -s["importance"],
+                       -s["family_count"], s["latest"]),
+    )
+    # 上面 latest 需新到舊：以兩段排序處理
+    daily_top.sort(key=lambda s: s["latest"], reverse=True)
+    daily_top.sort(key=lambda s: (level_rank.get(s["level"], 9),
+                                  -s["importance"], -s["family_count"]))
+    daily_top = daily_top[:10]
+    # 來源透明度統計
+    source_stats = {}
+    for story in stories:
+        for entry in story["timeline"]:
+            stat = source_stats.setdefault(entry["outlet"], {
+                "outlet": entry["outlet"], "reports": 0,
+                "multi_confirm": 0, "syndicated": 0,
+                "authoritative_single": 0, "pending": 0})
+            stat["reports"] += 1
+        for outlet in story["outlets"]:
+            stat = source_stats[outlet]
+            if story["level"] == "多來源確認":
+                stat["multi_confirm"] += 1
+            elif story["level"] == "多家刊載":
+                stat["syndicated"] += 1
+            elif story["level"] == "單一權威來源":
+                stat["authoritative_single"] += 1
+            else:
+                stat["pending"] += 1
     payload = {
         "generated_at": now.astimezone(TAIPEI).isoformat(),
+        "daily_top": daily_top,
+        "source_stats": sorted(source_stats.values(),
+                               key=lambda x: -x["reports"]),
         "article_count": len(all_articles),
         "story_count": len(stories),
         "categories": CATEGORIES,
@@ -1746,21 +2247,26 @@ def write_pwa_assets():
     }
     (DIST / "manifest.webmanifest").write_text(
         json.dumps(manifest, ensure_ascii=False, indent=1), encoding="utf-8")
+    # 離線閱讀：網路優先，成功載入就更新快取；離線時用最後一次
+    # 成功載入的頁面（新聞資料內嵌於頁面），介面會標示資料時間。
     (DIST / "sw.js").write_text(
-        "const CACHE='noiz-v1';\n"
+        "const CACHE='noiz-v2';\n"
+        "const CORE=['./','index.html','data.json','manifest.webmanifest',"
+        "'icons/icon-192.png','icons/icon-512.png',"
+        "'icons/apple-touch-icon.png'];\n"
         "self.addEventListener('install',e=>{self.skipWaiting();"
-        "e.waitUntil(caches.open(CACHE).then(c=>c.addAll("
-        "['./','manifest.webmanifest','icons/icon-192.png',"
-        "'icons/icon-512.png','icons/apple-touch-icon.png'])))});\n"
+        "e.waitUntil(caches.open(CACHE).then(c=>"
+        "Promise.allSettled(CORE.map(u=>c.add(u)))))});\n"
         "self.addEventListener('activate',e=>{e.waitUntil("
         "caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE)"
         ".map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});\n"
         "self.addEventListener('fetch',e=>{"
         "if(e.request.method!=='GET')return;"
         "e.respondWith(fetch(e.request).then(r=>{"
-        "const copy=r.clone();"
-        "caches.open(CACHE).then(c=>c.put(e.request,copy));return r;"
-        "}).catch(()=>caches.match(e.request))) });\n",
+        "if(r.ok){const copy=r.clone();"
+        "caches.open(CACHE).then(c=>c.put(e.request,copy));}"
+        "return r;}).catch(()=>caches.match(e.request,"
+        "{ignoreSearch:true}).then(m=>m||caches.match('./'))))});\n",
         encoding="utf-8",
     )
 
@@ -1783,12 +2289,22 @@ def _initial_cards_html(payload, limit=24):
                      "待交叉確認": "badge b-pend"}.get(
                          story["level"], "badge b-auth")
         nodes = "".join(
-            f'<div><span class="node-time'
-            f'{" unknown" if not n.get("has_time") else ""}">'
+            f'<div class="{"stage-node" if not n.get("has_time") else ""}">'
+            f'<span class="node-time'
+            f'{" stage" if not n.get("has_time") else ""}">'
             f'{esc(n["time_label"])}</span>{esc(n["text"])}'
             f'<span class="node-outlets">'
             f'（{esc("、".join(n["outlets"]))}）</span></div>'
             for n in story.get("timeline_nodes", []))
+        mode = story.get("timeline_mode", "none")
+        mode_title = {"timeline": "事件發展脈絡",
+                      "background": "背景與後續"}.get(mode, "")
+        mode_note = {
+            "timeline": "依事件發生時間排序；實心點為確定時間，"
+                        "空心點為背景／發展／後續階段。",
+            "background": "依敘事階段整理；實心點為確定時間，"
+                          "空心點為背景／發展／後續階段。",
+        }.get(mode, "")
         thumb = ""
         if story.get("image"):
             thumb = (f'<img class="thumb" src="{esc(story["image"], quote=True)}"'
@@ -1803,21 +2319,32 @@ def _initial_cards_html(payload, limit=24):
             f'<div class="meta">來源：{esc("、".join(story["outlets"]))}</div>'
             + (f'<div class="excerpt">{esc(lead["excerpt"])}</div>'
                if lead.get("excerpt") else "")
-            + f'<details><summary>事件脈絡'
-              f'（{len(story.get("timeline_nodes", []))} 個節點）</summary>'
-              f'<div class="timeline">{nodes}</div></details>'
-            f'</div>{thumb}</article>'
+            + (f'<details><summary>{mode_title}'
+               f'（{len(story.get("timeline_nodes", []))} 個節點）</summary>'
+               f'<p class="timeline-note">{mode_note}</p>'
+               f'<div class="timeline">{nodes}</div></details>'
+               if mode_title and story.get("timeline_nodes") else "")
+            + f'</div>{thumb}</article>'
         )
     return "\n".join(cards)
 
 
 def render_html(payload):
     data_json = json.dumps(payload, ensure_ascii=False).replace("</", "<\\/")
-    generated = payload["generated_at"][:16].replace("T", " ")
+    generated_dt = datetime.fromisoformat(payload["generated_at"])
+    weekdays = ["星期一", "星期二", "星期三", "星期四", "星期五",
+                "星期六", "星期日"]
+    date_label = (f"{generated_dt.month}月{generated_dt.day}日 "
+                  f"{weekdays[generated_dt.weekday()]}")
+    multi = sum(1 for s in payload["stories"] if s["level"] == "多來源確認")
     return (TEMPLATE
             .replace("__INITIAL_CARDS__", _initial_cards_html(payload))
             .replace("__DATA_JSON__", data_json)
-            .replace("__GENERATED__", generated))
+            .replace("__DATE_LABEL__", date_label)
+            .replace("__STORY_COUNT__", str(payload["story_count"]))
+            .replace("__MULTI_COUNT__", str(multi))
+            .replace("__UPDATED_TIME__",
+                     generated_dt.strftime("%H:%M")))
 
 
 TEMPLATE = r"""<!DOCTYPE html>
@@ -1844,10 +2371,18 @@ TEMPLATE = r"""<!DOCTYPE html>
   --radius:18px;--wrap:min(1240px,100% - 40px);
 }
 @media(prefers-color-scheme:dark){
-  :root{--bg:#0a0a0b;--card:#141416;--text:#f5f5f6;--muted:#a1a1aa;
-    --line:#26262a;--accent:#6ea8ff;--accent-soft:rgba(110,168,255,.13);
+  html:not([data-theme="light"]){--bg:#0a0a0b;--card:#141416;--text:#f5f5f6;
+    --muted:#a1a1aa;--line:#26262a;--accent:#6ea8ff;
+    --accent-soft:rgba(110,168,255,.13);
     --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 28px rgba(0,0,0,.35)}
 }
+html[data-theme="dark"]{--bg:#0a0a0b;--card:#141416;--text:#f5f5f6;
+  --muted:#a1a1aa;--line:#26262a;--accent:#6ea8ff;
+  --accent-soft:rgba(110,168,255,.13);
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 28px rgba(0,0,0,.35)}
+html[data-font="small"]{font-size:15px}
+html[data-font="medium"]{font-size:16.5px}
+html[data-font="large"]{font-size:18.5px}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
 body{margin:0;background:var(--bg);color:var(--text);line-height:1.6;
@@ -1855,16 +2390,23 @@ body{margin:0;background:var(--bg);color:var(--text);line-height:1.6;
   "Microsoft JhengHei","Noto Sans TC",sans-serif;
   -webkit-font-smoothing:antialiased}
 header,main,footer{width:var(--wrap);margin-inline:auto}
-header{padding:44px 0 10px}
-h1{margin:0;font-size:clamp(2.6rem,7vw,4.4rem);font-weight:850;
+header{padding:26px 0 4px}
+.brand{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+h1{margin:0;font-size:clamp(2.1rem,5vw,3.2rem);font-weight:850;
   letter-spacing:.14em;line-height:1}
-h1::after{content:"";display:block;width:44px;height:5px;border-radius:99px;
-  background:var(--accent);margin-top:16px}
-.tagline{margin-top:16px;font-size:1.02rem;font-weight:600}
-.sub{color:var(--muted);font-size:.86rem;margin-top:5px}
+h1::after{content:"";display:block;width:38px;height:5px;border-radius:99px;
+  background:var(--accent);margin-top:8px}
+.tagline{font-size:1rem;font-weight:650}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.chip{display:inline-flex;align-items:center;min-height:32px;padding:4px 12px;
+  border:1px solid var(--line);border-radius:999px;background:var(--card);
+  color:var(--muted);font-size:.84rem;font-weight:650}
+.chip strong{color:var(--text);margin:0 3px}
+button.chip{cursor:pointer;color:var(--accent);border-color:var(--accent);
+  background:var(--accent-soft);font:inherit;font-size:.84rem;font-weight:750}
 h2{font-size:1.18rem;font-weight:800;letter-spacing:.02em;margin:34px 0 14px}
 .sticky-bar{position:sticky;top:0;z-index:20;background:var(--bg);
-  border-bottom:1px solid var(--line);margin-top:22px}
+  border-bottom:1px solid var(--line);margin-top:14px}
 .sticky-inner{width:var(--wrap);margin-inline:auto;display:flex;align-items:center;
   flex-wrap:wrap;gap:12px;padding:10px 0}
 .verified-toggle{flex:none;display:inline-flex;align-items:center;gap:8px;
@@ -1953,9 +2495,45 @@ footer{padding:22px 0 44px;color:var(--muted);font-size:.84rem;border-top:1px so
 .fact-summary ul{margin:8px 0;padding-left:20px}
 .fact-summary li{margin:8px 0}
 .fact-note{color:var(--muted);font-size:.82rem;margin-top:12px}
+.timeline>div.stage-node::before{background:var(--card);border:2px solid var(--accent);
+  width:6px;height:6px;left:-25px;box-shadow:none}
 .node-time{display:inline-block;font-weight:800;color:var(--accent);margin-right:8px;white-space:nowrap}
-.node-time.unknown{color:var(--muted);font-weight:600}
+.node-time.stage{color:var(--muted);font-weight:700}
+.timeline-note{color:var(--muted);font-size:.82rem;margin:8px 0 0}
 .node-outlets{color:var(--muted);font-size:.85rem}
+.b-new{background:var(--accent);color:#fff}
+.read-badge{color:var(--muted);font-size:.78rem;font-weight:700;margin-left:8px;
+  border:1px solid var(--line);border-radius:999px;padding:1px 8px;vertical-align:middle}
+.title.is-read .title-btn{color:var(--muted)}
+.card-actions{display:flex;gap:8px;align-items:center;margin-top:8px}
+.mini-btn{min-height:40px;border:1px solid var(--line);background:var(--card);
+  color:var(--text);border-radius:999px;padding:6px 14px;cursor:pointer;
+  font-size:.88rem;font-weight:700}
+.mini-btn:hover{border-color:var(--accent);color:var(--accent)}
+.mini-btn.faved{border-color:var(--accent);color:var(--accent);
+  background:var(--accent-soft)}
+.settings-wrap{flex:none}
+.settings-wrap>summary{min-height:40px;padding:7px 14px;border:1px solid var(--line);
+  border-radius:999px;background:var(--card);font-size:.9rem;font-weight:700;
+  color:var(--text);list-style:none}
+.settings-wrap>summary::-webkit-details-marker{display:none}
+.settings{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 0 2px}
+.settings .group{display:inline-flex;gap:4px;align-items:center}
+.settings .group>span{color:var(--muted);font-size:.82rem;font-weight:700}
+.settings button{min-height:36px;border:1px solid var(--line);background:var(--card);
+  color:var(--text);border-radius:999px;padding:5px 12px;cursor:pointer;
+  font-size:.85rem;font-weight:600}
+.settings button.active{background:var(--text);color:var(--bg);border-color:var(--text)}
+.offline-banner{display:none;width:var(--wrap);margin:14px auto 0;padding:10px 16px;
+  border:1px solid var(--accent);border-radius:14px;background:var(--accent-soft);
+  font-size:.9rem;font-weight:600}
+.offline-banner.show{display:block}
+.sources-table{width:100%;border-collapse:collapse;background:var(--card);
+  border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+.sources-table th,.sources-table td{padding:10px 12px;text-align:right;
+  border-bottom:1px solid var(--line);font-size:.92rem}
+.sources-table th:first-child,.sources-table td:first-child{text-align:left;font-weight:750}
+.sources-table th{color:var(--muted);font-size:.82rem}
 .report-line{color:var(--muted);font-size:.82rem;margin-top:20px;
   border-top:1px solid var(--line);padding-top:12px}
 dialog#detail{border:1px solid var(--line);border-radius:22px;background:var(--card);
@@ -1987,6 +2565,11 @@ dialog#detail::backdrop{background:rgba(0,0,0,.55);backdrop-filter:blur(4px)}
   .card{padding:20px}
 }
 @media(max-width:640px){
+header{padding:16px 0 2px}
+.brand{gap:10px}h1{font-size:2rem}
+.tagline{font-size:.94rem}.chips{margin-top:10px;gap:6px}
+.chip{min-height:30px;padding:3px 10px;font-size:.8rem}
+h2{margin:20px 0 10px}
   :root{--wrap:calc(100% - 28px);--radius:16px}
   header{padding-top:30px}
   .card{padding:16px}
@@ -2008,16 +2591,34 @@ dialog#detail::backdrop{background:rgba(0,0,0,.55);backdrop-filter:blur(4px)}
 </head>
 <body>
 <header>
-<h1>NOIZ</h1>
-<div class="tagline">沒有噪音，只有事實。</div>
-<div class="sub">經過交叉確認的新聞・最後更新 __GENERATED__（台北時間）・每 30 分鐘自動更新</div>
+<div class="brand"><h1>NOIZ</h1><div class="tagline">沒有噪音，只有事實。</div></div>
+<div class="chips">
+<span class="chip">__DATE_LABEL__</span>
+<span class="chip">新聞<strong>__STORY_COUNT__</strong>則</span>
+<span class="chip">多來源確認<strong>__MULTI_COUNT__</strong>則</span>
+<span class="chip">更新於 __UPDATED_TIME__</span>
+<button type="button" class="chip" id="goto-sources">驗證方法</button>
+</div>
 </header>
 <div class="sticky-bar"><div class="sticky-inner">
 <input class="search" id="q" type="search" placeholder="搜尋關鍵字或來源" aria-label="搜尋新聞">
 <nav aria-label="新聞分類"><div class="tabs" id="tabs"></div></nav>
 <label class="verified-toggle" title="只顯示多來源確認的新聞">
 <input type="checkbox" id="verified-only"><span>只看已確認</span></label>
+<details class="settings-wrap"><summary>顯示設定</summary>
+<div class="settings" aria-label="顯示設定">
+<span class="group"><span>字級</span>
+<button type="button" data-font-set="small">小</button>
+<button type="button" data-font-set="medium">中</button>
+<button type="button" data-font-set="large">大</button></span>
+<span class="group"><span>主題</span>
+<button type="button" data-theme-set="system">跟隨系統</button>
+<button type="button" data-theme-set="light">淺色</button>
+<button type="button" data-theme-set="dark">深色</button></span>
+<button type="button" id="clear-read">清除已讀</button>
+</div></details>
 </div></div>
+<div class="offline-banner" id="offline-banner" role="status"></div>
 <main>
 <section id="breaking-wrap"><h2>重要新聞快報</h2><div id="breaking"></div></section>
 <h2 id="list-title">最新新聞</h2>
@@ -2033,12 +2634,17 @@ dialog#detail::backdrop{background:rgba(0,0,0,.55);backdrop-filter:blur(4px)}
   <span class="progress" id="pending-progress" aria-live="polite"></span>
 </div>
 </details>
+<section id="sources-wrap" hidden>
+<h2>來源透明度</h2>
+<p class="meta">本輪每個來源的報導量與驗證參與情形。驗證方式：同一事件被兩個以上獨立媒體以不同報導刊出為「多來源確認」；標題完全相同（多為轉載同一通訊稿）為「多家刊載」，不算獨立交叉確認；僅中央社或 BBC 報導為「單一權威來源」；其他單一來源列入「待交叉確認」，不混入主列表。「新進展」標記表示該多來源事件在最近 3 小時內有新報導加入。</p>
+<div id="sources-table"></div>
+</section>
 </main>
 <button type="button" id="back-top" aria-label="回到頂部">↑ 回到頂部</button>
 <footer>
-<p>驗證方式：同一事件被兩個以上獨立媒體以不同報導刊出，標示為「多來源確認」；多家媒體標題完全相同（通常轉載同一通訊稿）標示為「多家刊載」，不算獨立交叉確認；僅中央社或 BBC 報導者標示為「單一權威來源」；其他單一來源收在「待交叉確認」，不混入主列表。快報只放 6 小時內、多來源確認的重要新聞。</p>
+<p>本站每 30 分鐘自動更新。驗證方式：同一事件被兩個以上獨立媒體以不同報導刊出，標示為「多來源確認」；多家媒體標題完全相同（通常轉載同一通訊稿）標示為「多家刊載」，不算獨立交叉確認；僅中央社或 BBC 報導者標示為「單一權威來源」；其他單一來源收在「待交叉確認」，不混入主列表。快報只放 6 小時內、多來源確認的重要新聞。</p>
 <p>簡體來源以 OpenCC 轉為繁體；英文來源為機器翻譯，譯文僅供參考，內容以原文為準，詳情頁會附原文標題。圖片由各來源 RSS 提供，版權屬原始媒體所有。</p>
-<p>詳情頁的「完整事實摘要」由系統從原文抽取少量關鍵事實句整理而成並標示出處，不重製新聞全文；「事件發展脈絡」每個節點標示事件發生時間（相對時間以報導發布日換算為絕對日期），依事件時間排序，不是各家媒體的發布時間；沒有時間資訊的節點標示「時間未明」。內容版權屬各原始媒體所有，完整報導請點連結至原文閱讀。</p>
+<p>詳情頁的「完整事實摘要」由系統從原文抽取少量關鍵事實句整理而成並標示出處，不重製新聞全文；「事件發展脈絡」依事件發生時間排序（相對時間以報導發布日換算為絕對日期），不是各家媒體的發布時間。實心點是確定時間，空心點是依順序詞判斷的背景／發展／後續階段，不假裝知道確切時間；有時間的節點不足時改以「背景與後續」呈現或不顯示。內容版權屬各原始媒體所有，完整報導請點連結至原文閱讀。</p>
 </footer>
 <dialog id="detail" aria-label="新聞詳情"><div class="detail-inner" id="detail-body"></div></dialog>
 <script>
@@ -2052,6 +2658,64 @@ let mainCount = PAGE_SIZE, pendingCount = PAGE_SIZE;
 let verifiedOnly = false;
 try{ verifiedOnly = localStorage.getItem("noiz-verified-only") === "1"; }catch(e){}
 $("verified-only").checked = verifiedOnly;
+function loadJson(key, fallback){
+  try{ const v = JSON.parse(localStorage.getItem(key)); return v ?? fallback; }
+  catch(e){ return fallback; }
+}
+let favorites = loadJson("noiz-favorites", {});   // id -> 新聞快照
+let readIds = new Set(loadJson("noiz-read", []));
+function saveFavorites(){
+  try{ localStorage.setItem("noiz-favorites", JSON.stringify(favorites)); }
+  catch(e){
+    // 空間不足時移除最舊收藏再試
+    const ids = Object.keys(favorites).sort(
+      (a,b)=>(favorites[a].saved_at||0)-(favorites[b].saved_at||0));
+    while(ids.length > 20){
+      delete favorites[ids.shift()];
+      try{ localStorage.setItem("noiz-favorites", JSON.stringify(favorites));
+           break; }catch(err){}
+    }
+  }
+}
+function saveRead(){
+  try{ localStorage.setItem("noiz-read", JSON.stringify([...readIds].slice(-500))); }
+  catch(e){}
+}
+function applySettings(){
+  const font = localStorage.getItem("noiz-font") || "medium";
+  const theme = localStorage.getItem("noiz-theme") || "system";
+  document.documentElement.dataset.font = font;
+  if(theme === "system") delete document.documentElement.dataset.theme;
+  else document.documentElement.dataset.theme = theme;
+  document.querySelectorAll("[data-font-set]").forEach(b=>
+    b.classList.toggle("active", b.dataset.fontSet === font));
+  document.querySelectorAll("[data-theme-set]").forEach(b=>
+    b.classList.toggle("active", b.dataset.themeSet === theme));
+}
+try{ applySettings(); }catch(e){}
+document.querySelectorAll("[data-font-set]").forEach(b=>
+  b.addEventListener("click",()=>{
+    try{ localStorage.setItem("noiz-font", b.dataset.fontSet); }catch(e){}
+    applySettings();
+  }));
+document.querySelectorAll("[data-theme-set]").forEach(b=>
+  b.addEventListener("click",()=>{
+    try{ localStorage.setItem("noiz-theme", b.dataset.themeSet); }catch(e){}
+    applySettings();
+  }));
+$("clear-read").addEventListener("click",()=>{
+  readIds.clear(); saveRead(); render();
+});
+function updateOffline(){
+  const banner = $("offline-banner");
+  if(navigator.onLine){ banner.classList.remove("show"); return; }
+  banner.textContent = "目前離線，顯示最後一次載入的新聞（資料時間 "
+    + fmt(DATA.generated_at) + "，台北時間）。";
+  banner.classList.add("show");
+}
+window.addEventListener("online", updateOffline);
+window.addEventListener("offline", updateOffline);
+updateOffline();
 function fmt(iso){ if(!iso) return ""; const d=new Date(iso);
   return d.toLocaleString("zh-TW",{timeZone:"Asia/Taipei",month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit",hour12:false}); }
 function badge(level){ const cls = level==="多來源確認"?"b-multi":level==="待交叉確認"?"b-pend":"b-auth";
@@ -2061,10 +2725,18 @@ function metaLine(s){
   const parts = [...new Set([s.region, s.category].filter(Boolean))];
   return esc(parts.join("・")) + "・" + fmt(s.latest);
 }
+function timelineTitle(s){
+  return s.timeline_mode==="timeline" ? "事件發展脈絡"
+       : s.timeline_mode==="background" ? "背景與後續" : "";
+}
 function nodesHtml(s){
   const nodes = s.timeline_nodes || [];
-  if(!nodes.length) return `<p class="meta">目前僅有單一時間點的報導，尚無後續發展。</p>`;
-  return nodes.map(n=>`<div><span class="node-time${n.has_time?"":" unknown"}">${esc(n.time_label)}</span>${esc(n.text)}
+  if(!nodes.length || !timelineTitle(s)) return "";
+  const note = s.timeline_mode==="timeline"
+    ? "依事件發生時間排序；實心點為確定時間，空心點為背景／發展／後續階段。"
+    : "依敘事階段整理；實心點為確定時間，空心點為背景／發展／後續階段。";
+  return `<p class="timeline-note">${note}</p>`
+    + nodes.map(n=>`<div class="${n.has_time?"":"stage-node"}"><span class="node-time${n.has_time?"":" stage"}">${esc(n.time_label)}</span>${esc(n.text)}
     <span class="node-outlets">（${n.outlets.map(esc).join("、")}）</span></div>`).join("")
     + (s.timeline_note?`<p class="meta">${esc(s.timeline_note)}</p>`:"");
 }
@@ -2078,17 +2750,25 @@ function card(s, breaking){
   const thumb = s.image ? `<button class="thumb-btn" data-open="${idx}" aria-label="查看詳情：${esc(s.title)}">
     <img class="thumb" src="${esc(s.image)}" alt="" loading="lazy" referrerpolicy="no-referrer"
       onerror="this.closest('.thumb-btn').remove()"></button>` : "";
-  return `<article class="card${breaking?" breaking":""}">
+  const isRead = readIds.has(s.id), isFav = !!favorites[s.id];
+  return `<article class="card${breaking?" breaking":""}" data-card-id="${esc(s.id)}">
     <div class="card-body">
-    <div>${badge(s.level)}<span class="meta">${metaLine(s)}</span></div>
-    <div class="title"><button class="title-btn" data-open="${idx}">${esc(s.title)}</button></div>
+    <div>${badge(s.level)}${s.has_new_progress?`<span class="badge b-new" title="最近 3 小時內有新報導加入此事件">新進展</span>`:""}<span class="meta">${metaLine(s)}</span><span class="read-badge" ${isRead?"":"hidden"}>已讀</span></div>
+    <div class="title${isRead?" is-read":""}"><button class="title-btn" data-open="${idx}">${esc(s.title)}</button></div>
     <div class="meta">來源：${s.outlets.map(esc).join("、")}${s.translation_note?"・"+esc(s.translation_note):""}</div>
     ${lead.excerpt?`<div class="excerpt">${esc(lead.excerpt)}</div>`:""}
-    <details><summary>事件脈絡（${(s.timeline_nodes||[]).length} 個節點）</summary><div class="timeline">${nodesHtml(s)}</div></details>
+    <div class="card-actions"><button type="button" class="mini-btn${isFav?" faved":""}" data-fav="${esc(s.id)}" aria-pressed="${isFav}">${isFav?"★ 已收藏":"☆ 收藏"}</button></div>
+    ${timelineTitle(s)&&(s.timeline_nodes||[]).length?`<details><summary>${timelineTitle(s)}（${s.timeline_nodes.length} 個節點）</summary><div class="timeline">${nodesHtml(s)}</div></details>`:""}
     </div>${thumb}
   </article>`;
 }
 function openDetail(s){
+  readIds.add(s.id); saveRead();
+  document.querySelectorAll(`[data-card-id="${s.id}"]`).forEach(cardEl=>{
+    const t = cardEl.querySelector(".title"); if(t) t.classList.add("is-read");
+    const rb = cardEl.querySelector(".read-badge"); if(rb) rb.hidden = false;
+  });
+  try{ history.replaceState(null, "", "#story-" + s.id); }catch(e){}
   const facts = s.fact_summary || [];
   const excerpts = [...new Set(s.timeline.map(t=>t.excerpt).filter(Boolean))].slice(0,2);
   const summaryHtml = facts.length ? `
@@ -2111,16 +2791,56 @@ function openDetail(s){
     ${s.original_title?`<div class="original">原文標題：${esc(s.original_title)}</div>`:""}
     ${summaryHtml}
     <div class="meta">來源：${s.outlets.map(esc).join("、")}</div>
-    <h2>事件發展脈絡</h2>
-    <div class="timeline">${nodesHtml(s)}</div>
+    ${timelineTitle(s)&&(s.timeline_nodes||[]).length?`<h2>${timelineTitle(s)}</h2>
+    <div class="timeline">${nodesHtml(s)}</div>`:""}
+    <div class="card-actions">
+      <button type="button" class="mini-btn${favorites[s.id]?" faved":""}" data-fav="${esc(s.id)}" aria-pressed="${!!favorites[s.id]}">${favorites[s.id]?"★ 已收藏":"☆ 收藏"}</button>
+      <button type="button" class="mini-btn" id="copy-link">複製連結</button>
+    </div>
     <a class="read-btn" href="${esc(s.lead_link)}" target="_blank" rel="noopener">閱讀原文（${esc(s.lead_outlet)}）</a>
     ${reportLine(s)}`;
   const dlg = $("detail");
   if(!dlg.open) dlg.showModal();
   $("detail-close").addEventListener("click",()=>dlg.close());
+  $("copy-link").addEventListener("click",async e=>{
+    const url = location.origin + location.pathname + "#story-" + s.id;
+    try{ await navigator.clipboard.writeText(url);
+         e.target.textContent = "已複製連結"; }
+    catch(err){
+      const ta = document.createElement("textarea");
+      ta.value = url; document.body.appendChild(ta);
+      ta.select(); document.execCommand("copy"); ta.remove();
+      e.target.textContent = "已複製連結";
+    }
+    setTimeout(()=>{ e.target.textContent = "複製連結"; }, 2000);
+  });
   $("detail-close").focus();
 }
+function findStory(id){
+  return shown.find(x=>x.id===id)
+    || DATA.stories.find(x=>x.id===id)
+    || (DATA.daily_top||[]).find(x=>x.id===id)
+    || favorites[id] || null;
+}
 document.addEventListener("click",e=>{
+  const favBtn = e.target.closest("[data-fav]");
+  if(favBtn){
+    const id = favBtn.dataset.fav;
+    if(favorites[id]) delete favorites[id];
+    else{
+      const story = findStory(id);
+      if(story) favorites[id] = {...story, saved_at: Date.now()};
+    }
+    saveFavorites();
+    document.querySelectorAll(`[data-fav="${id}"]`).forEach(b=>{
+      const on = !!favorites[id];
+      b.classList.toggle("faved", on);
+      b.setAttribute("aria-pressed", on);
+      b.textContent = on ? "★ 已收藏" : "☆ 收藏";
+    });
+    if(category === "收藏") render();
+    return;
+  }
   const btn = e.target.closest("[data-open]");
   if(btn){ openDetail(shown[Number(btn.dataset.open)]); return; }
   const dlg = $("detail");
@@ -2142,23 +2862,53 @@ function render(){
   mainCount = PAGE_SIZE;
   pendingCount = PAGE_SIZE;
   const q = $("q").value.trim();
-  const match = s => (!verifiedOnly || s.level==="多來源確認")
-    && (category==="全部"||s.category===category||s.region===category)
-    && (!q || s.title.includes(q) || s.outlets.some(o=>o.includes(q))
+  const matchSearch = s => (!q || s.title.includes(q)
+      || s.outlets.some(o=>o.includes(q))
       || (s.fact_summary||[]).some(f=>f.text.includes(q)||f.outlet.includes(q))
       || (s.timeline_nodes||[]).some(n=>n.text.includes(q)||n.outlets.some(o=>o.includes(q)))
       || s.timeline.some(t=>t.title.includes(q)||t.excerpt.includes(q)||t.outlet.includes(q)));
+  const match = s => (!verifiedOnly || s.level==="多來源確認")
+    && (category==="全部"||s.category===category||s.region===category)
+    && matchSearch(s);
+  const isSources = category === "來源透明度";
+  $("sources-wrap").hidden = !isSources;
+  $("list-title").style.display = isSources ? "none" : "";
+  $("list").style.display = isSources ? "none" : "";
+  $("main-more").style.display = isSources ? "none" : "";
+  if(isSources){
+    $("breaking-wrap").style.display = "none";
+    $("pending-wrap").style.display = "none";
+    renderSources();
+    return;
+  }
+  $("list-title").textContent =
+    category==="每日重點" ? "每日重點（最近 24 小時最重要的 10 則）"
+    : category==="收藏" ? "收藏的新聞"
+    : category==="全部" ? "最新新聞" : category;
   const br = DATA.breaking.filter(match);
   const showBreaking = br.length && category==="全部" && !q;
   $("breaking-wrap").style.display = showBreaking ? "" : "none";
   $("breaking").innerHTML = showBreaking ? br.map(s=>card(s,true)).join("") : "";
-  filteredMain = DATA.stories.filter(s=>s.level!=="待交叉確認" && match(s));
-  filteredPending = DATA.stories.filter(s=>s.level==="待交叉確認" && match(s));
-  $("pending-wrap").style.display = verifiedOnly ? "none" : "";
+  if(category === "每日重點"){
+    filteredMain = (DATA.daily_top||[]).filter(
+      s => (!verifiedOnly || s.level==="多來源確認") && matchSearch(s));
+    filteredPending = [];
+  }else if(category === "收藏"){
+    filteredMain = Object.values(favorites)
+      .sort((a,b)=>(b.saved_at||0)-(a.saved_at||0))
+      .filter(matchSearch);
+    filteredPending = [];
+  }else{
+    filteredMain = DATA.stories.filter(s=>s.level!=="待交叉確認" && match(s));
+    filteredPending = DATA.stories.filter(s=>s.level==="待交叉確認" && match(s));
+  }
+  $("pending-wrap").style.display =
+    (verifiedOnly || category==="每日重點" || category==="收藏") ? "none" : "";
   $("list").innerHTML = filteredMain.length
     ? filteredMain.slice(0, mainCount).map(s=>card(s,false)).join("")
-    : "<p class='meta'>" + (verifiedOnly
-        ? "目前沒有符合條件的多來源確認新聞。"
+    : "<p class='meta'>" + (
+        category==="收藏" ? "還沒有收藏的新聞，點卡片上的「☆ 收藏」就能加入。"
+        : verifiedOnly ? "目前沒有符合條件的多來源確認新聞。"
         : "這個分類目前沒有符合條件的新聞。") + "</p>";
   $("pending").innerHTML = filteredPending.length
     ? filteredPending.slice(0, pendingCount).map(s=>card(s,false)).join("")
@@ -2193,12 +2943,30 @@ backTop.addEventListener("click",()=>{
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   window.scrollTo({top:0, behavior: reduce ? "auto" : "smooth"});
 });
-$("tabs").innerHTML = DATA.categories.map(c=>
+function renderSources(){
+  const rows = (DATA.source_stats||[]).map(x=>`<tr>
+    <td>${esc(x.outlet)}</td><td>${x.reports}</td><td>${x.multi_confirm}</td>
+    <td>${x.syndicated}</td><td>${x.authoritative_single}</td>
+    <td>${x.pending}</td></tr>`).join("");
+  $("sources-table").innerHTML = `<table class="sources-table">
+    <thead><tr><th>來源</th><th>本輪報導</th><th>參與多來源確認</th>
+    <th>多家刊載</th><th>單一權威</th><th>待交叉確認</th></tr></thead>
+    <tbody>${rows}</tbody></table>`;
+}
+const ALL_TABS = ["每日重點", "收藏", ...DATA.categories, "來源透明度"];
+$("tabs").innerHTML = ALL_TABS.map(c=>
   `<button data-c="${c}" class="${c===category?"active":""}">${c}</button>`).join("");
 $("tabs").addEventListener("click",e=>{ const b=e.target.closest("button"); if(!b) return;
   category=b.dataset.c;
   document.querySelectorAll("#tabs button").forEach(x=>x.classList.toggle("active",x.dataset.c===category));
   render(); });
+$("goto-sources").addEventListener("click",()=>{
+  category = "來源透明度";
+  document.querySelectorAll("#tabs button").forEach(x=>
+    x.classList.toggle("active", x.dataset.c===category));
+  render();
+  $("sources-wrap").scrollIntoView({behavior:"smooth"});
+});
 $("q").addEventListener("input",render);
 $("verified-only").addEventListener("change",e=>{
   verifiedOnly = e.target.checked;
@@ -2206,6 +2974,13 @@ $("verified-only").addEventListener("change",e=>{
   render();
 });
 render();
+// 分享連結：#story-<id> 自動打開該則詳情（收藏快照也可以）
+(function(){
+  const m = location.hash.match(/^#story-([0-9a-f]+)$/);
+  if(!m) return;
+  const story = findStory(m[1]);
+  if(story) openDetail(story);
+})();
 if("serviceWorker" in navigator){
   window.addEventListener("load",()=>{
     navigator.serviceWorker.register("sw.js").catch(()=>{});
