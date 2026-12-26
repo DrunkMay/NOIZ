@@ -46,7 +46,10 @@ FACT_SUMMARY_MAX_CHARS = 600
 FACT_SUMMARY_MAX_BULLETS = 5
 FACT_CACHE_DIR = Path.home() / ".cache" / "noiz-articles-v5"
 
-# family 用來判斷「獨立來源」。
+# family 用來判斷「獨立來源」：同一官方媒體體系（如中國官方媒體
+# 新華社／人民日報／央視／環球時報）共用同一 family，不單獨構成
+# 多來源確認。origin 為來源性質標示（如「中國官方媒體」「中國媒體」），
+# 會顯示在來源清單與透明度頁；一般來源留空。
 # lang: zh-Hant 繁體（直接顯示）/ zh-Hans 簡體（OpenCC 轉繁體）/
 #       en 英文（機器翻譯為繁體中文，失敗時顯示原文並標示）。
 # authoritative=True 的單一來源會標示為「單一權威來源」。
@@ -75,6 +78,20 @@ FEEDS = [
     {"outlet": "DW中文", "family": "DW", "authoritative": False, "category": "國際", "region": "國際", "lang": "zh-Hans", "url": "https://rss.dw.com/xml/rss-chi-all"},
     {"outlet": "央廣 Rti", "family": "RTI", "authoritative": False, "category": "台灣", "region": "台灣", "url": "https://www.rti.org.tw/rss"},
     {"outlet": "公視新聞", "family": "PTS", "authoritative": False, "category": "台灣", "region": "台灣", "url": "https://news.pts.org.tw/xml/newsfeed.xml"},
+    # ETtoday（feedburner 分發，比照中央社官方 RSS 服務頁模式）
+    {"outlet": "ETtoday", "family": "ETTODAY", "authoritative": False, "category": "台灣", "region": "台灣", "url": "https://feeds.feedburner.com/ettoday/realtime"},
+    # Yahoo奇摩新聞（聚合平台，多轉載各媒體；僅取綜合 feed 避免重複）
+    {"outlet": "Yahoo奇摩新聞", "family": "YAHOO", "authoritative": False, "origin": "聚合平台", "category": "台灣", "region": "台灣", "url": "https://tw.news.yahoo.com/rss"},
+    # 中國官方媒體：同一官方體系共用 family=CN_STATE，不單獨構成
+    # 多來源確認；單一來源比照一般單一來源（待交叉確認）。
+    # 新華社/人民日報/環球時報/澎湃/財新/中新網中文查無可用官方
+    # feed（斷線、停更或付費），故以 CGTN 與中新社英文版 ECNS 為代表。
+    {"outlet": "CGTN", "family": "CN_STATE", "authoritative": False, "origin": "中國官方媒體", "category": "兩岸", "region": "兩岸", "lang": "en", "url": "https://www.cgtn.com/subscribe/rss/section/china.xml"},
+    {"outlet": "CGTN", "family": "CN_STATE", "authoritative": False, "origin": "中國官方媒體", "category": "國際", "region": "國際", "lang": "en", "url": "https://www.cgtn.com/subscribe/rss/section/world.xml"},
+    {"outlet": "中新社 ECNS", "family": "CN_STATE", "authoritative": False, "origin": "中國官方媒體", "category": "兩岸", "region": "兩岸", "lang": "en", "url": "https://www.ecns.cn/rss/rss.xml"},
+    # 國際媒體（英文，機器翻譯）
+    {"outlet": "半島電視台", "family": "ALJAZEERA", "authoritative": False, "category": "國際", "region": "國際", "lang": "en", "url": "https://www.aljazeera.com/xml/rss/all.xml"},
+    {"outlet": "衛報", "family": "GUARDIAN", "authoritative": False, "category": "國際", "region": "國際", "lang": "en", "url": "https://www.theguardian.com/world/rss"},
 ]
 
 CATEGORIES = ["全部", "台灣", "國際", "兩岸", "政治", "經濟", "社會", "科技", "健康", "天氣災害", "體育", "文化"]
@@ -586,6 +603,7 @@ def fetch_feed(feed):
             "outlet": feed["outlet"],
             "family": feed["family"],
             "authoritative": feed["authoritative"],
+            "origin": feed.get("origin", ""),
             "excerpt": excerpt[:EXCERPT_MAX_CHARS],
             "published": published.isoformat() if published else None,
             "image": item_image(item),
@@ -726,9 +744,13 @@ def finalize_story(story):
     arts = sorted(story["articles"], key=lambda a: a["published"] or "")
     families = {a["family"] for a in arts}
     outlets = []
+    outlet_labels = []
     for a in arts:
         if a["outlet"] not in outlets:
             outlets.append(a["outlet"])
+            origin = a.get("origin", "")
+            outlet_labels.append(
+                f"{a['outlet']}（{origin}）" if origin else a["outlet"])
     distinct_titles = {a["title"] for a in arts}
     if len(families) >= 2 and len(distinct_titles) >= 2:
         level = "多來源確認"
@@ -739,8 +761,11 @@ def finalize_story(story):
         level = "單一權威來源"
     else:
         level = "待交叉確認"
-    # 代表標題：優先用權威來源中最早的一則，其次最早的一則
-    lead = next((a for a in arts if a["authoritative"]), arts[0])
+    # 代表標題：優先權威來源，其次非官方體系來源，最後最早的一則；
+    # 避免單用中國官方媒體的標題代表多來源事件。
+    lead = (next((a for a in arts if a["authoritative"]), None)
+            or next((a for a in arts if not a.get("origin")), None)
+            or arts[0])
     latest = arts[-1]["published"]
     importance = sum(
         1 for a in arts for k in IMPORTANT_KEYWORDS if k in a["title"]
@@ -750,7 +775,7 @@ def finalize_story(story):
     )
     return {
         # 穩定 ID：以事件最早一篇報導連結為準，新報導加入也不變，
-        # 供收藏／已讀／分享錨點（#story-<id>）使用。
+        # 供已讀／分享錨點（#story-<id>）使用。
         "id": hashlib.sha1(arts[0]["link"].encode()).hexdigest()[:12],
         "has_new_progress": False,
         "title": lead["title"],
@@ -764,6 +789,7 @@ def finalize_story(story):
         "region": lead["region"],
         "level": level,
         "outlets": outlets,
+        "outlet_labels": outlet_labels,
         "family_count": len(families),
         "latest": latest,
         "first_seen": arts[0]["published"],
@@ -777,6 +803,7 @@ def finalize_story(story):
             {
                 "time": a["published"],
                 "outlet": a["outlet"],
+                "origin": a.get("origin", ""),
                 "family": a["family"],
                 "lang": a.get("lang", "zh-Hant"),
                 "title": a["title"],
@@ -986,6 +1013,10 @@ _IMAGE_SKIP_MARKERS = (
     "default", "blank", "pixel", "tracking", "banner-ad", "advert",
     # 已知來源預設佔位圖：中央社無照片文章的 og:image 是藍色 logo 圖
     "pic_fb", "/images/pic_", "og_default", "default_og", "share_default",
+    # 自由時報無照片文章 og:image 是紅色 LTN logo 圖
+    "250_ltn", "/assets/images/all/", "ltn.png",
+    # 中央社網站圖/廣告圖（非新聞照片）
+    "line-ad", "/website/img/", "cna_logo", "logo_cna",
     "fb_share", "noimage", "no_image", "no-photo", "nophoto",
     "ogimage", "og-image-default", "site-image", "brand-image",
 )
@@ -1008,6 +1039,22 @@ def _usable_image_url(url, base_url):
     if lowered.split("?")[0].endswith((".svg", ".gif", ".ico")):
         return ""
     return url
+
+
+def _image_identity(url):
+    """圖片身分正規化：去掉 query 與尺寸參數，同一張圖不同尺寸視為同一張。"""
+    if not url:
+        return ""
+    parts = urllib.parse.urlsplit(url)
+    path = urllib.parse.unquote(parts.path).lower()
+    # BBC: /ace/standard/240/... 與 /ace/branded_news/1200/... 同圖
+    path = re.sub(r"/ace/(?:standard|branded_news)/\d+/", "/ace/", path)
+    # 路徑中的純數字尺寸段（/600/、/1024/、/800s/）
+    path = re.sub(r"/\d{2,4}[a-z]?/", "/", path)
+    # 檔名尺寸後綴（_600、-1200x900、_250 等）
+    path = re.sub(r"[_-]\d{2,4}(?:x\d{2,4})?(?=\.[a-z0-9]+$)", "", path)
+    path = re.sub(r"/\d{2,4}x\d{2,4}_", "/", path)
+    return parts.netloc.lower() + path
 
 
 def parse_article_image(html_text, base_url):
@@ -1848,33 +1895,60 @@ def enrich_stories(stories):
                 story["image"] = image
                 story["image_outlet"] = entry["outlet"]
                 break
-    # 佔位圖偵測：同一圖片 URL 在本輪 ≥3 則不同新聞重複出現，
-    # 判定為來源預設圖（如中央社 logo），全部剔除；同事件改選
-    # 其他來源的真實新聞圖，沒有就維持純文字，不用 logo 充數。
-    from collections import Counter
-    image_counts = Counter(s["image"] for s in stories if s.get("image"))
-    placeholder_urls = {url for url, count in image_counts.items()
-                        if count >= 3}
+    # 佔位圖偵測（徹底版）：
+    # 1) 先以已知模式重新過濾所有圖片（含快取回來的舊圖、RSS 圖），
+    #    命中 logo/預設圖模式者直接剔除。
+    # 2) 再以「圖片身分」（正規化 URL，去 query/尺寸）跨全部報導計數：
+    #    同一身分出現在 ≥2 則不同事件即判定佔位圖，全部剔除。
+    # 3) 改選其他來源真實新聞圖，沒有就純文字，絕不用 logo 充數。
+    for story in stories:
+        for entry in story["timeline"]:
+            if entry.get("image") and not _usable_image_url(
+                    entry["image"], entry.get("link", "")):
+                entry["image"] = ""
+        if story.get("image") and not _usable_image_url(
+                story["image"], story.get("lead_link", "")):
+            story["image"] = ""
+            story["image_outlet"] = ""
+    for key in list(fetched_images):
+        if not _usable_image_url(fetched_images[key], ""):
+            del fetched_images[key]
+    from collections import defaultdict
+    identity_stories = defaultdict(set)
+    for story in stories:
+        identities = {_image_identity(e["image"])
+                      for e in story["timeline"] if e.get("image")}
+        if story.get("image"):
+            identities.add(_image_identity(story["image"]))
+        for entry in story["timeline"]:
+            fetched = fetched_images.get(id(entry))
+            if fetched:
+                identities.add(_image_identity(fetched))
+        for identity in identities:
+            if identity:
+                identity_stories[identity].add(story["id"])
+    placeholder_ids = {identity for identity, owners
+                       in identity_stories.items() if len(owners) >= 2}
+    placeholder_urls = sorted(placeholder_ids)
     placeholder_removed = 0
-    if placeholder_urls:
-        for story in stories:
+    for story in stories:
+        for entry in story["timeline"]:
+            if _image_identity(entry.get("image", "")) in placeholder_ids:
+                entry["image"] = ""
+            fetched = fetched_images.get(id(entry))
+            if fetched and _image_identity(fetched) in placeholder_ids:
+                del fetched_images[id(entry)]
+        if _image_identity(story.get("image", "")) in placeholder_ids:
+            placeholder_removed += 1
+            story["image"] = ""
+            story["image_outlet"] = ""
+        if not story.get("image"):
             for entry in story["timeline"]:
-                if entry.get("image") in placeholder_urls:
-                    entry["image"] = ""
-            if story.get("image") in placeholder_urls:
-                placeholder_removed += 1
-                story["image"] = ""
-                story["image_outlet"] = ""
-                # 優先其他來源的真實圖，其次同來源的真實圖
-                entries = sorted(
-                    story["timeline"],
-                    key=lambda e: e["outlet"] == "中央社")
-                for entry in entries:
-                    image = fetched_images.get(id(entry)) or entry.get("image")
-                    if image and image not in placeholder_urls:
-                        story["image"] = image
-                        story["image_outlet"] = entry["outlet"]
-                        break
+                image = fetched_images.get(id(entry)) or entry.get("image")
+                if image and _image_identity(image) not in placeholder_ids:
+                    story["image"] = image
+                    story["image_outlet"] = entry["outlet"]
+                    break
     images_after = sum(1 for s in targets if s.get("image"))
 
     # 先組裝未翻譯的摘要與節點，收集英文句子一次批次翻譯
@@ -2093,7 +2167,7 @@ def main():
             story["family_count"] >= 2 and latest and first
             and latest >= now - timedelta(hours=3)
             and latest - first >= timedelta(hours=1))
-    # 每日重點：最近 24 小時最重要的 10 則，多來源確認優先
+    # 每日精選：最近 24 小時最重要的 10 則，多來源確認優先
     level_rank = {"多來源確認": 0, "多家刊載": 1, "單一權威來源": 2,
                   "待交叉確認": 3}
     daily_top = sorted(
@@ -2112,7 +2186,8 @@ def main():
     for story in stories:
         for entry in story["timeline"]:
             stat = source_stats.setdefault(entry["outlet"], {
-                "outlet": entry["outlet"], "reports": 0,
+                "outlet": entry["outlet"],
+                "origin": entry.get("origin", ""), "reports": 0,
                 "multi_confirm": 0, "syndicated": 0,
                 "authoritative_single": 0, "pending": 0})
             stat["reports"] += 1
@@ -2307,20 +2382,27 @@ def _initial_cards_html(payload, limit=24):
         }.get(mode, "")
         thumb = ""
         if story.get("image"):
-            thumb = (f'<img class="thumb" src="{esc(story["image"], quote=True)}"'
+            thumb = (f'<div class="thumb-btn" aria-hidden="true">'
+                     f'<img class="thumb" width="1600" height="900" '
+                     f'src="{esc(story["image"], quote=True)}"'
                      f' alt="" loading="lazy" referrerpolicy="no-referrer"'
-                     f' onerror="this.remove()">')
+                     f' onload="this.classList.add(\'loaded\')"'
+                     f' onerror="this.remove()"></div>')
         cards.append(
             f'<article class="card"><div class="card-body">'
             f'<div><span class="{badge_cls}">{esc(story["level"])}</span>'
             f'<span class="meta">{esc("・".join(meta_parts))}・{when}</span></div>'
             f'<div class="title"><a href="{esc(story.get("lead_link", "#"), quote=True)}"'
             f' target="_blank" rel="noopener">{esc(story["title"])}</a></div>'
-            f'<div class="meta">來源：{esc("、".join(story["outlets"]))}</div>'
+            f'<div class="meta">來源：{esc("、".join(story.get("outlet_labels") or story["outlets"]))}</div>'
             + (f'<div class="excerpt">{esc(lead["excerpt"])}</div>'
                if lead.get("excerpt") else "")
-            + (f'<details><summary>{mode_title}'
-               f'（{len(story.get("timeline_nodes", []))} 個節點）</summary>'
+            + (f'<details><summary aria-expanded="false">'
+               f'<span class="sum-label" data-closed="展開{mode_title}'
+               f'（{len(story.get("timeline_nodes", []))} 個節點）" '
+               f'data-open="收合{mode_title}">展開{mode_title}'
+               f'（{len(story.get("timeline_nodes", []))} 個節點）</span>'
+               f'<span class="chev" aria-hidden="true"></span></summary>'
                f'<p class="timeline-note">{mode_note}</p>'
                f'<div class="timeline">{nodes}</div></details>'
                if mode_title and story.get("timeline_nodes") else "")
@@ -2383,9 +2465,13 @@ html[data-theme="dark"]{--bg:#0a0a0b;--card:#141416;--text:#f5f5f6;
 html[data-font="small"]{font-size:15px}
 html[data-font="medium"]{font-size:16.5px}
 html[data-font="large"]{font-size:18.5px}
-*{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth;
+  scrollbar-gutter:stable;scroll-padding-top:96px;
+  transition:font-size .2s ease}
 body{margin:0;background:var(--bg);color:var(--text);line-height:1.6;
+  overflow-x:clip;transition:background-color .25s ease,color .25s ease}
+body.dialog-open{overflow:hidden;padding-right:var(--scrollbar-w,0px)}
   font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang TC",
   "Microsoft JhengHei","Noto Sans TC",sans-serif;
   -webkit-font-smoothing:antialiased}
@@ -2404,9 +2490,12 @@ h1::after{content:"";display:block;width:38px;height:5px;border-radius:99px;
 .chip strong{color:var(--text);margin:0 3px}
 button.chip{cursor:pointer;color:var(--accent);border-color:var(--accent);
   background:var(--accent-soft);font:inherit;font-size:.84rem;font-weight:750}
-h2{font-size:1.18rem;font-weight:800;letter-spacing:.02em;margin:34px 0 14px}
+h2{font-size:1.18rem;font-weight:800;letter-spacing:.02em;margin:34px 0 14px;
+  scroll-margin-top:110px}
+#sources-wrap{scroll-margin-top:96px}
 .sticky-bar{position:sticky;top:0;z-index:20;background:var(--bg);
-  border-bottom:1px solid var(--line);margin-top:14px}
+  border-bottom:1px solid var(--line);margin-top:14px;
+  transition:background-color .25s ease,border-color .25s ease}
 .sticky-inner{width:var(--wrap);margin-inline:auto;display:flex;align-items:center;
   flex-wrap:wrap;gap:12px;padding:10px 0}
 .verified-toggle{flex:none;display:inline-flex;align-items:center;gap:8px;
@@ -2418,33 +2507,44 @@ h2{font-size:1.18rem;font-weight:800;letter-spacing:.02em;margin:34px 0 14px}
   margin:0;transition:background .15s;flex:none}
 .verified-toggle input::after{content:"";position:absolute;top:3px;left:3px;
   width:16px;height:16px;border-radius:50%;background:#fff;
-  box-shadow:0 1px 3px rgba(0,0,0,.3);transition:left .15s}
+  box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .18s ease}
 .verified-toggle input:checked{background:var(--accent)}
-.verified-toggle input:checked::after{left:19px}
+.verified-toggle input:checked::after{transform:translateX(16px)}
 .verified-toggle:has(input:checked){border-color:var(--accent);color:var(--accent)}
-.search{flex:0 1 340px;min-width:180px;min-height:44px;padding:10px 18px;
+.search{flex:1 1 200px;min-width:140px;min-height:44px;padding:10px 18px;
   border:1px solid var(--line);border-radius:999px;background:var(--card);
   color:var(--text);font-size:1rem;outline:none;transition:border-color .15s,box-shadow .15s}
 .search:focus{border-color:var(--accent);box-shadow:0 0 0 4px var(--accent-soft)}
-nav{flex:1;min-width:0}
-nav .tabs{display:flex;gap:8px;padding:2px 0;overflow-x:auto;
-  scrollbar-width:none;-webkit-overflow-scrolling:touch}
-nav .tabs::-webkit-scrollbar{display:none}
+nav{flex:none;position:relative}
+nav .tabs{display:flex;gap:8px;padding:2px 0}
+.cat-panel{position:absolute;left:0;top:calc(100% + 10px);z-index:40;
+  width:min(460px,calc(100vw - 28px));padding:14px;
+  background:var(--card);border:1px solid var(--line);border-radius:16px;
+  box-shadow:0 18px 44px rgba(0,0,0,.18);
+  display:grid;grid-template-columns:repeat(3,1fr);gap:8px;
+  opacity:0;visibility:hidden;transform:translateY(-6px) scale(.98);
+  transform-origin:top left;pointer-events:none;
+  transition:opacity .18s ease,transform .18s ease,visibility .18s}
+.cat-panel.open{opacity:1;visibility:visible;transform:none;pointer-events:auto}
+.cat-panel button{min-height:44px;justify-content:center}
+#cat-btn .chev{margin-left:2px}
+#cat-btn[aria-expanded="true"] .chev{transform:rotate(225deg)}
+#cat-btn{display:inline-flex;align-items:center;gap:6px}
 nav button{flex:none;min-height:40px;border:1px solid var(--line);
   background:var(--card);color:var(--text);border-radius:999px;
   padding:8px 16px;cursor:pointer;font-size:.95rem;font-weight:600;
   transition:background .15s,color .15s,border-color .15s}
-nav button:hover{border-color:var(--accent);color:var(--accent)}
+nav button:active{transform:scale(.96)}
 nav button.active{background:var(--text);color:var(--bg);border-color:var(--text)}
 main{padding-bottom:56px}
 .load-more{display:flex;flex-direction:column;align-items:center;gap:8px;
-  margin:26px 0 6px}
+  margin:26px 0 6px;min-height:84px;justify-content:flex-start}
 .load-more button{min-height:48px;border:1px solid var(--line);
   background:var(--card);color:var(--text);border-radius:999px;
   padding:12px 34px;cursor:pointer;font-size:.98rem;font-weight:700;
   box-shadow:var(--shadow);transition:border-color .15s,color .15s,transform .15s}
-.load-more button:hover{border-color:var(--accent);color:var(--accent);
-  transform:translateY(-1px)}
+.load-more button:active{transform:scale(.97)}
+.load-more button[hidden]{display:block;visibility:hidden}
 .load-more .progress{color:var(--muted);font-size:.85rem}
 #back-top{position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom));
   z-index:30;min-height:48px;border:1px solid var(--line);border-radius:999px;
@@ -2453,13 +2553,26 @@ main{padding-bottom:56px}
   opacity:0;pointer-events:none;transform:translateY(10px);
   transition:opacity .18s,transform .18s}
 #back-top.show{opacity:1;pointer-events:auto;transform:none}
-#back-top:hover{background:var(--accent);color:#fff}
-#list,#pending{display:grid;grid-template-columns:1fr;gap:16px}
-#breaking{display:grid;grid-template-columns:1fr;gap:16px}
+#list,#pending{display:grid;grid-template-columns:1fr;gap:16px;align-items:start}
+#breaking{display:grid;grid-template-columns:1fr;gap:16px;align-items:start}
+#list,#pending,#breaking,#sources-wrap{transition:opacity .16s ease,transform .16s ease}
+.list-switching{opacity:0!important;transform:translateY(6px)}
+@keyframes card-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes fade-in{from{opacity:0}to{opacity:1}}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
   padding:18px;display:flex;flex-direction:column;gap:8px;min-width:0;
-  box-shadow:var(--shadow);transition:transform .16s,border-color .16s,box-shadow .16s}
-.card:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
+  box-shadow:var(--shadow);animation:card-in .34s ease both;
+  transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease,
+  background-color .25s ease}
+@media(hover:hover) and (pointer:fine){
+  .card:hover{transform:translateY(-2px);
+    border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
+  nav button:hover{border-color:var(--accent);color:var(--accent)}
+  .load-more button:hover{border-color:var(--accent);color:var(--accent);
+    transform:translateY(-1px)}
+            #back-top:hover{background:var(--accent);color:#fff}
+}
+.card:active{transform:scale(.995)}
 .breaking{border-top:3px solid var(--accent)}
 .card-body{display:contents}
 .badge{display:inline-block;font-size:.72rem;font-weight:700;letter-spacing:.04em;
@@ -2470,18 +2583,31 @@ main{padding-bottom:56px}
 .meta{color:var(--muted);font-size:.82rem}
 .title{font-size:1.08rem;font-weight:750;line-height:1.45;letter-spacing:.01em}
 .title-btn{background:none;border:0;padding:4px 0;margin:0;font:inherit;color:inherit;
-  text-align:left;cursor:pointer;min-height:44px}
+  text-align:left;cursor:pointer;min-height:44px;transition:color .15s ease}
+.title-btn:active{opacity:.65}
 .title-btn:hover{color:var(--accent)}
 .title-btn:focus-visible,.thumb-btn:focus-visible,button:focus-visible,
 a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .excerpt{color:var(--muted);font-size:.93rem;display:-webkit-box;
   -webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-.thumb-btn{order:-1;background:none;border:0;padding:0;cursor:pointer;width:100%}
-.thumb{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:12px;
-  display:block;background:var(--line)}
+.thumb-btn{order:-1;background:none;border:0;padding:0;cursor:pointer;width:100%;
+  display:block;border-radius:12px;overflow:hidden;aspect-ratio:16/9;
+  background:linear-gradient(135deg,var(--accent-soft),var(--line))}
+.thumb-btn:active{opacity:.85}
+.thumb{width:100%;height:100%;aspect-ratio:16/9;object-fit:cover;border-radius:12px;
+  display:block;background:var(--line);opacity:0;transition:opacity .35s ease}
+.thumb.loaded,img.thumb:not([data-fade]){opacity:1}
 details{margin-top:auto;padding-top:6px}
 summary{cursor:pointer;color:var(--muted);font-size:.88rem;font-weight:600;
-  min-height:44px;display:flex;align-items:center}
+  min-height:44px;display:flex;align-items:center;gap:6px;list-style:none;
+  transition:color .15s ease}
+summary::-webkit-details-marker{display:none}
+.chev{flex:none;width:8px;height:8px;margin-left:auto;
+  border-right:2px solid currentColor;border-bottom:2px solid currentColor;
+  transform:rotate(45deg);transition:transform .2s ease}
+details[open]>summary .chev{transform:rotate(225deg)}
+.settings-wrap>summary .chev{margin-left:2px}
+details[open]>.timeline,details[open]>#pending{animation:fade-in .25s ease both}
 summary:hover{color:var(--accent)}
 .timeline{border-left:2px solid var(--line);margin:10px 0 4px 6px;padding-left:18px}
 .timeline>div{margin:12px 0;position:relative}
@@ -2503,31 +2629,44 @@ footer{padding:22px 0 44px;color:var(--muted);font-size:.84rem;border-top:1px so
 .node-outlets{color:var(--muted);font-size:.85rem}
 .b-new{background:var(--accent);color:#fff}
 .read-badge{color:var(--muted);font-size:.78rem;font-weight:700;margin-left:8px;
-  border:1px solid var(--line);border-radius:999px;padding:1px 8px;vertical-align:middle}
+  border:1px solid var(--line);border-radius:999px;padding:1px 8px;vertical-align:middle;
+  transition:opacity .2s ease}
+.read-badge[hidden]{display:inline-block;visibility:hidden;opacity:0}
 .title.is-read .title-btn{color:var(--muted)}
 .card-actions{display:flex;gap:8px;align-items:center;margin-top:8px}
-.mini-btn{min-height:40px;border:1px solid var(--line);background:var(--card);
+.mini-btn{min-height:40px;min-width:104px;text-align:center;
+  border:1px solid var(--line);background:var(--card);
   color:var(--text);border-radius:999px;padding:6px 14px;cursor:pointer;
-  font-size:.88rem;font-weight:700}
+  font-size:.88rem;font-weight:700;
+  transition:transform .15s ease,border-color .15s ease,color .15s ease,
+  background-color .15s ease}
+.mini-btn:active{transform:scale(.95)}
 .mini-btn:hover{border-color:var(--accent);color:var(--accent)}
-.mini-btn.faved{border-color:var(--accent);color:var(--accent);
-  background:var(--accent-soft)}
-.settings-wrap{flex:none}
+.settings-wrap{flex:none;position:relative}
 .settings-wrap>summary{min-height:40px;padding:7px 14px;border:1px solid var(--line);
   border-radius:999px;background:var(--card);font-size:.9rem;font-weight:700;
   color:var(--text);list-style:none}
 .settings-wrap>summary::-webkit-details-marker{display:none}
-.settings{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 0 2px}
+.settings{position:absolute;right:0;top:calc(100% + 10px);z-index:40;
+  display:flex;gap:10px;align-items:center;flex-wrap:wrap;
+  width:min(430px,calc(100vw - 28px));padding:14px;
+  background:var(--card);border:1px solid var(--line);border-radius:16px;
+  box-shadow:0 18px 44px rgba(0,0,0,.18)}
+.settings-wrap[open] .settings{animation:card-in .2s ease both}
 .settings .group{display:inline-flex;gap:4px;align-items:center}
 .settings .group>span{color:var(--muted);font-size:.82rem;font-weight:700}
 .settings button{min-height:36px;border:1px solid var(--line);background:var(--card);
   color:var(--text);border-radius:999px;padding:5px 12px;cursor:pointer;
-  font-size:.85rem;font-weight:600}
+  font-size:.85rem;font-weight:600;transition:transform .15s ease,
+  background-color .15s ease,color .15s ease,border-color .15s ease}
+.settings button:active{transform:scale(.95)}
 .settings button.active{background:var(--text);color:var(--bg);border-color:var(--text)}
-.offline-banner{display:none;width:var(--wrap);margin:14px auto 0;padding:10px 16px;
-  border:1px solid var(--accent);border-radius:14px;background:var(--accent-soft);
-  font-size:.9rem;font-weight:600}
-.offline-banner.show{display:block}
+.offline-banner{width:var(--wrap);margin:0 auto;padding:0 16px;max-height:0;
+  overflow:hidden;opacity:0;border:1px solid transparent;border-radius:14px;
+  background:var(--accent-soft);font-size:.9rem;font-weight:600;
+  transition:max-height .3s ease,opacity .3s ease,margin .3s ease,padding .3s ease}
+.offline-banner.show{max-height:90px;opacity:1;margin-top:14px;padding:10px 16px;
+  border-color:var(--accent)}
 .sources-table{width:100%;border-collapse:collapse;background:var(--card);
   border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
 .sources-table th,.sources-table td{padding:10px 12px;text-align:right;
@@ -2538,15 +2677,27 @@ footer{padding:22px 0 44px;color:var(--muted);font-size:.84rem;border-top:1px so
   border-top:1px solid var(--line);padding-top:12px}
 dialog#detail{border:1px solid var(--line);border-radius:22px;background:var(--card);
   color:var(--text);width:min(760px,92vw);max-width:760px;max-height:92dvh;
-  padding:0;overflow:auto;box-shadow:0 24px 70px rgba(0,0,0,.28)}
-dialog#detail::backdrop{background:rgba(0,0,0,.55);backdrop-filter:blur(4px)}
+  padding:0;overflow:auto;box-shadow:0 24px 70px rgba(0,0,0,.28);
+  overscroll-behavior:contain}
+@keyframes dialog-in{from{opacity:0;transform:translateY(14px) scale(.98)}
+  to{opacity:1;transform:none}}
+@keyframes dialog-out{from{opacity:1;transform:none}
+  to{opacity:0;transform:translateY(10px) scale(.985)}}
+dialog#detail[open]{animation:dialog-in .24s cubic-bezier(.2,.8,.25,1) both}
+dialog#detail.closing{animation:dialog-out .18s ease both}
+dialog#detail::backdrop{background:rgba(0,0,0,.55);backdrop-filter:blur(4px);
+  animation:fade-in .24s ease both}
+dialog#detail.closing::backdrop{animation:dialog-out .18s ease both}
 .detail-inner{padding:24px 28px 30px}
 .detail-close{position:sticky;top:0;float:right;border:1px solid var(--line);
   background:var(--card);color:var(--text);border-radius:999px;width:44px;height:44px;
   font-size:1.05rem;cursor:pointer;z-index:2}
 .detail-close:hover{border-color:var(--accent);color:var(--accent)}
-.detail-img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:14px;
-  display:block;background:var(--line)}
+.detail-img-wrap{aspect-ratio:16/9;border-radius:14px;overflow:hidden;
+  background:linear-gradient(135deg,var(--accent-soft),var(--line))}
+.detail-img{width:100%;height:100%;aspect-ratio:16/9;object-fit:cover;border-radius:14px;
+  display:block;background:var(--line);opacity:0;transition:opacity .35s ease}
+.detail-img.loaded{opacity:1}
 .img-caption{color:var(--muted);font-size:.8rem;margin-top:7px}
 .detail-title{font-size:clamp(1.35rem,3.4vw,1.8rem);font-weight:820;line-height:1.35;margin:12px 0 8px}
 .detail-excerpt{margin:12px 0;white-space:pre-wrap}
@@ -2581,11 +2732,18 @@ h2{margin:20px 0 10px}
   #back-top{right:14px;padding:11px 16px}
   dialog#detail{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;
     margin:0;border:0;border-radius:0}
+  @keyframes dialog-in{from{opacity:.4;transform:translateY(36px)}
+    to{opacity:1;transform:none}}
+  @keyframes dialog-out{from{opacity:1;transform:none}
+    to{opacity:.4;transform:translateY(36px)}}
+  .settings{right:-4px}
   .detail-inner{padding:18px 18px calc(26px + env(safe-area-inset-bottom))}
   .read-btn{width:100%;justify-content:center}
 }
 @media(prefers-reduced-motion:reduce){
-  *{transition:none!important;scroll-behavior:auto!important}
+  *,*::before,*::after{transition:none!important;animation:none!important;
+    scroll-behavior:auto!important}
+  .thumb,.detail-img{opacity:1!important}
 }
 </style>
 </head>
@@ -2597,15 +2755,19 @@ h2{margin:20px 0 10px}
 <span class="chip">新聞<strong>__STORY_COUNT__</strong>則</span>
 <span class="chip">多來源確認<strong>__MULTI_COUNT__</strong>則</span>
 <span class="chip">更新於 __UPDATED_TIME__</span>
-<button type="button" class="chip" id="goto-sources">驗證方法</button>
+<button type="button" class="chip" id="goto-sources" aria-expanded="false">驗證方法</button>
 </div>
 </header>
 <div class="sticky-bar"><div class="sticky-inner">
 <input class="search" id="q" type="search" placeholder="搜尋關鍵字或來源" aria-label="搜尋新聞">
-<nav aria-label="新聞分類"><div class="tabs" id="tabs"></div></nav>
+<nav aria-label="新聞分類"><div class="tabs" id="tabs">
+<button type="button" data-c="每日精選">每日精選</button>
+<button type="button" data-c="全部" class="active">全部</button>
+<button type="button" id="cat-btn" aria-haspopup="true" aria-expanded="false"><span id="cat-btn-label">分類</span><span class="chev" aria-hidden="true"></span></button>
+</div><div class="cat-panel" id="cat-panel" role="menu" aria-label="選擇分類"></div></nav>
 <label class="verified-toggle" title="只顯示多來源確認的新聞">
 <input type="checkbox" id="verified-only"><span>只看已確認</span></label>
-<details class="settings-wrap"><summary>顯示設定</summary>
+<details class="settings-wrap"><summary aria-expanded="false"><span class="sum-label" data-closed="顯示設定" data-open="收回設定">顯示設定</span><span class="chev" aria-hidden="true"></span></summary>
 <div class="settings" aria-label="顯示設定">
 <span class="group"><span>字級</span>
 <button type="button" data-font-set="small">小</button>
@@ -2627,7 +2789,7 @@ h2{margin:20px 0 10px}
   <button type="button" id="main-more-btn">載入更多</button>
   <span class="progress" id="main-progress" aria-live="polite"></span>
 </div>
-<details id="pending-wrap"><summary>待交叉確認（單一來源，尚未有其他媒體報導同一事件）</summary>
+<details id="pending-wrap"><summary aria-expanded="false"><span class="sum-label" data-closed="展開待交叉確認（單一來源，尚未有其他媒體報導同一事件）" data-open="收合待交叉確認">展開待交叉確認（單一來源，尚未有其他媒體報導同一事件）</span><span class="chev" aria-hidden="true"></span></summary>
 <div id="pending"></div>
 <div class="load-more" id="pending-more">
   <button type="button" id="pending-more-btn">載入更多</button>
@@ -2636,7 +2798,7 @@ h2{margin:20px 0 10px}
 </details>
 <section id="sources-wrap" hidden>
 <h2>來源透明度</h2>
-<p class="meta">本輪每個來源的報導量與驗證參與情形。驗證方式：同一事件被兩個以上獨立媒體以不同報導刊出為「多來源確認」；標題完全相同（多為轉載同一通訊稿）為「多家刊載」，不算獨立交叉確認；僅中央社或 BBC 報導為「單一權威來源」；其他單一來源列入「待交叉確認」，不混入主列表。「新進展」標記表示該多來源事件在最近 3 小時內有新報導加入。</p>
+<p class="meta">本輪每個來源的報導量與驗證參與情形。驗證方式：同一事件被兩個以上獨立媒體以不同報導刊出為「多來源確認」；標題完全相同（多為轉載同一通訊稿）為「多家刊載」，不算獨立交叉確認；僅中央社或 BBC 報導為「單一權威來源」；其他單一來源列入「待交叉確認」，不混入主列表。中國官方媒體（新華社、人民日報、央視/CGTN、環球時報、中國新聞網等）標示為「中國官方媒體」，一般中國媒體標示為「中國媒體」；同一官方媒體體系的多家視為同一個獨立來源，不單獨構成多來源確認，須與其他獨立媒體交叉報導才算；單一中國官方來源比照一般單一來源列入待交叉確認。「新進展」標記表示該多來源事件在最近 3 小時內有新報導加入。</p>
 <div id="sources-table"></div>
 </section>
 </main>
@@ -2662,21 +2824,6 @@ function loadJson(key, fallback){
   try{ const v = JSON.parse(localStorage.getItem(key)); return v ?? fallback; }
   catch(e){ return fallback; }
 }
-let favorites = loadJson("noiz-favorites", {});   // id -> 新聞快照
-let readIds = new Set(loadJson("noiz-read", []));
-function saveFavorites(){
-  try{ localStorage.setItem("noiz-favorites", JSON.stringify(favorites)); }
-  catch(e){
-    // 空間不足時移除最舊收藏再試
-    const ids = Object.keys(favorites).sort(
-      (a,b)=>(favorites[a].saved_at||0)-(favorites[b].saved_at||0));
-    while(ids.length > 20){
-      delete favorites[ids.shift()];
-      try{ localStorage.setItem("noiz-favorites", JSON.stringify(favorites));
-           break; }catch(err){}
-    }
-  }
-}
 function saveRead(){
   try{ localStorage.setItem("noiz-read", JSON.stringify([...readIds].slice(-500))); }
   catch(e){}
@@ -2695,8 +2842,14 @@ function applySettings(){
 try{ applySettings(); }catch(e){}
 document.querySelectorAll("[data-font-set]").forEach(b=>
   b.addEventListener("click",()=>{
+    const max = document.documentElement.scrollHeight - window.innerHeight;
+    const ratio = max > 0 ? window.scrollY / max : 0;
     try{ localStorage.setItem("noiz-font", b.dataset.fontSet); }catch(e){}
     applySettings();
+    requestAnimationFrame(()=>{
+      const max2 = document.documentElement.scrollHeight - window.innerHeight;
+      if(max2 > 0) window.scrollTo(0, ratio * max2);
+    });
   }));
 document.querySelectorAll("[data-theme-set]").forEach(b=>
   b.addEventListener("click",()=>{
@@ -2704,7 +2857,7 @@ document.querySelectorAll("[data-theme-set]").forEach(b=>
     applySettings();
   }));
 $("clear-read").addEventListener("click",()=>{
-  readIds.clear(); saveRead(); render();
+  readIds.clear(); saveRead(); renderAnimated(false);
 });
 function updateOffline(){
   const banner = $("offline-banner");
@@ -2744,21 +2897,21 @@ function reportLine(s){
   const parts = [...new Set(s.timeline.map(t=>`${esc(t.outlet)} ${fmt(t.time)}`))];
   return `<div class="report-line">報導來源：${parts.join("、")}</div>`;
 }
-function card(s, breaking){
+function card(s, breaking, batchIndex){
+  const delay = Math.min(batchIndex||0, 8) * 35;
   const idx = shown.push(s) - 1;
   const lead = s.timeline[s.timeline.length-1];
   const thumb = s.image ? `<button class="thumb-btn" data-open="${idx}" aria-label="查看詳情：${esc(s.title)}">
-    <img class="thumb" src="${esc(s.image)}" alt="" loading="lazy" referrerpolicy="no-referrer"
-      onerror="this.closest('.thumb-btn').remove()"></button>` : "";
-  const isRead = readIds.has(s.id), isFav = !!favorites[s.id];
-  return `<article class="card${breaking?" breaking":""}" data-card-id="${esc(s.id)}">
+    <img class="thumb" data-fade width="1600" height="900" src="${esc(s.image)}" alt="" loading="lazy" referrerpolicy="no-referrer"
+      onload="this.classList.add('loaded')" onerror="this.remove()"></button>` : "";
+  const isRead = readIds.has(s.id);
+  return `<article class="card${breaking?" breaking":""}" data-card-id="${esc(s.id)}" style="animation-delay:${delay}ms">
     <div class="card-body">
     <div>${badge(s.level)}${s.has_new_progress?`<span class="badge b-new" title="最近 3 小時內有新報導加入此事件">新進展</span>`:""}<span class="meta">${metaLine(s)}</span><span class="read-badge" ${isRead?"":"hidden"}>已讀</span></div>
     <div class="title${isRead?" is-read":""}"><button class="title-btn" data-open="${idx}">${esc(s.title)}</button></div>
-    <div class="meta">來源：${s.outlets.map(esc).join("、")}${s.translation_note?"・"+esc(s.translation_note):""}</div>
+    <div class="meta">來源：${(s.outlet_labels||s.outlets).map(esc).join("、")}${s.translation_note?"・"+esc(s.translation_note):""}</div>
     ${lead.excerpt?`<div class="excerpt">${esc(lead.excerpt)}</div>`:""}
-    <div class="card-actions"><button type="button" class="mini-btn${isFav?" faved":""}" data-fav="${esc(s.id)}" aria-pressed="${isFav}">${isFav?"★ 已收藏":"☆ 收藏"}</button></div>
-    ${timelineTitle(s)&&(s.timeline_nodes||[]).length?`<details><summary>${timelineTitle(s)}（${s.timeline_nodes.length} 個節點）</summary><div class="timeline">${nodesHtml(s)}</div></details>`:""}
+    ${timelineTitle(s)&&(s.timeline_nodes||[]).length?`<details><summary aria-expanded="false"><span class="sum-label" data-closed="展開${timelineTitle(s)}（${s.timeline_nodes.length} 個節點）" data-open="收合${timelineTitle(s)}">展開${timelineTitle(s)}（${s.timeline_nodes.length} 個節點）</span><span class="chev" aria-hidden="true"></span></summary><div class="timeline">${nodesHtml(s)}</div></details>`:""}
     </div>${thumb}
   </article>`;
 }
@@ -2782,26 +2935,32 @@ function openDetail(s){
     </section>`;
   $("detail-body").innerHTML = `
     <button class="detail-close" id="detail-close" aria-label="關閉詳情">✕</button>
-    ${s.image?`<img class="detail-img" src="${esc(s.image)}" alt="" referrerpolicy="no-referrer"
-      onerror="this.remove()">
+    ${s.image?`<div class="detail-img-wrap"><img class="detail-img" width="1600" height="900" src="${esc(s.image)}" alt="" referrerpolicy="no-referrer"
+      onload="this.classList.add('loaded')" onerror="this.remove()"></div>
       <div class="img-caption">圖片來源：${esc(s.image_outlet||s.lead_outlet)}</div>`:""}
     <div style="margin-top:12px">${badge(s.level)}<span class="meta">${metaLine(s)}</span></div>
     <h3 class="detail-title">${esc(s.title)}</h3>
     ${s.translation_note?`<div class="meta">${esc(s.translation_note)}${s.translation_note.includes("機器翻譯")?"，譯文僅供參考，以原文為準":""}</div>`:""}
     ${s.original_title?`<div class="original">原文標題：${esc(s.original_title)}</div>`:""}
     ${summaryHtml}
-    <div class="meta">來源：${s.outlets.map(esc).join("、")}</div>
+    <div class="meta">來源：${(s.outlet_labels||s.outlets).map(esc).join("、")}</div>
     ${timelineTitle(s)&&(s.timeline_nodes||[]).length?`<h2>${timelineTitle(s)}</h2>
     <div class="timeline">${nodesHtml(s)}</div>`:""}
     <div class="card-actions">
-      <button type="button" class="mini-btn${favorites[s.id]?" faved":""}" data-fav="${esc(s.id)}" aria-pressed="${!!favorites[s.id]}">${favorites[s.id]?"★ 已收藏":"☆ 收藏"}</button>
       <button type="button" class="mini-btn" id="copy-link">複製連結</button>
     </div>
     <a class="read-btn" href="${esc(s.lead_link)}" target="_blank" rel="noopener">閱讀原文（${esc(s.lead_outlet)}）</a>
     ${reportLine(s)}`;
   const dlg = $("detail");
-  if(!dlg.open) dlg.showModal();
-  $("detail-close").addEventListener("click",()=>dlg.close());
+  if(!dlg.open){
+    const sw = window.innerWidth - document.documentElement.clientWidth;
+    document.documentElement.style.setProperty("--scrollbar-w", sw + "px");
+    document.body.classList.add("dialog-open");
+    dlg.classList.remove("closing");
+    dlg.showModal();
+    dlg.scrollTop = 0;
+  }
+  $("detail-close").addEventListener("click",closeDetail);
   $("copy-link").addEventListener("click",async e=>{
     const url = location.origin + location.pathname + "#story-" + s.id;
     try{ await navigator.clipboard.writeText(url);
@@ -2816,44 +2975,44 @@ function openDetail(s){
   });
   $("detail-close").focus();
 }
+let closingDetail = false;
+function closeDetail(){
+  const dlg = $("detail");
+  if(!dlg.open || closingDetail) return;
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const finish = ()=>{
+    closingDetail = false;
+    dlg.classList.remove("closing");
+    if(dlg.open) dlg.close();
+    document.body.classList.remove("dialog-open");
+    try{ history.replaceState(null, "", location.pathname + location.search); }catch(e){}
+  };
+  if(reduce){ finish(); return; }
+  closingDetail = true;
+  dlg.classList.add("closing");
+  setTimeout(finish, 185);
+}
+$("detail").addEventListener("cancel",e=>{ e.preventDefault(); closeDetail(); });
 function findStory(id){
   return shown.find(x=>x.id===id)
     || DATA.stories.find(x=>x.id===id)
     || (DATA.daily_top||[]).find(x=>x.id===id)
-    || favorites[id] || null;
+    || null;
 }
 document.addEventListener("click",e=>{
-  const favBtn = e.target.closest("[data-fav]");
-  if(favBtn){
-    const id = favBtn.dataset.fav;
-    if(favorites[id]) delete favorites[id];
-    else{
-      const story = findStory(id);
-      if(story) favorites[id] = {...story, saved_at: Date.now()};
-    }
-    saveFavorites();
-    document.querySelectorAll(`[data-fav="${id}"]`).forEach(b=>{
-      const on = !!favorites[id];
-      b.classList.toggle("faved", on);
-      b.setAttribute("aria-pressed", on);
-      b.textContent = on ? "★ 已收藏" : "☆ 收藏";
-    });
-    if(category === "收藏") render();
-    return;
-  }
   const btn = e.target.closest("[data-open]");
   if(btn){ openDetail(shown[Number(btn.dataset.open)]); return; }
   const dlg = $("detail");
-  if(e.target === dlg) dlg.close();
+  if(e.target === dlg) closeDetail();
 });
 function updateMore(prefix, shownCount, total){
   const btn = $(prefix+"-more-btn"), prog = $(prefix+"-progress");
-  if(!total){ btn.style.display="none"; prog.textContent=""; return; }
+  if(!total){ btn.hidden = true; prog.textContent = "\u00a0"; return; }
   if(shownCount >= total){
-    btn.style.display = "none";
+    btn.hidden = true;
     prog.textContent = `已顯示全部 ${total} 則・已到底`;
   }else{
-    btn.style.display = "";
+    btn.hidden = false;
     prog.textContent = `已顯示 ${shownCount} / 共 ${total} 則`;
   }
 }
@@ -2864,6 +3023,7 @@ function render(){
   const q = $("q").value.trim();
   const matchSearch = s => (!q || s.title.includes(q)
       || s.outlets.some(o=>o.includes(q))
+      || (s.outlet_labels||[]).some(o=>o.includes(q))
       || (s.fact_summary||[]).some(f=>f.text.includes(q)||f.outlet.includes(q))
       || (s.timeline_nodes||[]).some(n=>n.text.includes(q)||n.outlets.some(o=>o.includes(q)))
       || s.timeline.some(t=>t.title.includes(q)||t.excerpt.includes(q)||t.outlet.includes(q)));
@@ -2882,54 +3042,84 @@ function render(){
     return;
   }
   $("list-title").textContent =
-    category==="每日重點" ? "每日重點（最近 24 小時最重要的 10 則）"
-    : category==="收藏" ? "收藏的新聞"
+    category==="每日精選" ? "每日精選（最近 24 小時最重要的 10 則）"
     : category==="全部" ? "最新新聞" : category;
   const br = DATA.breaking.filter(match);
   const showBreaking = br.length && category==="全部" && !q;
   $("breaking-wrap").style.display = showBreaking ? "" : "none";
-  $("breaking").innerHTML = showBreaking ? br.map(s=>card(s,true)).join("") : "";
-  if(category === "每日重點"){
+  $("breaking").innerHTML = showBreaking ? br.map((s,i)=>card(s,true,i)).join("") : "";
+  if(category === "每日精選"){
     filteredMain = (DATA.daily_top||[]).filter(
       s => (!verifiedOnly || s.level==="多來源確認") && matchSearch(s));
-    filteredPending = [];
-  }else if(category === "收藏"){
-    filteredMain = Object.values(favorites)
-      .sort((a,b)=>(b.saved_at||0)-(a.saved_at||0))
-      .filter(matchSearch);
     filteredPending = [];
   }else{
     filteredMain = DATA.stories.filter(s=>s.level!=="待交叉確認" && match(s));
     filteredPending = DATA.stories.filter(s=>s.level==="待交叉確認" && match(s));
   }
   $("pending-wrap").style.display =
-    (verifiedOnly || category==="每日重點" || category==="收藏") ? "none" : "";
+    (verifiedOnly || category==="每日精選") ? "none" : "";
   $("list").innerHTML = filteredMain.length
-    ? filteredMain.slice(0, mainCount).map(s=>card(s,false)).join("")
+    ? filteredMain.slice(0, mainCount).map((s,i)=>card(s,false,i)).join("")
     : "<p class='meta'>" + (
-        category==="收藏" ? "還沒有收藏的新聞，點卡片上的「☆ 收藏」就能加入。"
-        : verifiedOnly ? "目前沒有符合條件的多來源確認新聞。"
+        verifiedOnly ? "目前沒有符合條件的多來源確認新聞。"
         : "這個分類目前沒有符合條件的新聞。") + "</p>";
   $("pending").innerHTML = filteredPending.length
-    ? filteredPending.slice(0, pendingCount).map(s=>card(s,false)).join("")
+    ? filteredPending.slice(0, pendingCount).map((s,i)=>card(s,false,i)).join("")
     : "<p class='meta'>目前沒有待交叉確認的新聞。</p>";
   updateMore("main", Math.min(mainCount, filteredMain.length), filteredMain.length);
   updateMore("pending", Math.min(pendingCount, filteredPending.length), filteredPending.length);
+}
+function markLoadedImages(root){
+  (root||document).querySelectorAll("img[data-fade]").forEach(img=>{
+    if(img.complete && img.naturalWidth) img.classList.add("loaded");
+  });
+}
+let switchTimer = null;
+function renderAnimated(scrollToList){
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const zones = [$("list"), $("pending"), $("breaking"), $("sources-wrap")];
+  const doRender = ()=>{
+    // 摺疊/展開統一處理：文字切換＋aria-expanded（箭頭由 CSS 旋轉）
+document.addEventListener("toggle",e=>{
+  const d = e.target;
+  if(!(d instanceof HTMLDetailsElement)) return;
+  const sum = d.querySelector(":scope > summary");
+  if(!sum) return;
+  sum.setAttribute("aria-expanded", d.open ? "true" : "false");
+  const label = sum.querySelector(".sum-label");
+  if(label) label.textContent = d.open ? label.dataset.open : label.dataset.closed;
+}, true);
+render(); markLoadedImages();
+    zones.forEach(z=>z.classList.remove("list-switching"));
+    if(scrollToList){
+      const bar = document.querySelector(".sticky-bar");
+      const target = $("list-title").getBoundingClientRect().top
+        + window.scrollY - (bar ? bar.offsetHeight + 14 : 90);
+      if(window.scrollY > target + 40)
+        window.scrollTo({top: Math.max(0, target),
+          behavior: reduce ? "auto" : "smooth"});
+    }
+  };
+  if(reduce){ doRender(); return; }
+  zones.forEach(z=>z.classList.add("list-switching"));
+  clearTimeout(switchTimer);
+  switchTimer = setTimeout(doRender, 150);
 }
 function loadMore(which){
   if(which === "main"){
     const next = filteredMain.slice(mainCount, mainCount + PAGE_SIZE);
     if(next.length) $("list").insertAdjacentHTML("beforeend",
-      next.map(s=>card(s,false)).join(""));
+      next.map((s,i)=>card(s,false,i)).join(""));
     mainCount += next.length;
     updateMore("main", Math.min(mainCount, filteredMain.length), filteredMain.length);
   }else{
     const next = filteredPending.slice(pendingCount, pendingCount + PAGE_SIZE);
     if(next.length) $("pending").insertAdjacentHTML("beforeend",
-      next.map(s=>card(s,false)).join(""));
+      next.map((s,i)=>card(s,false,i)).join(""));
     pendingCount += next.length;
     updateMore("pending", Math.min(pendingCount, filteredPending.length), filteredPending.length);
   }
+  markLoadedImages();
 }
 $("main-more-btn").addEventListener("click",()=>loadMore("main"));
 $("pending-more-btn").addEventListener("click",()=>loadMore("pending"));
@@ -2945,7 +3135,7 @@ backTop.addEventListener("click",()=>{
 });
 function renderSources(){
   const rows = (DATA.source_stats||[]).map(x=>`<tr>
-    <td>${esc(x.outlet)}</td><td>${x.reports}</td><td>${x.multi_confirm}</td>
+    <td>${esc(x.outlet)}${x.origin?` <span class="meta">（${esc(x.origin)}）</span>`:""}</td><td>${x.reports}</td><td>${x.multi_confirm}</td>
     <td>${x.syndicated}</td><td>${x.authoritative_single}</td>
     <td>${x.pending}</td></tr>`).join("");
   $("sources-table").innerHTML = `<table class="sources-table">
@@ -2953,28 +3143,76 @@ function renderSources(){
     <th>多家刊載</th><th>單一權威</th><th>待交叉確認</th></tr></thead>
     <tbody>${rows}</tbody></table>`;
 }
-const ALL_TABS = ["每日重點", "收藏", ...DATA.categories, "來源透明度"];
-$("tabs").innerHTML = ALL_TABS.map(c=>
-  `<button data-c="${c}" class="${c===category?"active":""}">${c}</button>`).join("");
-$("tabs").addEventListener("click",e=>{ const b=e.target.closest("button"); if(!b) return;
-  category=b.dataset.c;
-  document.querySelectorAll("#tabs button").forEach(x=>x.classList.toggle("active",x.dataset.c===category));
-  render(); });
-$("goto-sources").addEventListener("click",()=>{
-  category = "來源透明度";
-  document.querySelectorAll("#tabs button").forEach(x=>
+const DROP_CATS = [...DATA.categories.filter(c=>c!=="全部"), "來源透明度"];
+$("cat-panel").innerHTML = DROP_CATS.map(c=>
+  `<button type="button" role="menuitem" data-c="${c}">${c}</button>`).join("");
+function syncTabs(){
+  document.querySelectorAll("#tabs button[data-c]").forEach(x=>
     x.classList.toggle("active", x.dataset.c===category));
-  render();
-  $("sources-wrap").scrollIntoView({behavior:"smooth"});
+  document.querySelectorAll("#cat-panel button").forEach(x=>
+    x.classList.toggle("active", x.dataset.c===category));
+  const inDrop = DROP_CATS.includes(category);
+  $("cat-btn").classList.toggle("active", inDrop);
+  $("cat-btn-label").textContent = inDrop ? "分類：" + category : "分類";
+  const gs = $("goto-sources");
+  gs.textContent = category === "來源透明度" ? "收回驗證方法" : "驗證方法";
+  gs.setAttribute("aria-expanded", category === "來源透明度" ? "true" : "false");
+}
+function setCategory(c){
+  if(c === category){ closeCatPanel(); return; }
+  category = c;
+  syncTabs();
+  closeCatPanel();
+  renderAnimated(true);
+}
+function closeCatPanel(){
+  $("cat-panel").classList.remove("open");
+  $("cat-btn").setAttribute("aria-expanded", "false");
+}
+$("cat-btn").addEventListener("click",e=>{
+  e.stopPropagation();
+  const open = $("cat-panel").classList.toggle("open");
+  $("cat-btn").setAttribute("aria-expanded", open ? "true" : "false");
 });
-$("q").addEventListener("input",render);
+$("cat-panel").addEventListener("click",e=>{
+  const b = e.target.closest("button[data-c]"); if(!b) return;
+  setCategory(b.dataset.c);
+});
+$("tabs").addEventListener("click",e=>{
+  const b = e.target.closest("button[data-c]"); if(!b) return;
+  setCategory(b.dataset.c);
+});
+document.addEventListener("click",e=>{
+  if(!$("cat-panel").contains(e.target) && e.target !== $("cat-btn"))
+    closeCatPanel();
+});
+document.addEventListener("keydown",e=>{
+  if(e.key === "Escape") closeCatPanel();
+});
+syncTabs();
+$("goto-sources").addEventListener("click",e=>{
+  const opening = category !== "來源透明度";
+  category = opening ? "來源透明度" : "全部";
+  syncTabs();
+  renderAnimated(false);
+  if(opening){
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    setTimeout(()=>$("sources-wrap").scrollIntoView(
+      {behavior: reduce ? "auto" : "smooth"}), reduce ? 0 : 170);
+  }
+});
+let searchTimer = null;
+$("q").addEventListener("input",()=>{
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(()=>renderAnimated(false), 180);
+});
 $("verified-only").addEventListener("change",e=>{
   verifiedOnly = e.target.checked;
   try{ localStorage.setItem("noiz-verified-only", verifiedOnly ? "1" : "0"); }catch(err){}
-  render();
+  renderAnimated(true);
 });
-render();
-// 分享連結：#story-<id> 自動打開該則詳情（收藏快照也可以）
+render(); markLoadedImages();
+// 分享連結：#story-<id> 自動打開該則詳情
 (function(){
   const m = location.hash.match(/^#story-([0-9a-f]+)$/);
   if(!m) return;
