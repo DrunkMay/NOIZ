@@ -27,8 +27,16 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: 安裝翻譯套件（簡轉繁、英文翻譯）
-        run: pip install "opencc-python-reimplemented>=0.1.7" "deep-translator>=1.11" "ctranslate2>=4" "sentencepiece>=0.2"
+      - name: 快取翻譯模型與事實摘要候選句（減少重複下載與抓取）
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/noiz-argos
+            ~/.cache/noiz-articles-v3
+          key: noiz-cache-${{ runner.os }}-v3
+
+      - name: 安裝翻譯與正文萃取套件（簡轉繁、英文翻譯、事實摘要）
+        run: pip install "opencc-python-reimplemented>=0.1.7" "deep-translator>=1.11" "ctranslate2>=4" "sentencepiece>=0.2" "trafilatura>=1.12"
 
       - name: 抓取新聞並產生網站
         run: python build.py
