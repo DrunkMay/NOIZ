@@ -27,6 +27,9 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: 安裝翻譯套件（簡轉繁、英文翻譯）
+        run: pip install "opencc-python-reimplemented>=0.1.7" "deep-translator>=1.11" "ctranslate2>=4" "sentencepiece>=0.2"
+
       - name: 抓取新聞並產生網站
         run: python build.py
 
