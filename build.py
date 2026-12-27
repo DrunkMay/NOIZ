@@ -4446,7 +4446,7 @@ def write_pwa_assets():
     # 離線閱讀：網路優先，成功載入就更新快取；離線時用最後一次
     # 成功載入的頁面（新聞資料內嵌於頁面），介面會標示資料時間。
     (DIST / "sw.js").write_text(
-        "const CACHE='noiz-v28';\n"
+        "const CACHE='noiz-v29';\n"
         "const CORE=['./','index.html','data.json','manifest.webmanifest',"
         "'icons/icon-192.png','icons/icon-512.png',"
         "'icons/apple-touch-icon.png'];\n"
@@ -5242,23 +5242,23 @@ body.garden-mode .thumb-ph-frame{border-color:rgba(90,61,16,.25);
 body.garden-mode .garden-go{border:2px solid #f0cf8a;background:#fff8e6;
   color:#7a5210;font-weight:800}
 body.garden-mode .garden-go:hover{border-color:#c94f4f;color:#c94f4f}
-body.garden-mode #back-top{bottom:calc(18px + env(safe-area-inset-bottom));
+body.garden-mode #back-top{bottom:calc(82px + env(safe-area-inset-bottom));
   background:#f2b63c;color:#5a3d10;border:2px solid #f0cf8a;
   box-shadow:0 10px 26px rgba(185,122,30,.35)}
 body.garden-mode #back-top:hover{background:#eda93a;color:#5a3d10}
 /* 花園分區緊湊清單 */
 body.garden-mode #list{display:block}
-.garden-section{margin:0 0 22px;padding:16px;border:2px solid #f0d9a0;
+.garden-section{margin:0 0 16px;padding:13px 16px;border:2px solid #f0d9a0;
   border-radius:24px;background:color-mix(in srgb,var(--card) 92%,#ffedb8)}
 .garden-section h3{margin:0 0 4px;font-size:1.05rem;color:#7a5210}
-.garden-section .sec-note{margin:0 0 10px;color:#8a7a5c;font-size:.82rem}
+.garden-section .sec-note{margin:0 0 6px;color:#8a7a5c;font-size:.82rem}
 /* 列版面：圖標左、文字右；原文傳送按鈕在來源行右側，
    不佔標題/標籤寬度。標籤與來源可換行完整顯示，絕不截字；
    標籤區與標題保留固定高度，每列高度整齊一致。 */
-.garden-row{display:flex;align-items:flex-start;gap:10px;padding:10px 2px;
+.garden-row{display:flex;align-items:flex-start;gap:9px;padding:7px 2px;
   border-top:1px dashed #ecd9ac;box-sizing:border-box}
-.garden-row-icon{flex:none;width:48px;height:48px;border-radius:14px;
-  margin-top:2px;
+.garden-row-icon{flex:none;width:42px;height:42px;border-radius:13px;
+  margin-top:1px;
   display:flex;align-items:center;justify-content:center;overflow:hidden;
   background:#ffedb8;border:2px solid #f0cf8a;font-size:1.35rem;line-height:1}
 .garden-row-icon img{width:100%;height:100%;object-fit:cover;display:block}
@@ -5268,8 +5268,8 @@ body.garden-mode #list{display:block}
   border-radius:999px;background:#ffedb8;border:1px solid #f0cf8a;
   color:#7a5210;font-size:.72rem;font-weight:800;max-width:100%;
   line-height:1.45;white-space:normal;overflow-wrap:anywhere;vertical-align:top}
-.garden-row-tags{display:flex;flex-wrap:wrap;gap:5px 6px;align-items:flex-start;
-  min-height:22px;margin:0 0 4px}
+.garden-row-tags{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;
+  min-height:0;margin:0 0 2px}
 .garden-row-tags .book-tag{margin:0;min-width:0}
 .fav-tag{display:inline-flex;align-items:center;justify-content:center;
   width:22px;height:22px;padding:0;border-radius:50%;flex:none;
@@ -5278,23 +5278,22 @@ body.garden-mode #list{display:block}
 .book-title .fav-tag,.garden-hit .fav-tag{margin-left:8px}
 .garden-row-title{display:-webkit-box;width:100%;text-align:left;background:none;
   border:0;padding:0;font:inherit;font-size:.98rem;font-weight:750;
-  line-height:1.42;color:var(--text);cursor:pointer;height:2.84em;
+  line-height:1.36;color:var(--text);cursor:pointer;min-height:1.36em;
   -webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
   overflow-wrap:anywhere}
 .garden-row-title:hover{color:#b97a1e}
-.garden-row-foot{display:flex;align-items:center;gap:8px;margin-top:5px;
-  min-height:32px}
+.garden-row-foot{display:flex;align-items:center;gap:8px;margin-top:2px;
+  min-height:28px}
 .garden-row-meta{flex:1;min-width:0;color:var(--muted);font-size:.76rem;
   line-height:1.4;white-space:normal;overflow-wrap:anywhere}
 .garden-row .garden-go{margin-top:0;flex:none;min-height:30px;
   padding:2px 11px;font-size:.78rem}
 @media (max-width:640px){
-  .garden-section{padding:14px 12px}
-  .garden-row{gap:9px;padding:10px 0}
-  .garden-row-icon{width:44px;height:44px;border-radius:13px;font-size:1.25rem}
-  /* 手機標籤常需兩行：保留兩行高，書名與喜好標籤完整換行，
-     每列高度一致、不因標籤多少而跳動 */
-  .garden-row-tags{min-height:47px}
+  .garden-section{padding:11px 12px}
+  .garden-row{gap:8px;padding:6px 0}
+  .garden-row-icon{width:38px;height:38px;border-radius:12px;font-size:1.1rem}
+  /* 標籤完整換行但不預留兩行高，上下緊密 */
+  .garden-row-tags{min-height:0}
   .garden-row-title{font-size:.94rem}
   .garden-row-meta{font-size:.74rem}
   .garden-row .garden-go{padding:2px 10px}
@@ -5403,6 +5402,75 @@ body.garden-leaving #list,body.garden-leaving #main-more{
 @media (max-width:640px){
   body.garden-mode main{padding-top:16px}
   body.garden-mode::before{height:130px}
+}
+
+/* 查書聊天小窗口：比照新聞小助手，蜂蜜風；只在小花園顯示 */
+#garden-fab{position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom));
+  z-index:60;width:52px;height:52px;border:2px solid #f0cf8a;border-radius:50%;
+  background:#f2b63c;color:#5a3d10;cursor:pointer;padding:0;font-size:1.35rem;
+  display:none;align-items:center;justify-content:center;line-height:1;
+  box-shadow:0 10px 28px rgba(185,122,30,.4);
+  transition:transform .18s ease,filter .18s ease}
+body.garden-mode #garden-fab{display:flex}
+#garden-fab:hover{filter:brightness(1.06);transform:translateY(-2px)}
+#garden-fab:active{transform:scale(.92)}
+#garden-panel{position:fixed;right:18px;bottom:calc(82px + env(safe-area-inset-bottom));
+  z-index:60;width:min(404px,calc(100vw - 36px));
+  height:min(600px,calc(100dvh - 112px));
+  display:none;flex-direction:column;color:var(--text);
+  background:color-mix(in srgb,var(--card) 94%,#ffedb8);
+  border:2px solid #f0d9a0;border-radius:22px;overflow:hidden;
+  box-shadow:0 24px 64px rgba(120,80,10,.28);
+  font-family:ui-rounded,"SF Pro Rounded","Noto Sans TC","PingFang TC",system-ui,sans-serif}
+body.garden-mode #garden-panel{display:flex}
+#garden-panel[hidden]{display:none!important}
+#garden-panel:not([hidden]){animation:asst-in .22s cubic-bezier(.2,.8,.25,1) both}
+.garden-chat-head{display:flex;align-items:center;justify-content:space-between;
+  gap:12px;padding:12px 16px;border-bottom:1px dashed #ecd9ac;flex:none}
+.garden-chat-head strong{font-size:.98rem;font-weight:850;display:block;
+  line-height:1.3;color:#7a5210}
+.garden-chat-head span{color:#8a7a5c;font-size:.76rem;display:block;margin-top:1px}
+#garden-chat-close{width:36px;height:36px;flex:none;border:1.5px solid #f0cf8a;
+  border-radius:50%;background:#fff8e6;color:#7a5210;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;padding:0}
+#garden-chat-close svg{width:14px;height:14px;display:block}
+#garden-chat-close:active{transform:scale(.92)}
+#garden-msgs{flex:1;overflow-y:auto;padding:12px;display:flex;
+  flex-direction:column;gap:10px;overscroll-behavior:contain}
+.garden-msg{max-width:92%;padding:9px 12px;border-radius:16px;
+  font-size:.92rem;line-height:1.55;overflow-wrap:anywhere}
+.garden-msg.bot{align-self:flex-start;background:var(--card);
+  border:1.5px solid #f0d9a0;border-bottom-left-radius:6px;width:92%}
+.garden-msg.user{align-self:flex-end;background:#f2b63c;color:#5a3d10;
+  font-weight:750;border-bottom-right-radius:6px}
+#garden-msgs .garden-ai{margin-top:0;padding:10px 12px}
+#garden-msgs .garden-results{margin-top:10px}
+#garden-msgs .garden-results h4{margin:14px 0 7px}
+#garden-msgs .store-links{grid-template-columns:1fr 1fr}
+#garden-msgs .book-card{gap:10px;padding:11px}
+#garden-msgs .book-cover{width:56px;height:80px}
+#garden-chat-form{display:flex;gap:8px;padding:11px 12px;flex:none;
+  border-top:1px dashed #ecd9ac}
+#garden-chat-form input{flex:1;min-width:0;border:2px solid #f0cf8a;
+  border-radius:999px;padding:9px 15px;background:var(--card);color:var(--text);
+  font:inherit;font-size:.95rem;outline:none}
+#garden-chat-form input:focus{border-color:#f2b63c;
+  box-shadow:0 0 0 3px rgba(242,182,60,.25)}
+#garden-chat-form button{flex:none;min-height:44px;padding:8px 18px;border:0;
+  border-radius:999px;background:#f2b63c;color:#5a3d10;font-size:.94rem;
+  font-weight:850;cursor:pointer;box-shadow:0 3px 0 #c98a1e}
+#garden-chat-form button:active{transform:translateY(2px);box-shadow:0 1px 0 #c98a1e}
+#garden-chat-form button:disabled{opacity:.55;cursor:wait}
+.garden-open-chat{display:inline-flex;align-items:center;gap:7px;min-height:44px;
+  padding:8px 18px;border:0;border-radius:999px;background:#f2b63c;color:#5a3d10;
+  font-size:.94rem;font-weight:850;cursor:pointer;box-shadow:0 4px 0 #c98a1e}
+.garden-open-chat:active{transform:translateY(3px);box-shadow:0 1px 0 #c98a1e}
+@media (max-width:640px){
+  #garden-fab{right:14px;width:50px;height:50px;
+    bottom:calc(14px + env(safe-area-inset-bottom))}
+  #garden-panel{left:0;right:0;bottom:0;width:100%;
+    height:min(86dvh,680px);border-radius:22px 22px 0 0;border-bottom:0}
+  #garden-chat-form{padding-bottom:calc(11px + env(safe-area-inset-bottom))}
 }
 .garden-go{display:inline-flex;align-items:center;gap:5px;margin-top:2px;
   align-self:flex-end;width:auto;white-space:nowrap;flex:none;
@@ -5727,18 +5795,14 @@ h2{margin:18px 0 10px}
 </div>
 <div class="garden-search">
 <h3>查一本書</h3>
-<p class="hint">輸入書名，幫你整理作者、出版社、出版日期與簡介，並附上各書店的查詢入口。書名打不完全也可以，會給相似候選；同名不同作者會全部列出。資料來自 Google Books、Open Library 與站內花園貼文，並附 AI 整理（以原文為準）。</p>
-<form class="garden-search-form" id="garden-search-form">
-<input id="garden-book-q" type="search" placeholder="輸入書名，例如：殘穢" aria-label="輸入書名查詢" autocomplete="off" enterkeyhint="search">
-<button type="submit" id="garden-book-btn">查詢</button>
-</form>
+<p class="hint">點右下蜂蜜按鈕開啟查書小窗口，輸入書名或作者，AI 幫你整理重點、出版日期與各書店入口。書名打不完全也可以，同名不同作者會全部列出。</p>
+<button type="button" class="garden-open-chat" id="garden-open-chat">🍯 開啟查書小窗口</button>
 <div class="garden-favs">
 <details class="garden-fold"><summary>🌻 喜歡的作者<span class="garden-fold-hint">點擊展開</span></summary>
 <div class="garden-chips" id="garden-author-chips"></div></details>
 <details class="garden-fold"><summary>🏡 喜歡的出版社<span class="garden-fold-hint">點擊展開</span></summary>
 <div class="garden-chips" id="garden-publisher-chips"></div></details>
 </div>
-<div class="garden-results" id="garden-results" aria-live="polite"></div>
 </div>
 <details class="garden-social garden-fold">
 <summary>🐝 社群入口<span class="garden-fold-hint">點擊展開</span></summary>
@@ -5793,6 +5857,16 @@ h2{margin:18px 0 10px}
 <form class="asst-form" id="asst-form">
 <input id="asst-input" type="text" placeholder="輸入關鍵字或問題…" aria-label="向小助手提問" autocomplete="off" enterkeyhint="send">
 <button type="submit" aria-label="送出"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+</form>
+</section>
+<button type="button" id="garden-fab" aria-label="開啟查書小窗口" aria-expanded="false" aria-controls="garden-panel" title="查一本書">🍯</button>
+<section id="garden-panel" hidden aria-label="查書小窗口">
+<div class="garden-chat-head"><div><strong>🍯 查一本書</strong><span>書名打不完全也可以，AI 整理重點</span></div>
+<button type="button" id="garden-chat-close" aria-label="關閉查書小窗口"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg></button></div>
+<div id="garden-msgs" aria-live="polite"></div>
+<form id="garden-chat-form">
+<input id="garden-book-q" type="search" placeholder="輸入書名或作者，例如：殘穢" aria-label="輸入書名或作者查詢" autocomplete="off" enterkeyhint="search">
+<button type="submit" id="garden-book-btn">查詢</button>
 </form>
 </section>
 <footer>
@@ -6919,7 +6993,7 @@ function gardenSearchHtml(q, books, wiki, hits, failures){
   let html = `<h4>到各網站查詢「${esc(q)}」</h4><div class="store-links">`
     + bookStoreLinks(q).map(([name,note,url])=>
       `<a href="${esc(url)}" target="_blank" rel="noopener"><span class="s">${esc(name)} ↗</span><span class="d">${esc(note)}</span></a>`).join("")
-    + `</div><div id="garden-store"></div>`;
+    + `</div><div class="garden-store-slot"></div>`;
   const failNote = failures.length
     ? failures.map(f=>f.status===429
         ? `${f.source} 目前查詢限流（暫時查不了，不代表查無此書）`
@@ -6946,8 +7020,7 @@ function gardenSearchHtml(q, books, wiki, hits, failures){
   }
   return html;
 }
-async function gardenAiSummary(query, books, wiki, seq, kind){
-  const el = $("garden-ai");
+async function gardenAiSummary(query, books, wiki, seq, kind, el, storeEl){
   if(!el) return;
   try{
     const ctl = new AbortController();
@@ -7005,7 +7078,6 @@ async function gardenAiSummary(query, books, wiki, seq, kind){
     }
     el.innerHTML = `<h4>🍯 AI 整理（候選書與同名不同作者）</h4>` + aiHtml
       + `<p class="ai-note">${esc(data.note||"AI 整理，出版日期與價格以書店/出版社原文為準")}</p>`;
-    const storeEl = $("garden-store");
     if(storeEl && (data.storeBooks||[]).length){
       storeEl.innerHTML = `<details class="garden-store">`
         + `<summary>🛒 書店即時查詢（讀冊生活，${data.storeBooks.length} 筆）</summary>`
@@ -7027,13 +7099,51 @@ async function gardenAiSummary(query, books, wiki, seq, kind){
   }
 }
 let gardenSearchSeq = 0;
+let gardenChatGreeted = false;
+function gardenChatToggle(open){
+  const panel = $("garden-panel"), fab = $("garden-fab");
+  panel.hidden = !open;
+  fab.setAttribute("aria-expanded", String(open));
+  if(open && !gardenChatGreeted){
+    gardenChatGreeted = true;
+    const g = document.createElement("div");
+    g.className = "garden-msg bot";
+    g.textContent = "嗨豬包 🍯 輸入書名或作者，我幫你整理重點、出版日期和哪裡買得到。書名打不完全也可以喔。";
+    $("garden-msgs").appendChild(g);
+  }
+  if(open) setTimeout(()=>$("garden-book-q").focus({preventScroll:true}), 60);
+}
+$("garden-fab").addEventListener("click",
+  ()=>gardenChatToggle($("garden-panel").hidden));
+$("garden-chat-close").addEventListener("click",()=>gardenChatToggle(false));
+$("garden-open-chat").addEventListener("click",()=>gardenChatToggle(true));
+document.addEventListener("click",e=>{
+  const panel = $("garden-panel");
+  if(panel.hidden) return;
+  if(panel.contains(e.target) || $("garden-fab").contains(e.target)
+     || $("garden-open-chat").contains(e.target)
+     || e.target.closest("[data-garden-author],[data-garden-publisher]")) return;
+  gardenChatToggle(false);
+});
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape" && !$("garden-panel").hidden) gardenChatToggle(false);
+});
 async function gardenBookSearch(q, kind){
   const query = (q||"").trim();
-  const box = $("garden-results"), btn = $("garden-book-btn");
-  if(!query){ box.innerHTML = ""; return; }
+  const btn = $("garden-book-btn");
+  if(!query) return;
+  gardenChatToggle(true);
   const seq = ++gardenSearchSeq;
   btn.disabled = true; btn.textContent = "查詢中…";
-  box.innerHTML = `<p class="garden-status">正在幫豬包查「${esc(query)}」…</p>`;
+  const msgs = $("garden-msgs");
+  const userMsg = document.createElement("div");
+  userMsg.className = "garden-msg user";
+  userMsg.textContent = query;
+  const botMsg = document.createElement("div");
+  botMsg.className = "garden-msg bot";
+  botMsg.innerHTML = `<p class="garden-status">正在幫豬包查「${esc(query)}」…</p>`;
+  msgs.append(userMsg, botMsg);
+  botMsg.scrollIntoView({behavior:"smooth", block:"start"});
   const hits = gardenSiteHits(query);
   const settled = await Promise.allSettled(
     [searchGoogleBooks(query, kind), searchOpenLibrary(query, kind),
@@ -7046,10 +7156,13 @@ async function gardenBookSearch(q, kind){
   const failures = settled.filter(r=>r.status==="rejected")
     .map(r=>({source:(r.reason&&r.reason.source)||"查詢服務",
               status:r.reason&&r.reason.status}));
-  box.innerHTML = `<div class="garden-ai" id="garden-ai"><h4>🍯 AI 整理</h4><p class="garden-status">AI 正在幫豬包整理候選書與同名不同作者…</p></div>`
-    + gardenSearchHtml(query, books, wiki, hits, failures);
+  botMsg.innerHTML = `<div class="garden-ai"><h4>🍯 AI 整理</h4><p class="garden-status">AI 正在幫豬包整理候選書與同名不同作者…</p></div>`
+    + `<div class="garden-results">`
+    + gardenSearchHtml(query, books, wiki, hits, failures) + `</div>`;
   btn.disabled = false; btn.textContent = "查詢";
-  gardenAiSummary(query, books, wiki, seq, kind);
+  gardenAiSummary(query, books, wiki, seq, kind,
+    botMsg.querySelector(".garden-ai"),
+    botMsg.querySelector(".garden-store-slot"));
 }
 $("garden-author-chips").innerHTML = GARDEN_FAVS.authors.map(g=>
   `<div class="garden-chip-group"><span class="garden-chip-label">${esc(g.group)}</span>`
@@ -7065,14 +7178,13 @@ document.addEventListener("click",e=>{
     : p ? p.dataset.gardenPublisher : "";
   if(!name) return;
   $("garden-book-q").value = name;
-  $("garden-results").scrollIntoView({behavior:"smooth",block:"start"});
   gardenBookSearch(name, a ? "author" : "publisher");
 });
-$("garden-search-form").addEventListener("submit",e=>{
+$("garden-chat-form").addEventListener("submit",e=>{
   e.preventDefault();
   gardenBookSearch($("garden-book-q").value);
 });
-$("garden-back").addEventListener("click",()=>setCategory("全部"));
+$("garden-back").addEventListener("click",()=>{gardenChatToggle(false);setCategory("全部");});
 // == garden-book-search-end ==
 render(); markLoadedImages();
 // 分享連結：#story-<id> 自動打開該則詳情
