@@ -647,6 +647,85 @@ def clean_text(raw):
     return re.sub(r"\s+", " ", text).strip()
 
 
+# 副題常見的詮釋性詞彙：冒號/破折號後出現這些且無關鍵數字時，
+# 視為延伸說明而非主事實，精簡時移除。
+_SUBTITLE_ABSTRACT = ["歷史", "現實", "背後", "真相", "解析", "解讀", "影響",
+                      "未來", "挑戰", "啟示", "故事", "一座", "一場", "一個",
+                      "如何", "為何", "為什麼", "認識", "觀察", "評論",
+                      "觀點", "專題", "特寫", "幕後", "前傳", "續集",
+                      "why", "how ", "story", "explained", "analysis"]
+_COLUMN_LABELS = ["watch", "comicomment", "live", "analysis", "explainer",
+                  "觀看", "直播", "快訊", "即時", "更新", "中英對照讀新聞",
+                  "長平觀察", "專欄", "評論", "分析", "特稿", "專題"]
+
+
+def _has_digit(text):
+    return any(ch.isdigit() for ch in text)
+
+
+def simplify_headline(title):
+    """標題只描述最重要的事實：移除欄目標籤、來源式前綴、括號註解與
+    詮釋性副題；過長時截取第一個完整事實句。保守處理：含關鍵數字的
+    後段不刪、主體太短不截，避免扭曲原意。原文標題另行保留供查。"""
+    t = title.strip()
+    # 欄目/來源式前綴：NBA》、日職》、Watch:、Iran war live: 等
+    m = re.match(r"^([^》]{1,10})》\s*", t)
+    if m and len(t) - len(m.group(0)) >= 8:
+        t = t[len(m.group(0)):]
+    m = re.match(r"^([^：:]{1,24})[：:]\s*", t)
+    label = m.group(1).strip().lower() if m else ""
+    if m and (label in _COLUMN_LABELS or label.endswith(" live")):
+        t = t[len(m.group(0)):]
+    t = re.sub(r"^\s*[〔\(（][^〕\)）]{0,20}(記者|報導|編譯|攝影|圖|影)"
+               r"[^〕\)）]{0,20}[〕\)）]\s*", "", t)
+    # 括號註解：無數字者移除（圖/影/更新/懶人包等）；含數字保留
+    def _paren(m):
+        inner = m.group(1)
+        if _has_digit(inner):
+            return m.group(0)
+        if (m.end() >= len(t) - 1 or any(
+                k in inner for k in ("圖", "影", "記者", "更新", "完整",
+                                     "懶人", "附", "來源", "資料"))):
+            return ""
+        return m.group(0)
+    t = re.sub(r"[（\(]([^）\)]{1,30})[）\)]", _paren, t).strip()
+    # 引述式後段：「主事件 單位：引言」-> 只留主事件；
+    # 引言含關鍵數字時改為移除引述者、保留事實（主事件＋引言）。
+    m = re.match(r"^(.{10,}?)\s+([\u4e00-\u9fff]{2,8})：(.+)$", t)
+    if m and not _has_digit(m.group(2)):
+        head, quote = m.group(1).strip(), m.group(3).strip()
+        if _has_digit(quote):
+            t = f"{head} {quote}"
+        elif len(head) >= 12:
+            t = head
+    # 冒號/破折號副題：前段已是完整事實、後段詮釋性且無數字 -> 移除後段
+    for sep in ("：", ":", "——", "—", " – ", " - "):
+        if sep in t:
+            head, _, tail = t.partition(sep)
+            head, tail = head.strip(), tail.strip()
+            min_head = 14 if any('\u4e00' <= c <= '\u9fff' for c in head) else 32
+            if (len(head) >= min_head and tail and not _has_digit(tail)
+                    and any(k in tail for k in _SUBTITLE_ABSTRACT)):
+                t = head
+                break
+    # 分號/句號後第二事實：過長且後段無關鍵數字 -> 只留第一句
+    if len(t) > 36:
+        m = re.match(r"^(.{14,}?)[；;。]\s*(.+)$", t)
+        if m and not _has_digit(m.group(2)):
+            t = m.group(1).strip()
+    # 過長標題在子句邊界截取主句（後段無數字才截，不刪關鍵數字）
+    limit = 42 if any('一' <= ch <= '鿿' for ch in t) else 92
+    if len(t) > limit:
+        best = None
+        for m in re.finditer(r"[，,、]", t):
+            pos = m.start()
+            if 20 <= pos <= limit and not _has_digit(t[pos + 1:]):
+                best = pos
+        if best:
+            t = t[:best].strip()
+    return re.sub(r"\s+", " ", t).strip(" ：:，,、-—") or title
+
+
 def clean_headline(raw):
     title = clean_text(raw)
     # 移除開頭的【快訊】、[獨家]、影／圖輯 等欄目標記
@@ -654,8 +733,9 @@ def clean_headline(raw):
     title = re.sub(r"^\s*(影音|影|圖輯|圖|直播)\s*[／/：:]\s*", "", title)
     for word in SENSATIONAL:
         title = title.replace(word, "")
-    title = title.replace("！", "").replace("!", "").replace("？", "").replace("?", "")
-    title = re.sub(r"\s+", " ", title).strip(" ：:，,、-—")
+    title = title.replace("！", " ").replace("!", " ").replace("？", " ").replace("?", " ")
+    title = re.sub(r"\s+", " ", title).strip(" ：:，,、-—／/")
+    title = simplify_headline(title)
     return title or clean_text(raw)
 
 
@@ -738,7 +818,8 @@ def fetch_feed(feed):
     items = [el for el in root.iter() if local_name(el.tag) in ("item", "entry")]
     raw_articles = []
     for item in items[:PER_FEED_LIMIT]:
-        title = clean_headline(child_text(item, {"title"}))
+        raw_title = clean_text(child_text(item, {"title"}))
+        title = clean_headline(raw_title)
         link = item_link(item)
         if not title or not link.startswith("http"):
             continue
@@ -759,7 +840,7 @@ def fetch_feed(feed):
             "published": published.isoformat() if published else None,
             "image": item_image(item),
             "lang": feed.get("lang", "zh-Hant"),
-            "original_title": "",
+            "original_title": raw_title if raw_title != title else "",
             "translation_note": "",
             "_feed": feed,
         })
@@ -783,7 +864,7 @@ def translate_articles(articles):
             converted_title = clean_headline(
                 normalize_zh(to_traditional(art["title"])))
             if converted_title != art["title"]:
-                art["original_title"] = art["title"]
+                art["original_title"] = art["original_title"] or art["title"]
                 art["translation_note"] = "簡體轉繁體"
             art["title"] = converted_title
             art["excerpt"] = normalize_zh(to_traditional(art["excerpt"]))
@@ -796,14 +877,14 @@ def translate_articles(articles):
         for i, art in enumerate(articles):
             zh_title, zh_excerpt = translated[2 * i], translated[2 * i + 1]
             if zh_title and meta[2 * i]["ok"]:
-                art["original_title"] = art["title"]
+                art["original_title"] = art["original_title"] or art["title"]
                 art["title"] = clean_headline(zh_title)
                 art["translation_note"] = "譯自英文原文（機器翻譯）"
                 if zh_excerpt:
                     art["excerpt"] = zh_excerpt
             elif zh_title:
                 # 譯文完整性不合格：中文譯題附原文，不給殘缺譯文
-                art["original_title"] = art["title"]
+                art["original_title"] = art["original_title"] or art["title"]
                 art["title"] = f"{clean_headline(zh_title)}（{art['title']}）"
                 art["translation_note"] = "機器翻譯可能不完整，附原文標題"
                 if zh_excerpt:
@@ -2766,7 +2847,7 @@ def write_pwa_assets():
     # 離線閱讀：網路優先，成功載入就更新快取；離線時用最後一次
     # 成功載入的頁面（新聞資料內嵌於頁面），介面會標示資料時間。
     (DIST / "sw.js").write_text(
-        "const CACHE='noiz-v6';\n"
+        "const CACHE='noiz-v7';\n"
         "const CORE=['./','index.html','data.json','manifest.webmanifest',"
         "'icons/icon-192.png','icons/icon-512.png',"
         "'icons/apple-touch-icon.png'];\n"
@@ -2840,11 +2921,11 @@ def _initial_cards_html(payload, limit=24):
         cards.append(
             f'<article class="card" style="--cat:{category_color(story)}">'
             f'<div class="card-body">'
-            f'<div><span class="{badge_cls}">{esc(story["level"])}</span>'
+            f'<div class="card-top"><span class="{badge_cls}">{esc(story["level"])}</span>'
             f'<span class="meta">{meta_html}・{when}</span></div>'
             f'<div class="title"><a href="{esc(story.get("lead_link", "#"), quote=True)}"'
             f' target="_blank" rel="noopener">{esc(story["title"])}</a></div>'
-            f'<div class="meta">來源：{esc("、".join(story.get("outlet_labels") or story["outlets"]))}</div>'
+            f'<div class="meta meta-src">來源：{esc("、".join(story.get("outlet_labels") or story["outlets"]))}</div>'
             + f'<div class="excerpt">{esc(lead.get("excerpt") or "")}</div>'
             + (f'<details><summary aria-expanded="false">'
                f'<span class="sum-label" data-closed="展開{mode_title}'
@@ -2960,7 +3041,7 @@ h2{font-size:1.18rem;font-weight:800;letter-spacing:.02em;margin:34px 0 14px;
   -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
   border-bottom:1px solid var(--line);
   transition:background-color .25s ease,border-color .25s ease}
-.sticky-inner{--bar-h:48px;position:relative;width:var(--wrap);
+.sticky-inner{--bar-h:48px;--bar-font:.96rem;position:relative;width:var(--wrap);
   margin-inline:auto;display:flex;align-items:center;flex-wrap:wrap;
   gap:0 26px;padding:0}
 .tools{display:flex;align-items:center;gap:20px;margin-left:auto;
@@ -3010,12 +3091,15 @@ nav .tabs{display:flex;align-items:center;gap:26px}
 .cat-panel button.active .cat-count{
   color:color-mix(in srgb,var(--cat,var(--accent)) 70%,var(--text))}
 #cat-btn .chev{margin-left:2px}
+.sticky-inner .chev{align-self:center;margin-top:-3px}
+.sticky-inner details[open]>summary .chev,
+.sticky-inner #cat-btn[aria-expanded="true"] .chev{margin-top:3px}
 #cat-btn[aria-expanded="true"] .chev{transform:rotate(225deg)}
 #cat-btn{display:inline-flex;align-items:center;gap:6px}
 .tabs>button{flex:none;position:relative;background:none;border:0;
-  display:inline-flex;align-items:center;min-height:var(--bar-h);
-  color:var(--muted);padding:0 1px;cursor:pointer;line-height:1.2;
-  font-size:.96rem;font-weight:600;letter-spacing:.02em;
+  display:inline-flex;align-items:center;height:var(--bar-h);
+  color:var(--muted);padding:0 1px;cursor:pointer;line-height:1;
+  font:inherit;font-size:var(--bar-font);font-weight:600;letter-spacing:.02em;
   transition:color .15s}
 .tabs>button::after{content:"";position:absolute;left:0;right:0;bottom:0;
   height:2.5px;background:var(--accent);transform:scaleX(0);
@@ -3072,8 +3156,9 @@ main{padding-bottom:56px}
 .card:active{transform:scale(.995)}
 .breaking{box-shadow:inset 0 4px 0 #d64545,var(--shadow)}
 .card-body{display:contents}
-.badge{display:inline-block;font-size:.72rem;font-weight:700;letter-spacing:.04em;
-  border-radius:999px;padding:2px 9px;margin-right:8px;vertical-align:1px;
+.badge{display:inline-flex;align-items:center;height:23px;box-sizing:border-box;
+  font-size:.72rem;font-weight:700;letter-spacing:.04em;line-height:1;
+  border-radius:999px;padding:0 9px;margin-right:8px;vertical-align:middle;
   border:1px solid transparent;background:var(--accent-soft);color:var(--accent)}
 .b-multi{background:color-mix(in srgb,#0f9d63 13%,var(--card));
   border-color:color-mix(in srgb,#0f9d63 38%,var(--line));
@@ -3086,13 +3171,17 @@ main{padding-bottom:56px}
   color:color-mix(in srgb,#3556a8 75%,var(--text))}
 .b-pend{background:transparent;border:1px solid var(--line);color:var(--muted)}
 .cat-label{display:inline-flex;align-items:center;gap:5px;font-weight:750;
-  padding:0 8px;border-radius:999px;line-height:1.55;
+  height:23px;box-sizing:border-box;vertical-align:middle;
+  padding:0 8px;border-radius:999px;line-height:1;
   background:color-mix(in srgb,var(--cat) 11%,var(--card));
   border:1px solid color-mix(in srgb,var(--cat) 34%,var(--line));
   color:color-mix(in srgb,var(--cat) 76%,var(--text))}
 .cat-label::before{content:"";width:6px;height:6px;flex:none;
   border-radius:50%;background:var(--cat)}
-.meta{color:var(--muted);font-size:.82rem}
+.meta{color:var(--muted);font-size:.82rem;line-height:1.35}
+.card-top,.detail-top{display:flex;align-items:center;flex-wrap:wrap;gap:2px 0}
+.card-top .meta,.detail-top .meta{display:inline-flex;align-items:center;
+  min-height:23px;line-height:1.2}
 .title{font-size:1.08rem;font-weight:750;line-height:1.45;letter-spacing:.01em}
 .title-btn{background:none;border:0;padding:4px 0;margin:0;font:inherit;color:inherit;
   text-align:left;cursor:pointer;min-height:calc(1.45em*2 + 8px);
@@ -3199,13 +3288,14 @@ footer{padding:22px 0 44px;color:var(--muted);font-size:.84rem;border-top:1px so
 .fact-note{color:var(--muted);font-size:.82rem;margin-top:12px}
 .timeline>div.stage-node::before{background:var(--card);border:2px solid var(--accent);
   width:6px;height:6px;left:-25px;box-shadow:none}
-.node-time{display:inline-block;font-weight:800;color:var(--accent);margin-right:8px;white-space:nowrap}
+.node-time{display:inline-block;font-weight:800;color:var(--accent);margin-right:8px;white-space:nowrap;line-height:1.35;vertical-align:baseline}
 .node-time.stage{color:var(--muted);font-weight:700}
 .timeline-note{color:var(--muted);font-size:.82rem;margin:8px 0 0}
 .node-outlets{color:var(--muted);font-size:.85rem}
 .b-new{background:linear-gradient(120deg,#e07b24,#d64545);color:#fff}
 .card-actions{display:flex;gap:8px;align-items:center;margin-top:8px}
-.mini-btn{min-height:40px;min-width:104px;text-align:center;
+.mini-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  min-height:40px;min-width:104px;text-align:center;line-height:1.2;
   border:1px solid var(--line);background:var(--card);
   color:var(--text);border-radius:999px;padding:6px 14px;cursor:pointer;
   font-size:.88rem;font-weight:700;
@@ -3213,13 +3303,18 @@ footer{padding:22px 0 44px;color:var(--muted);font-size:.84rem;border-top:1px so
   background-color .15s ease}
 .mini-btn:active{transform:scale(.95)}
 .mini-btn:hover{border-color:var(--accent);color:var(--accent)}
-.settings-wrap{flex:none}
-.settings-wrap{display:flex;align-items:center}
+/* 顯示設定與頁籤同一基線：覆寫通用 details 的 margin-top:auto 與
+   padding-top:6px（那會把 summary 推低 6px），字級/字體/行高與頁籤
+   完全一致，高度固定為工具列高度並垂直置中。 */
+details.settings-wrap{flex:none;display:flex;align-items:center;
+  margin:0;padding:0;height:var(--bar-h)}
 .settings-wrap>summary{display:inline-flex;align-items:center;gap:6px;
-  min-height:var(--bar-h,36px);padding:0;font-size:.86rem;line-height:1.2;
-  font-weight:600;color:var(--muted);list-style:none;transition:color .15s}
+  height:var(--bar-h);min-height:0;padding:0;margin:0;
+  font:inherit;font-size:var(--bar-font);line-height:1;
+  font-weight:600;letter-spacing:.02em;color:var(--muted);list-style:none;
+  transition:color .15s}
 .settings-wrap>summary .sum-label{display:inline-flex;align-items:center;
-  line-height:1.2}
+  line-height:1}
 .settings-wrap[open]>summary{color:var(--text)}
 .settings-wrap>summary::-webkit-details-marker{display:none}
 .settings{position:absolute;right:0;left:auto;top:calc(100% + 6px);z-index:40;
@@ -3279,7 +3374,7 @@ dialog#detail.swipe-back{box-shadow:-18px 0 44px rgba(0,0,0,.30);will-change:tra
 .detail-excerpt{margin:12px 0;white-space:pre-wrap}
 .original{color:var(--muted);font-size:.9rem;border-left:3px solid var(--line);
   padding-left:12px;margin:12px 0}
-.read-btn{display:inline-flex;align-items:center;min-height:50px;background:var(--accent);
+.read-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;line-height:1.2;min-height:50px;background:var(--accent);
   color:#fff;text-decoration:none;border-radius:999px;padding:12px 24px;
   font-weight:750;margin:18px 0 4px;transition:filter .15s,transform .15s}
 .read-btn:hover{filter:brightness(1.08);transform:translateY(-1px)}
@@ -3302,14 +3397,48 @@ h1::after{margin-top:7px}
 .tagline{font-size:.9rem}
 .dateline{margin-top:12px;padding:7px 0;font-size:.8rem;gap:4px 8px}
 h2{margin:18px 0 10px}
-  :root{--wrap:calc(100% - 32px);--radius:16px}
-  .card{padding:16px}
-  .title{font-size:1.05rem}
-  .sticky-inner{--bar-h:44px;gap:0 12px}
+  :root{--wrap:calc(100% - 28px);--radius:14px}
+  /* 手機緊湊清單卡：左 92px 方形縮圖、右標題 2 行＋徽章/來源各一行，
+     摘要省略（詳情看完整），時間線展開縮成右下小字連結。
+     目標一屏約 5-6 則，卡片觸控高度約 112px。 */
+  #list,#pending,#breaking{gap:10px}
+  .card{display:grid;grid-template-columns:92px minmax(0,1fr);
+    grid-template-rows:auto auto auto;column-gap:12px;row-gap:2px;
+    align-items:start;padding:10px 12px 10px 10px;position:relative}
+  .thumb-btn{grid-column:1;grid-row:1/span 3;width:92px;height:92px;
+    aspect-ratio:auto;border-radius:10px;align-self:start}
+  .thumb{aspect-ratio:auto;border-radius:10px}
+  .card-top{grid-column:2;grid-row:1;display:flex;align-items:center;
+    flex-wrap:nowrap;overflow:hidden;white-space:nowrap;line-height:1.3}
+  .card .badge{font-size:.66rem;height:20px;padding:0 7px;margin-right:6px;flex:none}
+  .card .cat-label{height:20px;padding:0 6px;line-height:1}
+  .card-top .meta{min-height:20px}
+  .card .meta{font-size:.76rem;overflow:hidden;text-overflow:ellipsis}
+  .card .title{grid-column:2;grid-row:2;font-size:1rem}
+  .card .title-btn{min-height:0;padding:1px 0;line-height:1.38}
+  .card .title a{min-height:0;line-height:1.38}
+  .card .meta-src{grid-column:2;grid-row:3;line-height:1.35;
+    padding-right:118px}
+  .card .excerpt{display:none}
+  .card .card-spacer{display:none}
+  .card details{position:absolute;right:10px;bottom:4px;margin:0;padding:0}
+  .card details[open]{position:static;grid-column:1/-1;grid-row:4;
+    margin-top:6px}
+  .card details>summary{min-height:32px;font-size:.76rem;font-weight:650;
+    gap:4px;padding:2px 0 2px 6px}
+  .card details>summary .chev{width:6px;height:6px;margin-left:0}
+  /* 小縮圖內的佔位封面縮放：隱藏英文欄目列，分類大字縮小 */
+  .thumb-ph-frame{inset:5px;border-radius:5px}
+  .thumb-ph-top{top:8px;left:10px;right:10px}
+  .thumb-ph-brand{font-size:.52rem;letter-spacing:.34em}
+  .thumb-ph-issue{display:none}
+  .thumb-ph-cat{left:10px;bottom:12px;font-size:1.02rem;letter-spacing:.14em}
+  .ph-v2 .thumb-ph-cat{font-size:1.12rem}
+  .thumb-ph-foot{display:none}
+  .sticky-inner{--bar-h:44px;--bar-font:.92rem;gap:0 12px}
   nav .tabs{gap:16px}
-  .tabs>button{padding:0 1px;font-size:.9rem}
+  .tabs>button{padding:0 1px}
   .tools{gap:12px;padding:0}
-  .settings-wrap>summary{font-size:.8rem}
     .search-wrap{order:3;flex:1 1 100%;margin-left:0;padding:0 0 6px;min-height:40px}
   .search{height:34px}
     #back-top{right:14px;width:50px;height:50px}
@@ -3381,7 +3510,7 @@ h2{margin:18px 0 10px}
 </details>
 <section id="sources-wrap" hidden>
 <h2>來源透明度</h2>
-<p class="meta">本輪每個來源的報導量與驗證參與情形。驗證方式：同一事件被兩個以上獨立媒體以不同報導刊出為「多來源確認」；標題完全相同（多為轉載同一通訊稿）為「多家刊載」，不算獨立交叉確認；僅中央社或 BBC 報導為「單一權威來源」；其他單一來源列入「待交叉確認」，不混入主列表。中國官方媒體（新華社、人民日報、央視/CGTN、環球時報、中國新聞網等）標示為「中國官方媒體」，一般中國媒體標示為「中國媒體」；同一官方媒體體系的多家視為同一個獨立來源，不單獨構成多來源確認，須與其他獨立媒體交叉報導才算；單一中國官方來源比照一般單一來源列入待交叉確認。「新進展」標記表示該多來源事件在最近 3 小時內有新報導加入。「每日精選」取最近 24 小時最重要的 10 則：以驗證等級評分（多來源確認最高，其次多家刊載、單一權威來源），快報級事件、影響公共利益（政策、災害、戰爭外交、重大經濟、公共衛生、交通中斷）與時效性加權；同一分類最多 3 則，台灣與國際新聞都有代表。彩券開獎、星座運勢、例行天氣預報、例行股市收盤數字、娛樂八卦、廣告式內容與發票開獎等例行資訊不列入精選。</p>
+<p class="meta">本輪每個來源的報導量與驗證參與情形。驗證方式：同一事件被兩個以上獨立媒體以不同報導刊出為「多來源確認」；標題完全相同（多為轉載同一通訊稿）為「多家刊載」，不算獨立交叉確認；僅中央社或 BBC 報導為「單一權威來源」；其他單一來源列入「待交叉確認」，不混入主列表。中國官方媒體（新華社、人民日報、央視/CGTN、環球時報、中國新聞網等）標示為「中國官方媒體」，一般中國媒體標示為「中國媒體」；同一官方媒體體系的多家視為同一個獨立來源，不單獨構成多來源確認，須與其他獨立媒體交叉報導才算；單一中國官方來源比照一般單一來源列入待交叉確認。「新進展」標記表示該多來源事件在最近 3 小時內有新報導加入。「每日精選」取最近 24 小時最重要的 10 則：以驗證等級評分（多來源確認最高，其次多家刊載、單一權威來源），快報級事件、影響公共利益（政策、災害、戰爭外交、重大經濟、公共衛生、交通中斷）與時效性加權；同一分類最多 3 則，台灣與國際新聞都有代表。彩券開獎、星座運勢、例行天氣預報、例行股市收盤數字、娛樂八卦、廣告式內容與發票開獎等例行資訊不列入精選。標題只描述最重要的事實：移除欄目標籤、來源式前綴、情緒詞與詮釋性副題，過長標題截取主句；原文標題保留在詳情頁可查。</p>
 <div id="sources-table"></div>
 </section>
 </main>
@@ -3507,7 +3636,7 @@ function card(s, breaking, batchIndex){
       onload="this.classList.add('loaded')" onerror="this.remove()">` : ""}</button>`;
   return `<article class="card${breaking?" breaking":""}" data-card-id="${esc(s.id)}" style="--cat:${catColor(s)};animation-delay:${delay}ms">
     <div class="card-body">
-    <div>${badge(s.level)}${s.has_new_progress?`<span class="badge b-new" title="最近 3 小時內有新報導加入此事件">新進展</span>`:""}<span class="meta">${metaLine(s)}</span></div>
+    <div class="card-top">${badge(s.level)}${s.has_new_progress?`<span class="badge b-new" title="最近 3 小時內有新報導加入此事件">新進展</span>`:""}<span class="meta">${metaLine(s)}</span></div>
     <div class="title"><button class="title-btn" data-open="${idx}">${esc(s.title)}</button></div>
     <div class="meta meta-src">來源：${(s.outlet_labels||s.outlets).map(esc).join("、")}${s.translation_note?"・"+esc(s.translation_note):""}</div>
     <div class="excerpt">${esc(lead.excerpt||"")}</div>
@@ -3533,7 +3662,7 @@ function openDetail(s){
     ${s.image?`<div class="detail-img-wrap"><img class="detail-img" width="1600" height="900" src="${esc(s.image)}" alt="" referrerpolicy="no-referrer"
       onload="this.classList.add('loaded')" onerror="this.remove()"></div>
       <div class="img-caption">圖片來源：${esc(s.image_outlet||s.lead_outlet)}</div>`:""}
-    <div style="margin-top:12px;--cat:${catColor(s)}">${badge(s.level)}<span class="meta">${metaLine(s)}</span></div>
+    <div class="detail-top" style="margin-top:12px;--cat:${catColor(s)}">${badge(s.level)}<span class="meta">${metaLine(s)}</span></div>
     <h3 class="detail-title">${esc(s.title)}</h3>
     ${s.translation_note?`<div class="meta">${esc(s.translation_note)}${s.translation_note.includes("機器翻譯")?"，譯文僅供參考，以原文為準":""}</div>`:""}
     ${s.original_title?`<div class="original">原文標題：${esc(s.original_title)}</div>`:""}
