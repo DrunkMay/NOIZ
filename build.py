@@ -2900,7 +2900,7 @@ def write_pwa_assets():
     # 離線閱讀：網路優先，成功載入就更新快取；離線時用最後一次
     # 成功載入的頁面（新聞資料內嵌於頁面），介面會標示資料時間。
     (DIST / "sw.js").write_text(
-        "const CACHE='noiz-v13';\n"
+        "const CACHE='noiz-v14';\n"
         "const CORE=['./','index.html','data.json','manifest.webmanifest',"
         "'icons/icon-192.png','icons/icon-512.png',"
         "'icons/apple-touch-icon.png'];\n"
@@ -4309,6 +4309,12 @@ function asstToggle(open){
 }
 $("asst-fab").addEventListener("click",()=>asstToggle($("asst-panel").hidden));
 $("asst-close").addEventListener("click",()=>asstToggle(false));
+document.addEventListener("click",e=>{
+  const panel = $("asst-panel");
+  if(panel.hidden) return;
+  if(panel.contains(e.target) || $("asst-fab").contains(e.target)) return;
+  asstToggle(false);
+});
 document.addEventListener("keydown",e=>{
   if(e.key==="Escape" && !$("asst-panel").hidden) asstToggle(false);
 });
