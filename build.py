@@ -4446,7 +4446,7 @@ def write_pwa_assets():
     # 離線閱讀：網路優先，成功載入就更新快取；離線時用最後一次
     # 成功載入的頁面（新聞資料內嵌於頁面），介面會標示資料時間。
     (DIST / "sw.js").write_text(
-        "const CACHE='noiz-v25';\n"
+        "const CACHE='noiz-v26';\n"
         "const CORE=['./','index.html','data.json','manifest.webmanifest',"
         "'icons/icon-192.png','icons/icon-512.png',"
         "'icons/apple-touch-icon.png'];\n"
@@ -5234,33 +5234,53 @@ body.garden-mode #list{display:block}
   border-radius:24px;background:color-mix(in srgb,var(--card) 92%,#ffedb8)}
 .garden-section h3{margin:0 0 4px;font-size:1.05rem;color:#7a5210}
 .garden-section .sec-note{margin:0 0 10px;color:#8a7a5c;font-size:.82rem}
-.garden-row{display:flex;align-items:center;gap:10px;padding:8px 2px;
-  border-top:1px dashed #ecd9ac;min-height:76px;box-sizing:border-box}
+/* 列版面：圖標左、文字右；原文傳送按鈕在來源行右側，
+   不佔標題/標籤寬度。標籤與來源可換行完整顯示，絕不截字；
+   標籤區與標題保留固定高度，每列高度整齊一致。 */
+.garden-row{display:flex;align-items:flex-start;gap:10px;padding:10px 2px;
+  border-top:1px dashed #ecd9ac;box-sizing:border-box}
 .garden-row-icon{flex:none;width:48px;height:48px;border-radius:14px;
+  margin-top:2px;
   display:flex;align-items:center;justify-content:center;overflow:hidden;
   background:#ffedb8;border:2px solid #f0cf8a;font-size:1.35rem;line-height:1}
 .garden-row-icon img{width:100%;height:100%;object-fit:cover;display:block}
 .garden-row:first-of-type{border-top:0}
 .garden-row-main{flex:1;min-width:0}
-.book-tag{display:inline-block;margin:0 0 3px;padding:1px 9px;
+.book-tag{display:inline-block;margin:0 0 3px;padding:2px 9px;
   border-radius:999px;background:#ffedb8;border:1px solid #f0cf8a;
-  color:#7a5210;font-size:.74rem;font-weight:800;max-width:100%;
-  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:top}
-.garden-row-tags{display:flex;gap:6px;align-items:center;min-height:21px;
-  margin:0 0 3px;overflow:hidden}
+  color:#7a5210;font-size:.72rem;font-weight:800;max-width:100%;
+  line-height:1.45;white-space:normal;overflow-wrap:anywhere;vertical-align:top}
+.garden-row-tags{display:flex;flex-wrap:wrap;gap:5px 6px;align-items:flex-start;
+  min-height:22px;margin:0 0 4px}
 .garden-row-tags .book-tag{margin:0;min-width:0}
-.fav-tag{display:inline-block;flex:none;padding:1px 9px;border-radius:999px;
+.fav-tag{display:inline-block;max-width:100%;padding:2px 9px;border-radius:999px;
   background:#f2b63c;border:1px solid #e0a52e;color:#5a3d10;
-  font-size:.74rem;font-weight:850;white-space:nowrap;vertical-align:top}
+  font-size:.72rem;font-weight:850;line-height:1.45;
+  white-space:normal;overflow-wrap:anywhere;vertical-align:top}
 .book-title .fav-tag,.garden-hit .fav-tag{margin-left:8px}
 .garden-row-title{display:-webkit-box;width:100%;text-align:left;background:none;
-  border:0;padding:0;font:inherit;font-weight:750;line-height:1.45;
-  color:var(--text);cursor:pointer;min-height:2.9em;
-  -webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  border:0;padding:0;font:inherit;font-size:.98rem;font-weight:750;
+  line-height:1.42;color:var(--text);cursor:pointer;height:2.84em;
+  -webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+  overflow-wrap:anywhere}
 .garden-row-title:hover{color:#b97a1e}
-.garden-row-meta{color:var(--muted);font-size:.78rem;margin-top:2px;
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.garden-row .garden-go{margin-top:0;flex:none}
+.garden-row-foot{display:flex;align-items:center;gap:8px;margin-top:5px;
+  min-height:32px}
+.garden-row-meta{flex:1;min-width:0;color:var(--muted);font-size:.76rem;
+  line-height:1.4;white-space:normal;overflow-wrap:anywhere}
+.garden-row .garden-go{margin-top:0;flex:none;min-height:30px;
+  padding:2px 11px;font-size:.78rem}
+@media (max-width:640px){
+  .garden-section{padding:14px 12px}
+  .garden-row{gap:9px;padding:10px 0}
+  .garden-row-icon{width:44px;height:44px;border-radius:13px;font-size:1.25rem}
+  /* 手機標籤常需兩行：保留兩行高，書名與喜好標籤完整換行，
+     每列高度一致、不因標籤多少而跳動 */
+  .garden-row-tags{min-height:47px}
+  .garden-row-title{font-size:.94rem}
+  .garden-row-meta{font-size:.74rem}
+  .garden-row .garden-go{padding:2px 10px}
+}
 .garden-more{margin-top:10px;border:2px solid #f0cf8a;background:#fff8e6;
   color:#7a5210;font-weight:800;border-radius:999px;padding:6px 16px;
   cursor:pointer;white-space:nowrap}
@@ -6115,8 +6135,8 @@ function gardenRowHtml(s){
   return `<div class="garden-row">${icon}<div class="garden-row-main">
     <div class="garden-row-tags">${tag?`<span class="book-tag" title="${tag.kind}">${esc(tag.label)}</span>`:""}${gardenFavBadge(gardenStoryFav(s))}</div>
     <button type="button" class="garden-row-title" data-open="${idx}">${esc(s.title)}</button>
-    <div class="garden-row-meta">${esc(s.lead_outlet)}・${esc(s.level)}・${fmt(s.latest)}</div>
-    </div><a class="garden-go" href="${esc(s.lead_link)}" target="_blank" rel="noopener" aria-label="原文傳送到${esc(s.lead_outlet)}">原文傳送<span aria-hidden="true">↗</span></a></div>`;
+    <div class="garden-row-foot"><div class="garden-row-meta">${esc(s.lead_outlet)}・${esc(s.level)}・${fmt(s.latest)}</div><a class="garden-go" href="${esc(s.lead_link)}" target="_blank" rel="noopener" aria-label="原文傳送到${esc(s.lead_outlet)}">原文傳送<span aria-hidden="true">↗</span></a></div>
+    </div></div>`;
 }
 function gardenSectionsHtml(stories){
   if(!stories.length)
