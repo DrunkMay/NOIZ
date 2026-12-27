@@ -72,6 +72,7 @@ FEEDS = [
     {"outlet": "自由時報", "family": "LTN", "authoritative": False, "category": "經濟", "region": "台灣", "url": "https://news.ltn.com.tw/rss/business.xml"},
     {"outlet": "自由時報", "family": "LTN", "authoritative": False, "category": "體育", "region": "台灣", "url": "https://news.ltn.com.tw/rss/sports.xml"},
     {"outlet": "自由時報", "family": "LTN", "authoritative": False, "category": "台灣", "region": "台灣", "url": "https://news.ltn.com.tw/rss/local.xml"},
+    {"outlet": "自由時報", "family": "LTN", "authoritative": False, "category": "娛樂", "region": "台灣", "url": "https://news.ltn.com.tw/rss/entertainment.xml"},
     # BBC 中文（繁體）/ BBC 英文（翻譯）/ DW 中文（簡體，轉繁體）/ 央廣 / 公視
     {"outlet": "BBC中文", "family": "BBC", "authoritative": True, "category": "國際", "region": "國際", "url": "https://feeds.bbci.co.uk/zhongwen/trad/rss.xml"},
     {"outlet": "BBC", "family": "BBC", "authoritative": True, "category": "國際", "region": "國際", "lang": "en", "url": "https://feeds.bbci.co.uk/news/world/rss.xml"},
@@ -80,6 +81,7 @@ FEEDS = [
     {"outlet": "公視新聞", "family": "PTS", "authoritative": False, "category": "台灣", "region": "台灣", "url": "https://news.pts.org.tw/xml/newsfeed.xml"},
     # ETtoday（feedburner 分發，比照中央社官方 RSS 服務頁模式）
     {"outlet": "ETtoday", "family": "ETTODAY", "authoritative": False, "category": "台灣", "region": "台灣", "url": "https://feeds.feedburner.com/ettoday/realtime"},
+    {"outlet": "ETtoday", "family": "ETTODAY", "authoritative": False, "category": "娛樂", "region": "台灣", "url": "https://feeds.feedburner.com/ettoday/star"},
     # Yahoo奇摩新聞（聚合平台，多轉載各媒體；僅取綜合 feed 避免重複）
     {"outlet": "Yahoo奇摩新聞", "family": "YAHOO", "authoritative": False, "origin": "聚合平台", "category": "台灣", "region": "台灣", "url": "https://tw.news.yahoo.com/rss"},
     # 中國官方媒體：同一官方體系共用 family=CN_STATE，不單獨構成
@@ -94,7 +96,7 @@ FEEDS = [
     {"outlet": "衛報", "family": "GUARDIAN", "authoritative": False, "category": "國際", "region": "國際", "lang": "en", "url": "https://www.theguardian.com/world/rss"},
 ]
 
-CATEGORIES = ["全部", "台灣", "國際", "兩岸", "政治", "經濟", "社會", "科技", "健康", "天氣災害", "體育", "文化"]
+CATEGORIES = ["全部", "台灣", "國際", "兩岸", "政治", "經濟", "社會", "科技", "健康", "天氣災害", "體育", "文化", "娛樂"]
 
 # 分類專屬色：卡片頂部色條、分類圓點/標籤、無圖佔位色塊共用。
 # 飽和度刻意壓低，深/淺模式都靠 color-mix 與文字色混合保對比，不刺眼。
@@ -102,7 +104,7 @@ CATEGORY_COLORS = {
     "台灣": "#4a7a64", "國際": "#4a6396", "兩岸": "#6a5f8a",
     "政治": "#96605c", "經濟": "#8a7440", "社會": "#96704e",
     "科技": "#4e7d86", "健康": "#96687c", "天氣災害": "#55688c",
-    "體育": "#5d7d52", "文化": "#7d5f86",
+    "體育": "#5d7d52", "文化": "#7d5f86", "娛樂": "#8f6274",
 }
 
 
@@ -122,7 +124,8 @@ CATEGORY_EN = {
     "台灣": "TAIWAN", "國際": "WORLD", "兩岸": "CROSS-STRAIT",
     "政治": "POLITICS", "經濟": "ECONOMY", "社會": "SOCIETY",
     "科技": "TECHNOLOGY", "健康": "HEALTH", "天氣災害": "WEATHER",
-    "體育": "SPORTS", "文化": "CULTURE", "新聞": "NEWS",
+    "體育": "SPORTS", "文化": "CULTURE", "娛樂": "ENTERTAINMENT",
+    "新聞": "NEWS",
 }
 CATEGORY_ICONS = {
     # 台灣島形輪廓＋海浪
@@ -170,6 +173,11 @@ CATEGORY_ICONS = {
     "文化": ('<path d="M32 16c-6-5-14-6-20-4v38c6-2 14-1 20 4'
              ' 6-5 14-6 20-4V12c-6-2-14-1-20 4ZM32 16v38"/>'
              '<path d="M17 20c4-1 8 0 11 2M36 22c3-2 7-3 11-2"/>'),
+    # 場記板＋播放鍵
+    "娛樂": ('<path d="M13 25h38v26a2 2 0 0 1-2 2H15a2 2 0 0 1-2-2Z"/>'
+             '<path d="M13 25l3.5-11h38L51 25"/>'
+             '<path d="M23 15l5 9M35 14.5l5 9.5M47 14.5l4 8"/>'
+             '<path d="M28 32l11 6.5L28 45Z"/>'),
     # 報紙（ fallback ）
     "新聞": ('<rect x="11" y="13" width="35" height="39" rx="2"/>'
              '<path d="M46 21h6v27a4 4 0 0 1-4 4"/>'
@@ -183,6 +191,18 @@ def _ph_variant(story_id):
     JS 端 placeholderHtml 用同一演算法，初始卡片與動態卡片一致。"""
     seed = sum((i + 1) * ord(c) for i, c in enumerate(str(story_id or "")))
     return seed % 4, (seed * 7) % 14
+
+
+# 事件脈絡展開按鈕圖示：豎線＋三個節點（實心/空心/實心）＋右側短線，
+# 與 JS 端 card() 內的同名 SVG 保持一致。
+TIMELINE_ICON = (
+    '<svg class="tl-icon" viewBox="0 0 16 16" fill="none" '
+    'stroke="currentColor" stroke-width="1.5" stroke-linecap="round" '
+    'aria-hidden="true"><path d="M4.5 2v12"/>'
+    '<circle cx="4.5" cy="3.2" r="1.7" fill="currentColor" stroke="none"/>'
+    '<circle cx="4.5" cy="8" r="1.45"/>'
+    '<circle cx="4.5" cy="12.8" r="1.7" fill="currentColor" stroke="none"/>'
+    '<path d="M8.5 3.2h5M8.5 8h3.6M8.5 12.8h5"/></svg>')
 
 
 def placeholder_html(story):
@@ -223,14 +243,19 @@ KEYWORD_CATEGORIES = [
               "公共衛生"]),
     ("體育", ["棒球", "籃球", "足球", "網球", "羽球", "桌球", "奧運",
               "選手", "球員", "聯賽", "冠軍賽", "完投", "全壘打"]),
+    ("娛樂", ["電影", "票房", "演唱會", "專輯", "歌手", "演員", "影集",
+              "戲劇", "金曲獎", "金馬獎", "金鐘獎", "頒獎典禮", "巡演",
+              "綜藝節目", "動漫", "遊戲發售", "新遊戲", "新歌", "單曲",
+              "影展", "首映", "上映", "樂團", "偶像團體", "影視", "票房紀錄",
+              "奧斯卡", "葛萊美", "艾美獎", "影后", "影帝", "歌后", "歌王"]),
     ("科技", ["半導體", "晶片", "人工智慧", "AI", "台積電", "輝達",
               "NVIDIA", "資安", "太空", "衛星", "機器人", "電動車",
               "太陽能", "鋰電池", "輸入法", "倉頡", "中文電腦",
               "駭客", "遭駭", "異常存取", "資訊系統", "軟體", "程式設計"]),
     ("經濟", ["台股", "股市", "匯率", "央行", "通膨", "GDP", "關稅",
               "貿易", "出口", "房價", "物價", "薪資", "就業", "訂單"]),
-    ("文化", ["展覽", "電影節", "國片", "音樂會", "演唱會", "博物館", "書展",
-              "戲劇", "攝影記者", "文學", "藝術節"]),
+    ("文化", ["展覽", "音樂會", "博物館", "書展",
+              "攝影記者", "文學", "藝術節", "美術館", "交響樂團"]),
     ("政治", ["總統", "立法院", "行政院", "選舉", "罷免", "議員",
               "政黨", "內閣", "法案", "修法", "跑票", "除名", "市長",
               "縣長", "訪美", "軍艦", "海巡署", "AIT", "美國在台協會",
@@ -922,7 +947,7 @@ def classify(title, excerpt, feed):
     if category is None and any(
             k in title for k in ("辭世", "逝世", "病逝", "過世", "辭世享壽")):
         for cat, keywords in KEYWORD_CATEGORIES:
-            if cat in ("科技", "文化", "體育", "經濟", "健康") and any(
+            if cat in ("科技", "文化", "體育", "經濟", "健康", "娛樂") and any(
                     _keyword_in(k, excerpt) for k in keywords):
                 category = cat
                 break
@@ -2490,6 +2515,12 @@ _ROUTINE_MARKET = ["收盤上漲", "收盤下跌", "台股收盤", "股市收盤
 _MARKET_MAJOR = ["暴跌", "崩盤", "熔斷", "歷史新高", "歷史新低", "股災",
                  "金融危機", "央行升息", "央行降息"]
 _LOTTERY_MAJOR = ["破紀錄", "史上最高", "史上最大", "累積頭獎", "頭獎上看"]
+# 重要娛樂事件：娛樂類原則上不進每日精選，僅多來源確認且命中
+# 重大頒獎結果/票房紀錄/知名人物逝世/國際級成就時可入選（上限 1 則）。
+_ENT_MAJOR = ["金曲獎", "金馬獎", "金鐘獎", "奧斯卡", "葛萊美", "艾美獎",
+              "票房紀錄", "票房破", "史上最高票房", "逝世", "辭世", "病逝",
+              "過世", "享壽", "獲獎", "奪獎", "得獎", "摘金", "入圍",
+              "國際影展", "坎城", "威尼斯影展", "柏林影展"]
 # 公共利益主題：政策/災害/戰爭外交/重大經濟/公共衛生/交通中斷。
 _PUBLIC_INTEREST = [
     ("政策", ["總統", "行政院", "立法院", "法案", "政策", "選舉", "罷免",
@@ -2527,6 +2558,13 @@ def daily_score(story, now, is_breaking):
         if (any(k in title for k in _ROUTINE_MARKET)
                 and not any(k in title for k in _MARKET_MAJOR)):
             return None
+    # 娛樂類：僅多來源確認且具重要性者可進精選，其餘（八卦/宣傳/
+    # 一般影視消息）排除；入選上限 1 則由 select_daily_top 控制。
+    ent_major = (category_label(story) == "娛樂"
+                 and story["level"] == "多來源確認"
+                 and any(k in title for k in _ENT_MAJOR))
+    if category_label(story) == "娛樂" and not ent_major:
+        return None
     reasons = []
     score = {"多來源確認": 100, "多家刊載": 55,
              "單一權威來源": 35, "待交叉確認": 5}.get(story["level"], 0)
@@ -2551,8 +2589,13 @@ def daily_score(story, now, is_breaking):
     if story.get("has_new_progress"):
         score += 8
         reasons.append("有新進展")
+    if ent_major:
+        score += 15
+        reasons.append("重要娛樂事件")
     # 例行活動/公告類降權（不排除）：出席活動、茶會、土地現值公告等
-    if any(k in title for k in ["出席", "茶會", "歲末祝福", "公告土地現值",
+    # （重要娛樂頒獎結果不降權）
+    if not ent_major and any(
+            k in title for k in ["出席", "茶會", "歲末祝福", "公告土地現值",
                                  "視察", "開幕典禮", "頒獎典禮"]):
         score -= 25
         reasons.append("例行活動降權")
@@ -2563,9 +2606,13 @@ def daily_score(story, now, is_breaking):
 
 
 def select_daily_top(scored, limit=10, per_category=3):
-    """分類多樣性：同分類上限 3 則；台灣與國際各至少 2 則代表
-    （候選不足時才放寬）。scored 須已依分數由高到低排序。"""
+    """分類多樣性：同分類上限 3 則（娛樂固定上限 1 則）；台灣與國際
+    各至少 2 則代表（候選不足時才放寬一般分類上限，娛樂上限不放寬）。
+    scored 須已依分數由高到低排序。"""
     picked, picked_ids, cat_count = [], set(), {}
+
+    def cap_for(label):
+        return 1 if label == "娛樂" else per_category
 
     def take(story):
         picked.append(story)
@@ -2581,7 +2628,8 @@ def select_daily_top(scored, limit=10, per_category=3):
                 break
             if id(story) in picked_ids or story.get("region") != region:
                 continue
-            if cat_count.get(category_label(story), 0) >= per_category:
+            label = category_label(story)
+            if cat_count.get(label, 0) >= cap_for(label):
                 continue
             take(story)
             taken += 1
@@ -2590,15 +2638,20 @@ def select_daily_top(scored, limit=10, per_category=3):
             break
         if id(story) in picked_ids:
             continue
-        if cat_count.get(category_label(story), 0) >= per_category:
+        label = category_label(story)
+        if cat_count.get(label, 0) >= cap_for(label):
             continue
         take(story)
-    if len(picked) < limit:  # 候選不足才放寬分類上限補滿
+    if len(picked) < limit:  # 候選不足才放寬一般分類上限補滿（娛樂仍上限 1）
         for story in scored:
             if len(picked) >= limit:
                 break
-            if id(story) not in picked_ids:
-                take(story)
+            if id(story) in picked_ids:
+                continue
+            if category_label(story) == "娛樂" \
+                    and cat_count.get("娛樂", 0) >= 1:
+                continue
+            take(story)
     picked.sort(key=lambda s: s["daily_score"], reverse=True)
     return picked[:limit]
 
@@ -2847,7 +2900,7 @@ def write_pwa_assets():
     # 離線閱讀：網路優先，成功載入就更新快取；離線時用最後一次
     # 成功載入的頁面（新聞資料內嵌於頁面），介面會標示資料時間。
     (DIST / "sw.js").write_text(
-        "const CACHE='noiz-v9';\n"
+        "const CACHE='noiz-v12';\n"
         "const CORE=['./','index.html','data.json','manifest.webmanifest',"
         "'icons/icon-192.png','icons/icon-512.png',"
         "'icons/apple-touch-icon.png'];\n"
@@ -2927,11 +2980,17 @@ def _initial_cards_html(payload, limit=24):
             f' target="_blank" rel="noopener">{esc(story["title"])}</a></div>'
             f'<div class="meta meta-src">來源：{esc("、".join(story.get("outlet_labels") or story["outlets"]))}</div>'
             + f'<div class="excerpt">{esc(lead.get("excerpt") or "")}</div>'
-            + (f'<details><summary aria-expanded="false">'
-               f'<span class="sum-label" data-closed="展開{mode_title}'
+            + (f'<details><summary class="tl-toggle" aria-expanded="false" '
+               f'aria-label="展開{mode_title}'
                f'（{len(story.get("timeline_nodes", []))} 個節點）" '
-               f'data-open="收合{mode_title}">展開{mode_title}'
-               f'（{len(story.get("timeline_nodes", []))} 個節點）</span>'
+               f'title="展開{mode_title}'
+               f'（{len(story.get("timeline_nodes", []))} 個節點）" '
+               f'data-aria-closed="展開{mode_title}'
+               f'（{len(story.get("timeline_nodes", []))} 個節點）" '
+               f'data-aria-open="收合{mode_title}">'
+               f'{TIMELINE_ICON}'
+               f'<span class="tl-count" aria-hidden="true">'
+               f'{len(story.get("timeline_nodes", []))}</span>'
                f'<span class="chev" aria-hidden="true"></span></summary>'
                f'<p class="timeline-note">{mode_note}</p>'
                f'<div class="timeline">{nodes}</div></details>'
@@ -3119,7 +3178,7 @@ main{padding-bottom:56px}
 .load-more button:active{transform:scale(.97)}
 .load-more button[hidden]{display:block;visibility:hidden}
 .load-more .progress{color:var(--muted);font-size:.85rem}
-#back-top{position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom));
+#back-top{position:fixed;right:18px;bottom:calc(82px + env(safe-area-inset-bottom));
   z-index:30;width:52px;height:52px;border:1px solid var(--line);
   border-radius:50%;background:var(--text);color:var(--bg);cursor:pointer;
   display:flex;align-items:center;justify-content:center;padding:0;
@@ -3130,6 +3189,85 @@ main{padding-bottom:56px}
 #back-top.show{opacity:1;pointer-events:auto;transform:none}
 #back-top:active{transform:scale(.92)}
 #back-top:active svg{transform:translateY(-2px)}
+/* 新聞小助手：右下品牌藍圓鈕（回到頂部已上移避讓），點開聊天面板；
+   桌面右下卡片、手機全寬底部抽屜。只查站內已驗證新聞。 */
+#asst-fab{position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom));
+  z-index:60;width:52px;height:52px;border:0;border-radius:50%;
+  background:var(--accent);color:#fff;cursor:pointer;padding:0;
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 10px 28px rgba(36,91,255,.35);
+  transition:transform .18s ease,filter .18s ease}
+#asst-fab svg{width:24px;height:24px;display:block}
+#asst-fab:hover{filter:brightness(1.08);transform:translateY(-2px)}
+#asst-fab:active{transform:scale(.92)}
+#asst-fab:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+@keyframes asst-in{from{opacity:0;transform:translateY(16px) scale(.98)}
+  to{opacity:1;transform:none}}
+#asst-panel{position:fixed;right:18px;bottom:calc(82px + env(safe-area-inset-bottom));
+  z-index:60;width:min(384px,calc(100vw - 36px));
+  height:min(560px,calc(100dvh - 112px));
+  display:flex;flex-direction:column;background:var(--card);color:var(--text);
+  border:1px solid var(--line);border-radius:20px;overflow:hidden;
+  box-shadow:0 24px 64px rgba(0,0,0,.24)}
+#asst-panel:not([hidden]){animation:asst-in .22s cubic-bezier(.2,.8,.25,1) both}
+.asst-head{display:flex;align-items:center;justify-content:space-between;
+  gap:12px;padding:14px 16px;border-bottom:1px solid var(--line);flex:none}
+.asst-head strong{font-size:.98rem;font-weight:820;display:block;line-height:1.3}
+.asst-head span{color:var(--muted);font-size:.76rem;display:block;margin-top:1px}
+#asst-close{width:36px;height:36px;flex:none;border:1px solid var(--line);
+  border-radius:50%;background:transparent;color:var(--muted);cursor:pointer;
+  display:flex;align-items:center;justify-content:center;padding:0;
+  transition:color .15s,border-color .15s,transform .15s}
+#asst-close svg{width:14px;height:14px;display:block}
+#asst-close:hover{color:var(--text);border-color:var(--muted)}
+#asst-close:active{transform:scale(.92)}
+.asst-msgs{flex:1;overflow-y:auto;padding:14px;display:flex;
+  flex-direction:column;gap:10px;overscroll-behavior:contain}
+.asst-msg{max-width:90%;padding:10px 13px;border-radius:16px;
+  font-size:.92rem;line-height:1.55;overflow-wrap:anywhere}
+.asst-msg.bot{align-self:flex-start;background:var(--bg);
+  border:1px solid var(--line);border-bottom-left-radius:6px}
+.asst-msg.user{align-self:flex-end;background:var(--accent);color:#fff;
+  border-bottom-right-radius:6px}
+.asst-hit{margin-top:8px;background:var(--card);border:1px solid var(--line);
+  border-radius:12px;overflow:hidden}
+.asst-hit>button{display:block;width:100%;text-align:left;background:none;
+  border:0;padding:9px 11px;cursor:pointer;font:inherit;color:inherit;
+  transition:background-color .15s}
+.asst-hit>button:hover{background:var(--accent-soft)}
+.asst-hit-title{font-weight:720;font-size:.92rem;line-height:1.45}
+.asst-hit-meta{color:var(--muted);font-size:.76rem;margin-top:3px;line-height:1.45}
+.asst-tl{border-top:1px solid var(--line);padding:8px 11px 10px;
+  font-size:.8rem;line-height:1.5}
+.asst-tl-title{font-weight:750;font-size:.76rem;color:var(--accent);
+  letter-spacing:.06em;margin-bottom:5px}
+.asst-tl-node{position:relative;padding-left:14px;margin:5px 0;color:var(--muted)}
+.asst-tl-node::before{content:"";position:absolute;left:2px;top:.52em;
+  width:6px;height:6px;border-radius:50%;background:var(--accent)}
+.asst-tl-node b{color:var(--text);font-weight:700;margin-right:6px}
+.asst-quick{display:flex;flex-wrap:wrap;gap:6px;padding:2px 12px 0;flex:none}
+.asst-quick button{border:1px solid var(--line);background:transparent;
+  color:var(--muted);border-radius:999px;padding:6px 11px;cursor:pointer;
+  font:inherit;font-size:.8rem;font-weight:650;
+  transition:color .15s,border-color .15s,background-color .15s}
+.asst-quick button:hover{color:var(--accent);
+  border-color:color-mix(in srgb,var(--accent) 45%,var(--line));
+  background:var(--accent-soft)}
+.asst-quick button:active{transform:scale(.95)}
+.asst-form{display:flex;gap:8px;padding:12px;flex:none;
+  border-top:1px solid var(--line);margin-top:10px}
+.asst-form input{flex:1;min-width:0;border:1px solid var(--line);
+  border-radius:999px;padding:10px 15px;background:var(--bg);color:var(--text);
+  font:inherit;font-size:.95rem;outline:none}
+.asst-form input:focus{border-color:var(--accent);
+  box-shadow:0 0 0 3px var(--accent-soft)}
+.asst-form button[type="submit"]{width:44px;height:44px;flex:none;border:0;
+  border-radius:50%;background:var(--accent);color:#fff;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;padding:0;
+  transition:filter .15s,transform .15s}
+.asst-form button[type="submit"] svg{width:19px;height:19px;display:block}
+.asst-form button[type="submit"]:hover{filter:brightness(1.08)}
+.asst-form button[type="submit"]:active{transform:scale(.92)}
 #list,#pending{display:grid;grid-template-columns:1fr;gap:16px;align-items:stretch}
 #breaking{display:grid;grid-template-columns:1fr;gap:16px;align-items:stretch}
 #list,#pending,#breaking,#sources-wrap{transition:opacity .16s ease,transform .16s ease}
@@ -3188,7 +3326,7 @@ main{padding-bottom:56px}
 a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .excerpt{color:var(--muted);font-size:.93rem;display:-webkit-box;
   -webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-.card-spacer{margin-top:auto;min-height:50px}
+.card-spacer{margin-top:auto;min-height:42px}
 .thumb-btn{order:-1;position:relative;background:none;border:0;padding:0;
   cursor:pointer;width:100%;display:block;border-radius:12px;overflow:hidden;
   aspect-ratio:16/9;flex:none}
@@ -3264,6 +3402,35 @@ summary::-webkit-details-marker{display:none}
   transform:rotate(45deg);transition:transform .2s ease}
 details[open]>summary .chev{transform:rotate(225deg)}
 .settings-wrap>summary .chev{margin-left:2px}
+/* 事件脈絡展開：簡約膠囊圖標按鈕（時間線 SVG＋節點數＋小箭頭），
+   取代整行文字；完整說明保留在 aria-label/title。展開時箭頭旋轉、
+   圖示翻轉、按鈕轉品牌藍。::after 擴大觸控區但不佔版面。 */
+.card details>summary.tl-toggle{position:relative;display:inline-flex;
+  align-items:center;gap:5px;width:fit-content;min-width:48px;min-height:36px;
+  padding:4px 11px 4px 9px;border:1px solid var(--line);border-radius:999px;
+  background:transparent;color:var(--muted);font-size:.78rem;font-weight:700;
+  line-height:1;-webkit-tap-highlight-color:transparent;
+  transition:color .15s ease,border-color .15s ease,background-color .15s ease,
+  transform .15s ease}
+.card details>summary.tl-toggle::after{content:"";position:absolute;
+  inset:-6px -4px}
+.tl-icon{width:15px;height:15px;flex:none;display:block;
+  transition:transform .25s ease}
+.tl-count{font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.card details>summary.tl-toggle .chev{width:6px;height:6px;margin-left:1px;
+  border-right-width:1.6px;border-bottom-width:1.6px}
+@media(hover:hover){
+  .card details>summary.tl-toggle:hover{color:var(--accent);
+    border-color:color-mix(in srgb,var(--accent) 45%,var(--line));
+    background:var(--accent-soft)}
+}
+.card details>summary.tl-toggle:active{transform:scale(.94)}
+.card details>summary.tl-toggle:focus-visible{outline:2px solid var(--accent);
+  outline-offset:2px}
+.card details[open]>summary.tl-toggle{color:var(--accent);
+  border-color:color-mix(in srgb,var(--accent) 45%,var(--line));
+  background:var(--accent-soft)}
+.card details[open]>summary.tl-toggle .tl-icon{transform:rotate(180deg)}
 details[open]>.timeline,details[open]>#pending{animation:fade-in .25s ease both}
 summary:hover{color:var(--accent)}
 .timeline{border-left:2px solid var(--line);margin:10px 0 4px 6px;padding-left:18px}
@@ -3419,8 +3586,8 @@ h2{margin:18px 0 10px}
      摘要省略（詳情看完整），時間線展開縮成右下小字連結。
      目標一屏約 5-6 則，卡片觸控高度約 112px。 */
   #list,#pending,#breaking{gap:10px}
-  /* 第三欄專門預留給「展開事件發展脈絡」連結：來源行與展開連結
-     各佔一格、正常流排版，來源過長時在自己格內省略，永不重疊。 */
+  /* 第三欄專門預留給事件脈絡圖標按鈕：來源行與按鈕各佔一格、
+     正常流排版，來源過長時在自己格內省略，永不重疊。 */
   .card{display:grid;grid-template-columns:92px minmax(0,1fr) auto;
     grid-template-rows:auto auto auto;column-gap:12px;row-gap:2px;
     align-items:start;padding:10px 12px 10px 10px;position:relative}
@@ -3444,9 +3611,9 @@ h2{margin:18px 0 10px}
   .card details{grid-column:3;grid-row:3;align-self:center;justify-self:end;
     margin:0;padding:0;min-width:0}
   .card details[open]{grid-column:1/-1;grid-row:4;margin-top:6px}
-  .card details>summary{min-height:28px;font-size:.76rem;font-weight:650;
-    gap:4px;padding:2px 0 2px 2px;white-space:nowrap}
-  .card details>summary .chev{width:6px;height:6px;margin-left:0}
+  .card details>summary.tl-toggle{min-height:32px;font-size:.74rem;
+    gap:4px;padding:3px 9px 3px 7px;white-space:nowrap}
+  .card details>summary.tl-toggle .chev{margin-left:0}
   /* 小縮圖內的佔位封面縮放：隱藏英文欄目列，分類大字縮小 */
   .thumb-ph-frame{inset:5px;border-radius:5px}
   .thumb-ph-top{top:8px;left:10px;right:10px}
@@ -3461,7 +3628,13 @@ h2{margin:18px 0 10px}
   .tools{gap:12px;padding:0}
     .search-wrap{order:3;flex:1 1 100%;margin-left:0;padding:0 0 6px;min-height:40px}
   .search{height:34px}
-    #back-top{right:14px;width:50px;height:50px}
+    #back-top{right:14px;width:50px;height:50px;
+      bottom:calc(76px + env(safe-area-inset-bottom))}
+    #asst-fab{right:14px;width:50px;height:50px;
+      bottom:calc(14px + env(safe-area-inset-bottom))}
+    #asst-panel{left:0;right:0;bottom:0;width:100%;
+      height:min(80dvh,640px);border-radius:20px 20px 0 0;border-bottom:0}
+    .asst-form{padding-bottom:calc(12px + env(safe-area-inset-bottom))}
   dialog#detail{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;
     margin:0;border:0;border-radius:0}
   @keyframes dialog-in{from{opacity:.4;transform:translateY(36px)}
@@ -3530,11 +3703,27 @@ h2{margin:18px 0 10px}
 </details>
 <section id="sources-wrap" hidden>
 <h2>來源透明度</h2>
-<p class="meta">本輪每個來源的報導量與驗證參與情形。驗證方式：同一事件被兩個以上獨立媒體以不同報導刊出為「多來源確認」；標題完全相同（多為轉載同一通訊稿）為「多家刊載」，不算獨立交叉確認；僅中央社或 BBC 報導為「單一權威來源」；其他單一來源列入「待交叉確認」，不混入主列表。中國官方媒體（新華社、人民日報、央視/CGTN、環球時報、中國新聞網等）標示為「中國官方媒體」，一般中國媒體標示為「中國媒體」；同一官方媒體體系的多家視為同一個獨立來源，不單獨構成多來源確認，須與其他獨立媒體交叉報導才算；單一中國官方來源比照一般單一來源列入待交叉確認。「新進展」標記表示該多來源事件在最近 3 小時內有新報導加入。「每日精選」取最近 24 小時最重要的 10 則：以驗證等級評分（多來源確認最高，其次多家刊載、單一權威來源），快報級事件、影響公共利益（政策、災害、戰爭外交、重大經濟、公共衛生、交通中斷）與時效性加權；同一分類最多 3 則，台灣與國際新聞都有代表。彩券開獎、星座運勢、例行天氣預報、例行股市收盤數字、娛樂八卦、廣告式內容與發票開獎等例行資訊不列入精選。標題只描述最重要的事實：移除欄目標籤、來源式前綴、情緒詞與詮釋性副題，過長標題截取主句；原文標題保留在詳情頁可查。</p>
+<p class="meta">本輪每個來源的報導量與驗證參與情形。驗證方式：同一事件被兩個以上獨立媒體以不同報導刊出為「多來源確認」；標題完全相同（多為轉載同一通訊稿）為「多家刊載」，不算獨立交叉確認；僅中央社或 BBC 報導為「單一權威來源」；其他單一來源列入「待交叉確認」，不混入主列表。中國官方媒體（新華社、人民日報、央視/CGTN、環球時報、中國新聞網等）標示為「中國官方媒體」，一般中國媒體標示為「中國媒體」；同一官方媒體體系的多家視為同一個獨立來源，不單獨構成多來源確認，須與其他獨立媒體交叉報導才算；單一中國官方來源比照一般單一來源列入待交叉確認。「新進展」標記表示該多來源事件在最近 3 小時內有新報導加入。「每日精選」取最近 24 小時最重要的 10 則：以驗證等級評分（多來源確認最高，其次多家刊載、單一權威來源），快報級事件、影響公共利益（政策、災害、戰爭外交、重大經濟、公共衛生、交通中斷）與時效性加權；同一分類最多 3 則，台灣與國際新聞都有代表。彩券開獎、星座運勢、例行天氣預報、例行股市收盤數字、廣告式內容與發票開獎等例行資訊不列入精選；娛樂新聞原則上不列入，僅多來源確認且具重要性者（重大頒獎結果、票房紀錄、知名人物逝世、國際級成就）可入選且最多 1 則，八卦與宣傳排除。標題只描述最重要的事實：移除欄目標籤、來源式前綴、情緒詞與詮釋性副題，過長標題截取主句；原文標題保留在詳情頁可查。</p>
 <div id="sources-table"></div>
 </section>
 </main>
 <button type="button" id="back-top" aria-label="回到頂部" title="回到頂部"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+<button type="button" id="asst-fab" aria-label="開啟新聞小助手" aria-expanded="false" aria-controls="asst-panel" title="新聞小助手"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/><circle cx="8.2" cy="11.5" r=".6" fill="currentColor" stroke="none"/><circle cx="12" cy="11.5" r=".6" fill="currentColor" stroke="none"/><circle cx="15.8" cy="11.5" r=".6" fill="currentColor" stroke="none"/></svg></button>
+<section id="asst-panel" hidden aria-label="新聞小助手">
+<div class="asst-head"><div><strong>新聞小助手</strong><span>只查站內已驗證新聞，附來源</span></div>
+<button type="button" id="asst-close" aria-label="關閉小助手"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg></button></div>
+<div class="asst-msgs" id="asst-msgs" aria-live="polite"></div>
+<div class="asst-quick">
+<button type="button" data-asst-q="今天有什麼重要新聞">今天有什麼重要新聞</button>
+<button type="button" data-asst-q="最新快報">最新快報</button>
+<button type="button" data-asst-q="台灣新聞">台灣新聞</button>
+<button type="button" data-asst-q="國際新聞">國際新聞</button>
+</div>
+<form class="asst-form" id="asst-form">
+<input id="asst-input" type="text" placeholder="輸入關鍵字或問題…" aria-label="向小助手提問" autocomplete="off" enterkeyhint="send">
+<button type="submit" aria-label="送出"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+</form>
+</section>
 <footer>
 <p>本站每 30 分鐘自動更新。驗證方式：同一事件被兩個以上獨立媒體以不同報導刊出，標示為「多來源確認」；多家媒體標題完全相同（通常轉載同一通訊稿）標示為「多家刊載」，不算獨立交叉確認；僅中央社或 BBC 報導者標示為「單一權威來源」；其他單一來源收在「待交叉確認」，不混入主列表。快報只放 6 小時內、多來源確認的重要新聞。</p>
 <p>簡體來源以 OpenCC 轉為繁體；英文來源為機器翻譯，譯文僅供參考，內容以原文為準，詳情頁會附原文標題。圖片由各來源 RSS 提供，版權屬原始媒體所有。</p>
@@ -3592,7 +3781,7 @@ function fmt(iso){ if(!iso) return ""; const d=new Date(iso);
 const CAT_COLORS = {"台灣":"#4a7a64","國際":"#4a6396","兩岸":"#6a5f8a",
   "政治":"#96605c","經濟":"#8a7440","社會":"#96704e","科技":"#4e7d86",
   "健康":"#96687c","天氣災害":"#55688c","體育":"#5d7d52","文化":"#7d5f86",
-  "來源透明度":"#6f7278"};
+  "娛樂":"#8f6274","來源透明度":"#6f7278"};
 function catColor(s){ return CAT_COLORS[s.category] || CAT_COLORS[s.region] || "#245bff"; }
 function catLabel(s){ return s.category || s.region || "新聞"; }
 const CAT_ART = __CAT_ART_JSON__;
@@ -3660,7 +3849,7 @@ function card(s, breaking, batchIndex){
     <div class="title"><button class="title-btn" data-open="${idx}">${esc(s.title)}</button></div>
     <div class="meta meta-src">來源：${(s.outlet_labels||s.outlets).map(esc).join("、")}${s.translation_note?"・"+esc(s.translation_note):""}</div>
     <div class="excerpt">${esc(lead.excerpt||"")}</div>
-    ${timelineTitle(s)&&(s.timeline_nodes||[]).length?`<details><summary aria-expanded="false"><span class="sum-label" data-closed="展開${timelineTitle(s)}（${s.timeline_nodes.length} 個節點）" data-open="收合${timelineTitle(s)}">展開${timelineTitle(s)}（${s.timeline_nodes.length} 個節點）</span><span class="chev" aria-hidden="true"></span></summary><div class="timeline">${nodesHtml(s)}</div></details>`:`<div class="card-spacer" aria-hidden="true"></div>`}
+    ${timelineTitle(s)&&(s.timeline_nodes||[]).length?`<details><summary class="tl-toggle" aria-expanded="false" aria-label="展開${timelineTitle(s)}（${s.timeline_nodes.length} 個節點）" title="展開${timelineTitle(s)}（${s.timeline_nodes.length} 個節點）" data-aria-closed="展開${timelineTitle(s)}（${s.timeline_nodes.length} 個節點）" data-aria-open="收合${timelineTitle(s)}"><svg class="tl-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4.5 2v12"/><circle cx="4.5" cy="3.2" r="1.7" fill="currentColor" stroke="none"/><circle cx="4.5" cy="8" r="1.45"/><circle cx="4.5" cy="12.8" r="1.7" fill="currentColor" stroke="none"/><path d="M8.5 3.2h5M8.5 8h3.6M8.5 12.8h5"/></svg><span class="tl-count" aria-hidden="true">${s.timeline_nodes.length}</span><span class="chev" aria-hidden="true"></span></summary><div class="timeline">${nodesHtml(s)}</div></details>`:`<div class="card-spacer" aria-hidden="true"></div>`}
     </div>${thumb}
   </article>`;
 }
@@ -3887,6 +4076,11 @@ document.addEventListener("toggle",e=>{
   sum.setAttribute("aria-expanded", d.open ? "true" : "false");
   const label = sum.querySelector(".sum-label");
   if(label) label.textContent = d.open ? label.dataset.open : label.dataset.closed;
+  if(sum.dataset.ariaClosed){
+    const aria = d.open ? sum.dataset.ariaOpen : sum.dataset.ariaClosed;
+    sum.setAttribute("aria-label", aria);
+    sum.title = aria;
+  }
 }, true);
 let switchTimer = null;
 function renderAnimated(scrollToList){
@@ -3936,6 +4130,200 @@ toggleBackTop();
 backTop.addEventListener("click",()=>{
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   window.scrollTo({top:0, behavior: reduce ? "auto" : "smooth"});
+});
+// == asst-search-start ==
+// 新聞小助手搜尋（純邏輯、無 DOM 依賴，可獨立測試）：
+// 只查站內已驗證新聞（排除待交叉確認），不編造。
+function asstCore(q){
+  let core = (q||"").trim().toLowerCase();
+  const filler = ["請問一下","幫我查一下","幫我找一下","我想知道","查一下",
+    "幫我查","幫我找","告訴我","有沒有","是什麼","怎麼樣","如何","有關",
+    "關於","最新消息","新聞","消息","請問","什麼","嗎","呢","？","?"];
+  for(const f of filler) core = core.split(f).join(" ");
+  return core.replace(/\s+/g," ").trim();
+}
+function asstTerms(core){
+  const parts = core.split(/[\s,，。、；：:;\/|()（）「」『』【】]+/)
+    .filter(x=>x.length>=2);
+  const terms = new Set(parts);
+  for(const p of parts){
+    if(/^[a-z0-9]+$/.test(p)) continue;
+    for(let i=0;i+2<=p.length;i++){
+      const bg = p.slice(i,i+2);
+      // 含虛詞或數字的 bigram 噪音大（「在的」「12」到處都命中），不計分；
+      // 完整詞組仍由 phrase 比對處理。
+      if(/[的了是在有和與或也都就而被把這那個們之為以於對從到0-9]/.test(bg))
+        continue;
+      terms.add(bg);
+    }
+  }
+  return [...terms];
+}
+function asstScore(s, core, terms){
+  const title = (s.title||"").toLowerCase();
+  const orig = (s.original_title||"").toLowerCase();
+  const facts = (s.fact_summary||[]).map(f=>f.text).join(" ").toLowerCase();
+  const nodes = (s.timeline_nodes||[]).map(n=>n.text).join(" ").toLowerCase();
+  const excerpts = (s.timeline||[])
+    .map(t=>(t.title||"")+" "+(t.excerpt||"")).join(" ").toLowerCase();
+  const meta = [s.region,s.category,...(s.outlets||[]),
+    ...(s.outlet_labels||[])].filter(Boolean).join(" ").toLowerCase();
+  let score = 0;
+  const phrase = core.replace(/\s+/g,"");
+  if(phrase.length>=2){
+    if(title.replace(/\s+/g,"").includes(phrase)) score += 50;
+    else if(orig.replace(/\s+/g,"").includes(phrase)) score += 40;
+    if(facts.replace(/\s+/g,"").includes(phrase)) score += 25;
+    if(nodes.replace(/\s+/g,"").includes(phrase)) score += 18;
+    if(excerpts.replace(/\s+/g,"").includes(phrase)) score += 12;
+    if(meta.replace(/\s+/g,"").includes(phrase)) score += 20;
+  }
+  for(const t of terms){
+    if(title.includes(t) || orig.includes(t)) score += 6;
+    if(facts.includes(t)) score += 3;
+    if(nodes.includes(t)) score += 2;
+    if(excerpts.includes(t)) score += 1.5;
+    if(meta.includes(t)) score += 4;
+  }
+  if(score <= 0) return 0;
+  score += {"多來源確認":6,"多家刊載":3,"單一權威來源":2}[s.level] || 0;
+  const ageH = s.latest ? (Date.now()-new Date(s.latest))/36e5 : 999;
+  if(ageH < 6) score += 1;
+  return score;
+}
+function asstCoverage(s, terms){
+  if(!terms.length) return 0;
+  const all = [s.title, s.original_title,
+    ...(s.fact_summary||[]).map(f=>f.text),
+    ...(s.timeline_nodes||[]).map(n=>n.text),
+    ...(s.timeline||[]).map(t=>(t.title||"")+" "+(t.excerpt||"")),
+    s.region, s.category, ...(s.outlets||[]), ...(s.outlet_labels||[])]
+    .filter(Boolean).join(" ").toLowerCase();
+  return terms.filter(t=>all.includes(t)).length / terms.length;
+}
+function asstAnswer(q){
+  const raw = (q||"").trim();
+  const main = DATA.stories.filter(s=>s.level!=="待交叉確認");
+  const byLatest = [...main].sort((a,b)=>
+    String(b.latest||"").localeCompare(String(a.latest||"")));
+  if(/重要新聞|每日精選|頭條|今天.*(大事|重要)/.test(raw))
+    return {type:"daily", hits:(DATA.daily_top||[]).slice(0,5)};
+  if(/^(最新)?快報$/.test(raw) || raw==="最新新聞" || raw==="最新")
+    return {type:"breaking", hits:(DATA.breaking||[]).slice(0,5),
+            fallback:byLatest.slice(0,3)};
+  const core = asstCore(raw);
+  if(core==="台灣" || core==="臺灣")
+    return {type:"region", region:"台灣",
+            hits:byLatest.filter(s=>s.region==="台灣").slice(0,5)};
+  if(core==="國際")
+    return {type:"region", region:"國際",
+            hits:byLatest.filter(s=>s.region==="國際").slice(0,5)};
+  if(!core) return {type:"none", hits:[]};
+  const terms = asstTerms(core);
+  const scored = main
+    .map(s=>({s, score:asstScore(s, core, terms),
+              cov:asstCoverage(s, terms),
+              titleHit:terms.some(t=>
+                ((s.title||"")+" "+(s.original_title||""))
+                  .toLowerCase().includes(t))}))
+    // 標題沒命中時要求更高覆蓋率，避免摘要/節點偶然提及就混入結果
+    .filter(x=>x.score>=8
+      && x.cov>=(terms.length<=2 ? 0.5 : x.titleHit ? 0.34 : 0.51))
+    .sort((a,b)=>b.score-a.score
+      || String(b.s.latest||"").localeCompare(String(a.s.latest||"")));
+  if(!scored.length) return {type:"none", hits:[]};
+  const top = scored[0].score;
+  return {type:"search",
+          hits:scored.filter(x=>x.score>=top*0.3).slice(0,5).map(x=>x.s)};
+}
+// == asst-search-end ==
+function asstHitHtml(s, withTimeline){
+  const meta = [s.region, s.category].filter(Boolean).join("・")
+    + (s.latest ? "・"+fmt(s.latest) : "");
+  const src = (s.outlet_labels||s.outlets||[]).join("、");
+  let tl = "";
+  const nodes = s.timeline_nodes||[];
+  if(withTimeline && nodes.length){
+    tl = `<div class="asst-tl"><div class="asst-tl-title">事件脈絡</div>`
+      + nodes.slice(0,4).map(n=>`<div class="asst-tl-node">`
+        + `<b>${esc(n.time_label||"")}</b>`
+        + `${esc(n.text.length>72 ? n.text.slice(0,72)+"…" : n.text)}</div>`)
+        .join("")
+      + `</div>`;
+  }
+  return `<div class="asst-hit"><button type="button" data-asst-open="${esc(s.id)}">`
+    + `<div class="asst-hit-title">${esc(s.title)}</div>`
+    + `<div class="asst-hit-meta">${esc(meta)}<br>來源：${esc(src)}・${esc(s.level)}</div>`
+    + `</button>${tl}</div>`;
+}
+function asstAdd(html, who){
+  const box = $("asst-msgs");
+  const div = document.createElement("div");
+  div.className = "asst-msg " + who;
+  div.innerHTML = html;
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+  return div;
+}
+function asstAsk(q){
+  const question = (q||"").trim();
+  if(!question) return;
+  asstAdd(esc(question), "user");
+  const ans = asstAnswer(question);
+  let intro = "";
+  if(ans.type==="daily")
+    intro = ans.hits.length
+      ? "這是近 24 小時每日精選中最重要的幾則，點標題看詳情："
+      : "目前尚無每日精選，請稍後再來看看。";
+  else if(ans.type==="breaking")
+    intro = ans.hits.length
+      ? "這是最新的重要快報（6 小時內、多來源確認）："
+      : "目前沒有符合快報條件（6 小時內、多來源確認）的新聞。"
+        + "站內最新幾則是：";
+  else if(ans.type==="region")
+    intro = `這是最新幾則${ans.region}新聞：`;
+  else if(ans.type==="search")
+    intro = `找到 ${ans.hits.length} 則相關的已驗證新聞，最相關的在前面，點標題看詳情：`;
+  else
+    intro = `站內目前沒有找到與「${esc(question)}」相關的已驗證新聞。`
+      + "我只查 NOIZ 已收錄並驗證的報導，不會編造答案。"
+      + "可以換個關鍵字試試，例如人名、地名或事件名稱。";
+  const hits = ans.hits.length ? ans.hits : (ans.fallback||[]);
+  asstAdd(intro + hits.map((s,i)=>asstHitHtml(s, i===0)).join(""), "bot");
+}
+let asstGreeted = false;
+function asstToggle(open){
+  const panel = $("asst-panel"), fab = $("asst-fab");
+  panel.hidden = !open;
+  fab.setAttribute("aria-expanded", open ? "true" : "false");
+  fab.setAttribute("aria-label", open ? "關閉新聞小助手" : "開啟新聞小助手");
+  if(open && !asstGreeted){
+    asstGreeted = true;
+    asstAdd("你好，我是 NOIZ 新聞小助手。我只會查站內已驗證的新聞"
+      + "並附上來源，不會編造。輸入關鍵字或問題，"
+      + "或點下面的快捷問題。", "bot");
+  }
+  if(open && window.matchMedia("(hover:hover) and (pointer:fine)").matches)
+    $("asst-input").focus({preventScroll:true});
+}
+$("asst-fab").addEventListener("click",()=>asstToggle($("asst-panel").hidden));
+$("asst-close").addEventListener("click",()=>asstToggle(false));
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape" && !$("asst-panel").hidden) asstToggle(false);
+});
+$("asst-form").addEventListener("submit",e=>{
+  e.preventDefault();
+  const input = $("asst-input");
+  asstAsk(input.value);
+  input.value = "";
+});
+document.querySelectorAll("[data-asst-q]").forEach(b=>
+  b.addEventListener("click",()=>asstAsk(b.dataset.asstQ)));
+$("asst-msgs").addEventListener("click",e=>{
+  const btn = e.target.closest("[data-asst-open]");
+  if(!btn) return;
+  const story = findStory(btn.dataset.asstOpen);
+  if(story) openDetail(story);
 });
 function renderSources(){
   const rows = (DATA.source_stats||[]).map(x=>`<tr>
