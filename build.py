@@ -2453,11 +2453,35 @@ def enrich_stories(stories):
                 nodes, story["timeline_mode"] = [], "none"
         if story.get("timeline_mode") == "none":
             nodes = []
+        # 相同時間標籤的節點合併成一個節點、內容分段，
+        # 來源標示逐段保留；節點數以合併後計。
+        merged = []
+        for node in nodes:
+            same = next(
+                (m for m in merged
+                 if m["time_label"] == node["time_label"]
+                 and bool(m.get("has_time")) == bool(node.get("has_time"))),
+                None)
+            if same is None:
+                node = dict(node)
+                node["paragraphs"] = [
+                    {"text": node["text"], "outlets": list(node["outlets"])}]
+                merged.append(node)
+            else:
+                same["paragraphs"].append(
+                    {"text": node["text"], "outlets": list(node["outlets"])})
+                same["text"] = " ".join(
+                    p["text"] for p in same["paragraphs"])
+                for outlet in node["outlets"]:
+                    if outlet not in same["outlets"]:
+                        same["outlets"].append(outlet)
+        nodes = merged
         story["timeline_nodes"] = nodes
         # 矛盾文案只在真的只有 1 個節點時出現
         story["timeline_note"] = (
             "目前僅有單一時間點的報導，尚無後續發展。"
-            if len(nodes) == 1 else "")
+            if len(nodes) == 1
+            and len(nodes[0].get("paragraphs", [])) == 1 else "")
         for item in story["fact_summary"] + story["timeline_nodes"]:
             item.pop("lang", None)
             item.pop("_sort_key", None)
@@ -2900,7 +2924,7 @@ def write_pwa_assets():
     # 離線閱讀：網路優先，成功載入就更新快取；離線時用最後一次
     # 成功載入的頁面（新聞資料內嵌於頁面），介面會標示資料時間。
     (DIST / "sw.js").write_text(
-        "const CACHE='noiz-v14';\n"
+        "const CACHE='noiz-v15';\n"
         "const CORE=['./','index.html','data.json','manifest.webmanifest',"
         "'icons/icon-192.png','icons/icon-512.png',"
         "'icons/apple-touch-icon.png'];\n"
@@ -2939,13 +2963,23 @@ def _initial_cards_html(payload, limit=24):
                      "多家刊載": "badge b-syn",
                      "待交叉確認": "badge b-pend"}.get(
                          story["level"], "badge b-auth")
+        def _node_paras(n):
+            paras = n.get("paragraphs") or [
+                {"text": n["text"], "outlets": n["outlets"]}]
+            if len(paras) == 1:
+                p = paras[0]
+                return (f'{esc(p["text"])}<span class="node-outlets">'
+                        f'（{esc("、".join(p["outlets"]))}）</span>')
+            return "".join(
+                f'<p class="node-para">{esc(p["text"])}'
+                f'<span class="node-outlets">'
+                f'（{esc("、".join(p["outlets"]))}）</span></p>'
+                for p in paras)
         nodes = "".join(
             f'<div class="{"stage-node" if not n.get("has_time") else ""}">'
             f'<span class="node-time'
             f'{" stage" if not n.get("has_time") else ""}">'
-            f'{esc(n["time_label"])}</span>{esc(n["text"])}'
-            f'<span class="node-outlets">'
-            f'（{esc("、".join(n["outlets"]))}）</span></div>'
+            f'{esc(n["time_label"])}</span>{_node_paras(n)}</div>'
             for n in story.get("timeline_nodes", []))
         mode = story.get("timeline_mode", "none")
         mode_title = {"timeline": "事件發展脈絡",
@@ -3269,14 +3303,14 @@ main{padding-bottom:56px}
 .asst-form button[type="submit"] svg{width:19px;height:19px;display:block}
 .asst-form button[type="submit"]:hover{filter:brightness(1.08)}
 .asst-form button[type="submit"]:active{transform:scale(.92)}
-#list,#pending{display:grid;grid-template-columns:1fr;gap:16px;align-items:stretch}
-#breaking{display:grid;grid-template-columns:1fr;gap:16px;align-items:stretch}
+#list,#pending{display:grid;grid-template-columns:1fr;gap:16px;align-items:start}
+#breaking{display:grid;grid-template-columns:1fr;gap:16px;align-items:start}
 #list,#pending,#breaking,#sources-wrap{transition:opacity .16s ease,transform .16s ease}
 .list-switching{opacity:0!important;transform:translateY(6px)}
 @keyframes card-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @keyframes fade-in{from{opacity:0}to{opacity:1}}
 .card{--cat:var(--accent);background:var(--card);border:1px solid var(--line);
-  border-radius:var(--radius);height:100%;
+  border-radius:var(--radius);
   padding:18px;display:flex;flex-direction:column;gap:8px;min-width:0;
   box-shadow:var(--shadow);
   animation:card-in .34s ease both;
@@ -3452,6 +3486,7 @@ footer{padding:22px 0 44px;color:var(--muted);font-size:.84rem;border-top:1px so
 .node-time.stage{color:var(--muted);font-weight:700}
 .timeline-note{color:var(--muted);font-size:.82rem;margin:8px 0 0}
 .node-outlets{color:var(--muted);font-size:.85rem}
+.node-para{margin:4px 0 0;line-height:1.65}
 .b-new{background:transparent;border:1px solid var(--line);color:var(--muted)}
 .card-actions{display:flex;gap:8px;align-items:center;margin-top:8px}
 .mini-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;
@@ -3828,8 +3863,14 @@ function nodesHtml(s){
     ? "依事件發生時間排序；實心點為確定時間，空心點為背景／發展／後續階段。"
     : "依敘事階段整理；實心點為確定時間，空心點為背景／發展／後續階段。";
   return `<p class="timeline-note">${note}</p>`
-    + nodes.map(n=>`<div class="${n.has_time?"":"stage-node"}"><span class="node-time${n.has_time?"":" stage"}">${esc(n.time_label)}</span>${esc(n.text)}
-    <span class="node-outlets">（${n.outlets.map(esc).join("、")}）</span></div>`).join("")
+    + nodes.map(n=>{
+      const paras = n.paragraphs && n.paragraphs.length ? n.paragraphs
+        : [{text:n.text, outlets:n.outlets}];
+      const body = paras.length===1
+        ? `${esc(paras[0].text)} <span class="node-outlets">（${paras[0].outlets.map(esc).join("、")}）</span>`
+        : paras.map(p=>`<p class="node-para">${esc(p.text)} <span class="node-outlets">（${p.outlets.map(esc).join("、")}）</span></p>`).join("");
+      return `<div class="${n.has_time?"":"stage-node"}"><span class="node-time${n.has_time?"":" stage"}">${esc(n.time_label)}</span>${body}</div>`;
+    }).join("")
     + (s.timeline_note?`<p class="meta">${esc(s.timeline_note)}</p>`:"");
 }
 function reportLine(s){
