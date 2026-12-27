@@ -2900,7 +2900,7 @@ def write_pwa_assets():
     # 離線閱讀：網路優先，成功載入就更新快取；離線時用最後一次
     # 成功載入的頁面（新聞資料內嵌於頁面），介面會標示資料時間。
     (DIST / "sw.js").write_text(
-        "const CACHE='noiz-v12';\n"
+        "const CACHE='noiz-v13';\n"
         "const CORE=['./','index.html','data.json','manifest.webmanifest',"
         "'icons/icon-192.png','icons/icon-512.png',"
         "'icons/apple-touch-icon.png'];\n"
@@ -3209,6 +3209,7 @@ main{padding-bottom:56px}
   display:flex;flex-direction:column;background:var(--card);color:var(--text);
   border:1px solid var(--line);border-radius:20px;overflow:hidden;
   box-shadow:0 24px 64px rgba(0,0,0,.24)}
+#asst-panel[hidden]{display:none!important}
 #asst-panel:not([hidden]){animation:asst-in .22s cubic-bezier(.2,.8,.25,1) both}
 .asst-head{display:flex;align-items:center;justify-content:space-between;
   gap:12px;padding:14px 16px;border-bottom:1px solid var(--line);flex:none}
