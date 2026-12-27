@@ -225,17 +225,22 @@ KEYWORD_CATEGORIES = [
               "選手", "球員", "聯賽", "冠軍賽", "完投", "全壘打"]),
     ("科技", ["半導體", "晶片", "人工智慧", "AI", "台積電", "輝達",
               "NVIDIA", "資安", "太空", "衛星", "機器人", "電動車",
-              "太陽能", "鋰電池"]),
+              "太陽能", "鋰電池", "輸入法", "倉頡", "中文電腦",
+              "駭客", "遭駭", "異常存取", "資訊系統", "軟體", "程式設計"]),
     ("經濟", ["台股", "股市", "匯率", "央行", "通膨", "GDP", "關稅",
               "貿易", "出口", "房價", "物價", "薪資", "就業", "訂單"]),
     ("文化", ["展覽", "電影節", "國片", "音樂會", "演唱會", "博物館", "書展",
               "戲劇", "攝影記者", "文學", "藝術節"]),
     ("政治", ["總統", "立法院", "行政院", "選舉", "罷免", "議員",
               "政黨", "內閣", "法案", "修法", "跑票", "除名", "市長",
-              "縣長", "訪美", "軍艦", "海巡署"]),
+              "縣長", "訪美", "軍艦", "海巡署", "AIT", "美國在台協會",
+              "外交部", "駐美", "訪日", "出訪"]),
     ("社會", ["交通事故", "車禍", "出軌", "壅塞", "車潮", "台鐵", "高鐵",
               "捷運", "國道", "偷拍", "航警", "逮捕", "起訴", "判決",
-              "火災", "飼主", "接駁", "單線雙向", "恢復通車"]),
+              "火災", "飼主", "接駁", "單線雙向", "恢復通車",
+              "從母姓", "從父姓", "戶政", "戶籍", "姓氏", "新生兒",
+              "出生嬰兒", "結婚登記", "離婚登記", "人口統計", "高齡化",
+              "少子化", "詐騙", "毒品", "通緝犯"]),
     ("兩岸", ["中國", "北京", "解放軍", "台海", "陸委會", "國台辦",
               "香港"]),
 ]
@@ -807,13 +812,20 @@ def translate_articles(articles):
                 art["translation_note"] = "英文原文（翻譯服務暫時無法使用）"
 
 
+def _keyword_in(keyword, text):
+    if keyword.isascii():
+        return re.search(r"(?<![A-Za-z])" + re.escape(keyword)
+                         + r"(?![A-Za-z])", text) is not None
+    return keyword in text
+
+
 def classify(title, excerpt, feed):
     category = None
     # 第一輪：標題強關鍵字（優先於 feed 預設分類）
     for cat, keywords in KEYWORD_CATEGORIES:
         if cat == "兩岸" and feed["region"] == "國際":
             continue
-        if any(k in title for k in keywords):
+        if any(_keyword_in(k, title) for k in keywords):
             category = cat
             break
     # 第二輪：摘要輔助，僅天氣災害與兩岸，且標題須有交通/影響線索，
@@ -826,6 +838,13 @@ def classify(title, excerpt, feed):
                 and any(k in excerpt for k in KEYWORD_CATEGORIES[-1][1])
                 and any(k in title for k in ["兩岸", "台海", "中共"])):
             category = "兩岸"
+    if category is None and any(
+            k in title for k in ("辭世", "逝世", "病逝", "過世", "辭世享壽")):
+        for cat, keywords in KEYWORD_CATEGORIES:
+            if cat in ("科技", "文化", "體育", "經濟", "健康") and any(
+                    _keyword_in(k, excerpt) for k in keywords):
+                category = cat
+                break
     if category is None:
         category = feed["category"]
     region = feed["region"]
@@ -875,7 +894,8 @@ def group_stories(articles):
     )
     stories = []
     for art in articles:
-        art_tokens = tokens(art["title"])
+        # 聚類只比鑑別 token，通用詞（表示/今天/新聞）不促成誤併
+        art_tokens = _distinctive_tokens(art["title"]) or tokens(art["title"])
         art_time = parse_date(art["published"]) if art["published"] else None
         best, best_score = None, 0.0
         for story in stories:
@@ -944,7 +964,7 @@ def finalize_story(story):
     )
     return {
         # 穩定 ID：以事件最早一篇報導連結為準，新報導加入也不變，
-        # 供已讀／分享錨點（#story-<id>）使用。
+        # 供分享錨點（#story-<id>）使用。
         "id": hashlib.sha1(arts[0]["link"].encode()).hexdigest()[:12],
         "has_new_progress": False,
         "title": lead["title"],
@@ -996,6 +1016,12 @@ BOILERPLATE_MARKERS = [
     "圖片來源", "照片來源", "資料照片", "編輯：", "核稿：", "責任編輯",
     "本文經授權", "未經授權", "本報合成", "擷取自", "合成圖", "示意圖",
     "更新時間", "最後更新",
+    # 推薦/熱門區塊與站務文案（Yahoo 等聚合頁常把推薦新聞摘要混入主文萃取）
+    "熱門新聞", "推薦新聞", "推薦閱讀", "推薦文章", "為您推薦", "編輯推薦",
+    "更多新聞", "更多報導", "猜你喜歡", "你可能也想看", "大家都在看",
+    "熱門話題", "熱門文章", "熱門影音", "相關文章", "首選來源",
+    "最佳瀏覽效果", "不得轉載", "公開播送", "公開傳輸", "守護新聞自由",
+    "選擇與事實站在一起", "您的每一份贊助",
     "cookie", "隱私權政策", "使用條款", "追蹤我們",
     "subscribe", "advertisement", "copyright", "read more", "related:",
     "follow us", "sign up", "all rights reserved", "share this",
@@ -1042,6 +1068,96 @@ class _ParagraphParser(HTMLParser):
             self._buf.append(data)
 
 
+
+# 通用詞雙字組：不具主題鑑別力，相關性與聚類比對時剔除，
+# 避免不同事件只因「表示／今天／新聞」等通用詞被誤併或誤判相關。
+_GENERIC_TOKENS = {
+    "表示", "指出", "認為", "今天", "今日", "昨日", "昨天", "明天", "明日",
+    "新聞", "報導", "記者", "媒體", "目前", "已經", "進行", "相關", "事件",
+    "發生", "影響", "造成", "導致", "宣布", "決定", "表示說", "說道",
+    "上午", "下午", "晚上", "清晨", "凌晨", "中午", "傍晚", "深夜",
+    "今年", "去年", "明年", "本月", "上月", "本週", "上週", "時間",
+    "the", "and", "for", "with", "from", "that", "this", "will", "has",
+    "have", "was", "were", "are", "been", "after", "before", "over",
+    "said", "says", "new", "more", "than", "into", "out", "its", "his",
+    "her", "they", "them", "who", "what", "when", "where", "which",
+}
+_RECOMMEND_HEADINGS = (
+    "熱門新聞", "推薦新聞", "推薦閱讀", "為您推薦", "編輯推薦", "更多新聞",
+    "相關新聞", "相關報導", "延伸閱讀", "猜你喜歡", "大家都在看",
+    "熱門話題", "熱門文章", "最新新聞", "熱門影音", "你可能也想看",
+    "recommended", "related stories", "more stories", "most popular",
+    "trending now", "you may also like",
+)
+
+
+def _distinctive_tokens(text):
+    """主題鑑別 token：去通用詞、純數字與日期詞後的雙字組/英文詞。"""
+    if not text:
+        return set()
+    normalized = to_traditional(text)
+    return {t for t in tokens(normalized)
+            if t not in _GENERIC_TOKENS and not t.replace(".", "").isdigit()}
+
+
+def _truncate_recommendations(text):
+    """主文後段出現推薦/熱門區塊標題時截斷，其後文字不進候選池。
+    標題須是短行（避免誤傷內文提及）；截斷後主文過短則不截斷，
+    改由句子相關性門檻把關。"""
+    lines = (text or "").split("\n")
+    for i, line in enumerate(lines):
+        stripped = line.strip().strip("：:｜|·-— ")
+        if 0 < len(stripped) <= 24 and any(
+                h in stripped.lower() for h in _RECOMMEND_HEADINGS):
+            kept = "\n".join(lines[:i]).strip()
+            if len(kept) >= 200:
+                return kept
+            return text
+    return text
+
+
+def _relevance_filter(candidates, title_texts, excerpt_texts=()):
+    """句子相關性門檻：候選句必須與主事件相關才保留。
+
+    錨點 = 事件標題（中英原文標題皆算）與 RSS 摘要的主題 token。
+    通過條件（任一）：
+    - 與標題共享 >=2 個鑑別 token；
+    - 與標題共享 >=1 個且與摘要共享 >=2 個；
+    - 與摘要共享 >=4 個（摘要本身即主事件敘述）；
+    - 文章開頭句（index<=1）且與標題或摘要有任一共享；
+    - 與已通過的種子句共享 >=4 個鑑別 token（同事件後續敘述，
+      如只寫「園區…」「警方…」未重提標題實體者）。
+    推薦新聞摘要與主事件零重疊、也與種子句不連貫，會被剔除。
+    錨點不足（標題太短）時不啟用過濾，避免整則新聞被清空。
+    """
+    title_tokens = set()
+    for t in title_texts:
+        title_tokens |= _distinctive_tokens(t)
+    excerpt_tokens = set()
+    for t in excerpt_texts:
+        excerpt_tokens |= _distinctive_tokens(t)
+    if len(title_tokens) < 2 and len(excerpt_tokens) < 4:
+        return candidates
+    scored = []
+    for cand in candidates:
+        st = _distinctive_tokens(cand["text"])
+        scored.append((cand, st, len(st & title_tokens),
+                       len(st & excerpt_tokens)))
+    seeds, seed_tokens = [], set()
+    for cand, st, t_ov, e_ov in scored:
+        if (t_ov >= 2 or (t_ov >= 1 and e_ov >= 2) or e_ov >= 4
+                or (cand.get("index", 99) <= 1 and (t_ov >= 1 or e_ov >= 2))):
+            seeds.append(cand)
+            seed_tokens |= st
+    if not seeds:
+        return candidates  # 錨點對不上（如翻譯落差）時不過濾，避免清空
+    kept = []
+    seed_ids = {id(c) for c in seeds}
+    for cand, st, t_ov, e_ov in scored:
+        if id(cand) in seed_ids or len(st & seed_tokens) >= 4:
+            kept.append(cand)
+    return kept
+
 def extract_main_text(html_text, url):
     """萃取文章主文。優先 trafilatura，失敗時退回段落擷取。"""
     extracted = ""
@@ -1067,7 +1183,7 @@ def extract_main_text(html_text, url):
         fallback = "\n".join(paragraphs)
         if len(fallback) > len(extracted):
             extracted = fallback
-    return extracted.strip()
+    return _truncate_recommendations(extracted.strip())
 
 
 def split_sentences(text):
@@ -1129,7 +1245,7 @@ def sentence_score(sentence, index, title_tokens):
     return score
 
 
-def candidate_sentences(text, title):
+def candidate_sentences(text, title, extra_titles=(), excerpt=""):
     """從主文挑出候選事實句（保留原文順序與位置，供摘要與脈絡共用）。"""
     title_tokens = tokens(title)
     candidates = []
@@ -1170,6 +1286,8 @@ def candidate_sentences(text, title):
             chosen.append(cand)
             if len(chosen) >= 6:
                 break
+    chosen = _relevance_filter(
+        chosen, [title, *extra_titles], [excerpt] if excerpt else [])
     return sorted(chosen, key=lambda c: c["index"])
 
 
@@ -1307,7 +1425,8 @@ def fetch_article_candidates(entry):
     try:
         if cache_file.exists():
             cached = json.loads(cache_file.read_text(encoding="utf-8"))
-            if cached.get("candidates"):
+            # v2 起候選句經相關性過濾；舊快取可能混入推薦新聞，作廢重抓
+            if cached.get("candidates") and cached.get("v", 1) >= 2:
                 return (cached["candidates"], "cache",
                         _usable_image_url(cached.get("image", ""),
                                           entry["link"]))
@@ -1339,13 +1458,17 @@ def fetch_article_candidates(entry):
     text = extract_main_text(html_text, entry["link"])
     if len(text) < 160:
         return None, "主文萃取過短（可能付費牆或阻擋）", image
-    candidates = candidate_sentences(text, entry["title"])
+    candidates = candidate_sentences(
+        text, entry["title"],
+        extra_titles=[entry.get("original_title", "")],
+        excerpt=entry.get("excerpt", ""))
     if len(candidates) < 2:
         return None, "可用事實句不足", image
     try:
         FACT_CACHE_DIR.mkdir(parents=True, exist_ok=True)
         cache_file.write_text(
-            json.dumps({"url": entry["link"], "candidates": candidates,
+            json.dumps({"v": 2, "url": entry["link"],
+                            "candidates": candidates,
                         "image": image},
                        ensure_ascii=False),
             encoding="utf-8",
@@ -1934,6 +2057,11 @@ def assemble_content(story, pool, allow_summary):
       （最多 3 點，階段標示），摘要優先取核心事實。
     mode="none"：節點不足以構成脈絡，不顯示該區塊（摘要已足夠）。
     """
+    pool = _relevance_filter(
+        pool,
+        [t["title"] for t in story["timeline"]]
+        + [t.get("original_title", "") for t in story["timeline"]],
+        [t.get("excerpt", "") for t in story["timeline"]])
     enriched = _enrich_pool(pool, story["latest"])
     bullets, nodes, mode = [], [], "none"
     if allow_summary:
@@ -3073,11 +3201,6 @@ footer{padding:22px 0 44px;color:var(--muted);font-size:.84rem;border-top:1px so
 .timeline-note{color:var(--muted);font-size:.82rem;margin:8px 0 0}
 .node-outlets{color:var(--muted);font-size:.85rem}
 .b-new{background:linear-gradient(120deg,#e07b24,#d64545);color:#fff}
-.read-badge{color:var(--muted);font-size:.78rem;font-weight:700;margin-left:8px;
-  border:1px solid var(--line);border-radius:999px;padding:1px 8px;vertical-align:middle;
-  transition:opacity .2s ease}
-.read-badge[hidden]{display:inline-block;visibility:hidden;opacity:0}
-.title.is-read .title-btn{color:var(--muted)}
 .card-actions{display:flex;gap:8px;align-items:center;margin-top:8px}
 .mini-btn{min-height:40px;min-width:104px;text-align:center;
   border:1px solid var(--line);background:var(--card);
@@ -3227,7 +3350,6 @@ h2{margin:20px 0 10px}
 <button type="button" data-theme-set="system">跟隨系統</button>
 <button type="button" data-theme-set="light">淺色</button>
 <button type="button" data-theme-set="dark">深色</button></span>
-<button type="button" id="clear-read">清除已讀</button>
 </div></details>
 </div></div>
 <div class="offline-banner" id="offline-banner" role="status"></div>
@@ -3270,15 +3392,6 @@ let mainCount = PAGE_SIZE, pendingCount = PAGE_SIZE;
 let verifiedOnly = false;
 try{ verifiedOnly = localStorage.getItem("noiz-verified-only") === "1"; }catch(e){}
 $("verified-only").checked = verifiedOnly;
-function loadJson(key, fallback){
-  try{ const v = JSON.parse(localStorage.getItem(key)); return v ?? fallback; }
-  catch(e){ return fallback; }
-}
-const readIds = new Set(loadJson("noiz-read", []));
-function saveRead(){
-  try{ localStorage.setItem("noiz-read", JSON.stringify([...readIds].slice(-500))); }
-  catch(e){}
-}
 function applySettings(){
   const font = localStorage.getItem("noiz-font") || "medium";
   const theme = localStorage.getItem("noiz-theme") || "system";
@@ -3307,9 +3420,6 @@ document.querySelectorAll("[data-theme-set]").forEach(b=>
     try{ localStorage.setItem("noiz-theme", b.dataset.themeSet); }catch(e){}
     applySettings();
   }));
-$("clear-read").addEventListener("click",()=>{
-  readIds.clear(); saveRead(); renderAnimated(false);
-});
 function updateOffline(){
   const banner = $("offline-banner");
   if(navigator.onLine){ banner.classList.remove("show"); return; }
@@ -3387,11 +3497,10 @@ function card(s, breaking, batchIndex){
   const thumb = `<button class="thumb-btn" data-open="${idx}" aria-label="查看詳情：${esc(s.title)}">
     ${placeholder}${s.image ? `<img class="thumb" data-fade width="1600" height="900" src="${esc(s.image)}" alt="" loading="lazy" referrerpolicy="no-referrer"
       onload="this.classList.add('loaded')" onerror="this.remove()">` : ""}</button>`;
-  const isRead = readIds.has(s.id);
   return `<article class="card${breaking?" breaking":""}" data-card-id="${esc(s.id)}" style="--cat:${catColor(s)};animation-delay:${delay}ms">
     <div class="card-body">
-    <div>${badge(s.level)}${s.has_new_progress?`<span class="badge b-new" title="最近 3 小時內有新報導加入此事件">新進展</span>`:""}<span class="meta">${metaLine(s)}</span><span class="read-badge" ${isRead?"":"hidden"}>已讀</span></div>
-    <div class="title${isRead?" is-read":""}"><button class="title-btn" data-open="${idx}">${esc(s.title)}</button></div>
+    <div>${badge(s.level)}${s.has_new_progress?`<span class="badge b-new" title="最近 3 小時內有新報導加入此事件">新進展</span>`:""}<span class="meta">${metaLine(s)}</span></div>
+    <div class="title"><button class="title-btn" data-open="${idx}">${esc(s.title)}</button></div>
     <div class="meta meta-src">來源：${(s.outlet_labels||s.outlets).map(esc).join("、")}${s.translation_note?"・"+esc(s.translation_note):""}</div>
     <div class="excerpt">${esc(lead.excerpt||"")}</div>
     ${timelineTitle(s)&&(s.timeline_nodes||[]).length?`<details><summary aria-expanded="false"><span class="sum-label" data-closed="展開${timelineTitle(s)}（${s.timeline_nodes.length} 個節點）" data-open="收合${timelineTitle(s)}">展開${timelineTitle(s)}（${s.timeline_nodes.length} 個節點）</span><span class="chev" aria-hidden="true"></span></summary><div class="timeline">${nodesHtml(s)}</div></details>`:`<div class="card-spacer" aria-hidden="true"></div>`}
@@ -3399,11 +3508,6 @@ function card(s, breaking, batchIndex){
   </article>`;
 }
 function openDetail(s){
-  readIds.add(s.id); saveRead();
-  document.querySelectorAll(`[data-card-id="${s.id}"]`).forEach(cardEl=>{
-    const t = cardEl.querySelector(".title"); if(t) t.classList.add("is-read");
-    const rb = cardEl.querySelector(".read-badge"); if(rb) rb.hidden = false;
-  });
   try{ history.replaceState(null, "", "#story-" + s.id); }catch(e){}
   const facts = s.fact_summary || [];
   const excerpts = [...new Set(s.timeline.map(t=>t.excerpt).filter(Boolean))].slice(0,2);
