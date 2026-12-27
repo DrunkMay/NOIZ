@@ -2924,7 +2924,7 @@ def write_pwa_assets():
     # 離線閱讀：網路優先，成功載入就更新快取；離線時用最後一次
     # 成功載入的頁面（新聞資料內嵌於頁面），介面會標示資料時間。
     (DIST / "sw.js").write_text(
-        "const CACHE='noiz-v15';\n"
+        "const CACHE='noiz-v16';\n"
         "const CORE=['./','index.html','data.json','manifest.webmanifest',"
         "'icons/icon-192.png','icons/icon-512.png',"
         "'icons/apple-touch-icon.png'];\n"
@@ -3625,7 +3625,7 @@ h2{margin:18px 0 10px}
   /* 第三欄專門預留給事件脈絡圖標按鈕：來源行與按鈕各佔一格、
      正常流排版，來源過長時在自己格內省略，永不重疊。 */
   .card{display:grid;grid-template-columns:92px minmax(0,1fr) auto;
-    grid-template-rows:auto auto auto;column-gap:12px;row-gap:2px;
+    grid-template-rows:auto auto 32px auto;column-gap:12px;row-gap:2px;
     align-items:start;padding:10px 12px 10px 10px;position:relative}
   .thumb-btn{grid-column:1;grid-row:1/span 3;width:92px;height:92px;
     aspect-ratio:auto;border-radius:10px;align-self:start}
@@ -3636,7 +3636,10 @@ h2{margin:18px 0 10px}
   .card .cat-label{height:20px;padding:0 6px;line-height:1}
   .card-top .meta{min-height:20px}
   .card .meta{font-size:.76rem;overflow:hidden;text-overflow:ellipsis}
-  .card .title{grid-column:2/-1;grid-row:2;font-size:1rem;min-width:0}
+  /* 標題固定 2 行高：列高總和恆大於 92px 縮圖，展開時間線時
+     整列內容不會壓到縮圖下緣，卡片高度也整齊一致。 */
+  .card .title{grid-column:2/-1;grid-row:2;font-size:1rem;min-width:0;
+    min-height:calc(1.38em*2 + 2px)}
   .card .title-btn{min-height:0;padding:1px 0;line-height:1.38}
   .card .title a{min-height:0;line-height:1.38}
   .card .meta-src{grid-column:2;grid-row:3;line-height:1.35;min-width:0;
@@ -3644,9 +3647,19 @@ h2{margin:18px 0 10px}
   .card:not(:has(details)) .meta-src{grid-column:2/-1}
   .card .excerpt{display:none}
   .card .card-spacer{display:none}
-  .card details{grid-column:3;grid-row:3;align-self:center;justify-self:end;
-    margin:0;padding:0;min-width:0}
-  .card details[open]{grid-column:1/-1;grid-row:4;margin-top:6px}
+  /* details 展開前後固定佔同一位置：跨滿整列、橫跨第 3-4 列，
+     summary 永遠靠右（與來源行同列右側），展開的時間線在按鈕
+     下方整列顯示，按鈕不位移。第 3 列固定 32px，展開多出的
+     高度全進第 4 列，來源行也不會被推走。details 本身不攔截
+     點擊（透明區蓋住來源行），只有按鈕與展開內容可點。 */
+  .card details{grid-column:1/-1;grid-row:3/span 2;align-self:start;
+    display:flex;flex-direction:column;align-items:flex-end;
+    margin:0;padding:0;min-width:0;pointer-events:none}
+  .card details>summary.tl-toggle{pointer-events:auto}
+  .card details>.timeline-note,.card details>.timeline{
+    align-self:stretch;pointer-events:auto}
+  .card details:not([open])>.timeline-note,
+  .card details:not([open])>.timeline{display:none}
   .card details>summary.tl-toggle{min-height:32px;font-size:.74rem;
     gap:4px;padding:3px 9px 3px 7px;white-space:nowrap}
   .card details>summary.tl-toggle .chev{margin-left:0}
