@@ -99,10 +99,10 @@ CATEGORIES = ["全部", "台灣", "國際", "兩岸", "政治", "經濟", "社�
 # 分類專屬色：卡片頂部色條、分類圓點/標籤、無圖佔位色塊共用。
 # 飽和度刻意壓低，深/淺模式都靠 color-mix 與文字色混合保對比，不刺眼。
 CATEGORY_COLORS = {
-    "台灣": "#0f9d63", "國際": "#245bff", "兩岸": "#7c4dff",
-    "政治": "#d64545", "經濟": "#c9920a", "社會": "#e07b24",
-    "科技": "#0e9bb5", "健康": "#d6538c", "天氣災害": "#3556a8",
-    "體育": "#3aa832", "文化": "#b03ac9",
+    "台灣": "#4a7a64", "國際": "#4a6396", "兩岸": "#6a5f8a",
+    "政治": "#96605c", "經濟": "#8a7440", "社會": "#96704e",
+    "科技": "#4e7d86", "健康": "#96687c", "天氣災害": "#55688c",
+    "體育": "#5d7d52", "文化": "#7d5f86",
 }
 
 
@@ -2847,7 +2847,7 @@ def write_pwa_assets():
     # 離線閱讀：網路優先，成功載入就更新快取；離線時用最後一次
     # 成功載入的頁面（新聞資料內嵌於頁面），介面會標示資料時間。
     (DIST / "sw.js").write_text(
-        "const CACHE='noiz-v8';\n"
+        "const CACHE='noiz-v9';\n"
         "const CORE=['./','index.html','data.json','manifest.webmanifest',"
         "'icons/icon-192.png','icons/icon-512.png',"
         "'icons/apple-touch-icon.png'];\n"
@@ -2921,7 +2921,7 @@ def _initial_cards_html(payload, limit=24):
         cards.append(
             f'<article class="card" style="--cat:{category_color(story)}">'
             f'<div class="card-body">'
-            f'<div class="card-top"><span class="{badge_cls}">{esc(story["level"])}</span>'
+            f'<div class="card-top">'
             f'<span class="meta">{meta_html}・{when}</span></div>'
             f'<div class="title"><a href="{esc(story.get("lead_link", "#"), quote=True)}"'
             f' target="_blank" rel="noopener">{esc(story["title"])}</a></div>'
@@ -3087,9 +3087,9 @@ nav .tabs{display:flex;align-items:center;gap:26px}
 }
 .cat-panel button:active{background:color-mix(in srgb,var(--text) 7%,var(--card))}
 .cat-panel button.active{font-weight:800;
-  background:color-mix(in srgb,var(--cat,var(--accent)) 8%,var(--card))}
+  background:color-mix(in srgb,var(--text) 5%,var(--card))}
 .cat-panel button.active .cat-count{
-  color:color-mix(in srgb,var(--cat,var(--accent)) 70%,var(--text))}
+  color:var(--text)}
 #cat-btn .chev{margin-left:2px}
 .sticky-inner .chev{align-self:center;margin-top:-3px}
 .sticky-inner details[open]>summary .chev,
@@ -3107,8 +3107,8 @@ nav .tabs{display:flex;align-items:center;gap:26px}
 .tabs>button:active{opacity:.6}
 .tabs>button.active{color:var(--text);font-weight:800}
 .tabs>button.active::after{transform:scaleX(1)}
-#cat-btn.active{color:color-mix(in srgb,var(--cat,var(--accent)) 82%,var(--text))}
-#cat-btn.active::after{background:var(--cat,var(--accent))}
+#cat-btn.active{color:var(--text)}
+#cat-btn.active::after{background:var(--accent)}
 main{padding-bottom:56px}
 .load-more{display:flex;flex-direction:column;align-items:center;gap:8px;
   margin:26px 0 6px;min-height:84px;justify-content:flex-start}
@@ -3139,13 +3139,13 @@ main{padding-bottom:56px}
 .card{--cat:var(--accent);background:var(--card);border:1px solid var(--line);
   border-radius:var(--radius);height:100%;
   padding:18px;display:flex;flex-direction:column;gap:8px;min-width:0;
-  box-shadow:inset 0 3px 0 var(--cat),var(--shadow);
+  box-shadow:var(--shadow);
   animation:card-in .34s ease both;
   transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease,
   background-color .25s ease}
 @media(hover:hover) and (pointer:fine){
   .card:hover{transform:translateY(-2px);
-    border-color:color-mix(in srgb,var(--cat) 50%,var(--line))}
+    border-color:color-mix(in srgb,var(--text) 22%,var(--line))}
   .tabs>button:hover{color:var(--text)}
   .settings-wrap>summary:hover{color:var(--text)}
   .load-more button:hover{border-color:var(--accent);color:var(--accent);
@@ -3154,28 +3154,20 @@ main{padding-bottom:56px}
             #back-top:hover svg{transform:translateY(-3px)}
 }
 .card:active{transform:scale(.995)}
-.breaking{box-shadow:inset 0 4px 0 #d64545,var(--shadow)}
+.breaking{box-shadow:inset 0 3px 0 var(--accent),var(--shadow)}
 .card-body{display:contents}
 .badge{display:inline-flex;align-items:center;height:23px;box-sizing:border-box;
   font-size:.72rem;font-weight:700;letter-spacing:.04em;line-height:1;
   border-radius:999px;padding:0 9px;margin-right:8px;vertical-align:middle;
   border:1px solid transparent;background:var(--accent-soft);color:var(--accent)}
-.b-multi{background:color-mix(in srgb,#0f9d63 13%,var(--card));
-  border-color:color-mix(in srgb,#0f9d63 38%,var(--line));
-  color:color-mix(in srgb,#0f9d63 78%,var(--text))}
-.b-syn{background:color-mix(in srgb,#c9920a 14%,var(--card));
-  border-color:color-mix(in srgb,#c9920a 40%,var(--line));
-  color:color-mix(in srgb,#c9920a 80%,var(--text))}
-.b-auth{background:color-mix(in srgb,#3556a8 13%,var(--card));
-  border-color:color-mix(in srgb,#3556a8 38%,var(--line));
-  color:color-mix(in srgb,#3556a8 75%,var(--text))}
+.b-multi{background:transparent;
+  border-color:color-mix(in srgb,#4a7a64 45%,var(--line));
+  color:color-mix(in srgb,#4a7a64 82%,var(--text))}
+.b-syn,.b-auth{background:transparent;border-color:var(--line);color:var(--muted)}
 .b-pend{background:transparent;border:1px solid var(--line);color:var(--muted)}
-.cat-label{display:inline-flex;align-items:center;gap:5px;font-weight:750;
+.cat-label{display:inline-flex;align-items:center;gap:5px;font-weight:650;
   height:23px;box-sizing:border-box;vertical-align:middle;
-  padding:0 8px;border-radius:999px;line-height:1;
-  background:color-mix(in srgb,var(--cat) 11%,var(--card));
-  border:1px solid color-mix(in srgb,var(--cat) 34%,var(--line));
-  color:color-mix(in srgb,var(--cat) 76%,var(--text))}
+  padding:0;line-height:1;color:var(--muted)}
 .cat-label::before{content:"";width:6px;height:6px;flex:none;
   border-radius:50%;background:var(--cat)}
 .meta{color:var(--muted);font-size:.82rem;line-height:1.35}
@@ -3191,7 +3183,7 @@ main{padding-bottom:56px}
   overflow:hidden;min-height:calc(1.45em*2)}
 .meta-src{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .title-btn:active{opacity:.65}
-.title-btn:hover{color:color-mix(in srgb,var(--cat) 82%,var(--text))}
+.title-btn:hover{color:var(--accent)}
 .title-btn:focus-visible,.thumb-btn:focus-visible,button:focus-visible,
 a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .excerpt{color:var(--muted);font-size:.93rem;display:-webkit-box;
@@ -3207,12 +3199,12 @@ a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .thumb-ph{position:absolute;inset:0;overflow:hidden;color:#fff;
   box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);
   background:
-    radial-gradient(circle at 88% 8%,rgba(255,255,255,.38),transparent 46%),
-    radial-gradient(circle at 4% 104%,rgba(0,0,0,.34),transparent 52%),
+    radial-gradient(circle at 88% 8%,rgba(255,255,255,.16),transparent 46%),
+    radial-gradient(circle at 4% 104%,rgba(0,0,0,.42),transparent 52%),
     linear-gradient(var(--ph-angle,135deg),
-      color-mix(in srgb,var(--cat) 80%,#fff 20%) 0%,
-      var(--cat) 48%,
-      color-mix(in srgb,var(--cat) 58%,#000 42%) 100%)}
+      color-mix(in srgb,var(--cat) 52%,#2a2d33 48%) 0%,
+      color-mix(in srgb,var(--cat) 62%,#17191d 38%) 52%,
+      color-mix(in srgb,var(--cat) 34%,#0e0f12 66%) 100%)}
 .thumb-ph::before{content:"";position:absolute;inset:0;
   background-image:radial-gradient(rgba(255,255,255,.20) 1px,transparent 1.5px);
   background-size:14px 14px;background-position:var(--ph-tex,0) var(--ph-tex,0);
@@ -3292,7 +3284,7 @@ footer{padding:22px 0 44px;color:var(--muted);font-size:.84rem;border-top:1px so
 .node-time.stage{color:var(--muted);font-weight:700}
 .timeline-note{color:var(--muted);font-size:.82rem;margin:8px 0 0}
 .node-outlets{color:var(--muted);font-size:.85rem}
-.b-new{background:linear-gradient(120deg,#e07b24,#d64545);color:#fff}
+.b-new{background:transparent;border:1px solid var(--line);color:var(--muted)}
 .card-actions{display:flex;gap:8px;align-items:center;margin-top:8px}
 .mini-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;
   min-height:40px;min-width:104px;text-align:center;line-height:1.2;
@@ -3363,11 +3355,32 @@ dialog#detail.swipe-back{box-shadow:-18px 0 44px rgba(0,0,0,.30);will-change:tra
 /* 關閉鈕獨佔圖片上方一列（正常流排版、右對齊），不浮動壓在圖片上，
    也不會超出畫面；捲動時 sticky 停在頂部內側，隨時可按。 */
 .detail-close{position:sticky;top:10px;display:flex;align-items:center;
-  justify-content:center;margin:0 0 12px auto;border:1px solid var(--line);
-  background:var(--card);color:var(--text);border-radius:999px;width:44px;height:44px;
-  flex:none;font-size:1.05rem;line-height:1;cursor:pointer;z-index:5;
-  box-shadow:0 4px 14px rgba(0,0,0,.12)}
-.detail-close:hover{border-color:var(--accent);color:var(--accent)}
+  justify-content:center;margin:0 0 12px auto;padding:0;
+  border:1px solid color-mix(in srgb,var(--text) 14%,transparent);
+  background:color-mix(in srgb,var(--card) 72%,transparent);
+  -webkit-backdrop-filter:blur(14px) saturate(1.5);backdrop-filter:blur(14px) saturate(1.5);
+  color:var(--muted);border-radius:999px;width:44px;height:44px;
+  flex:none;line-height:1;cursor:pointer;z-index:5;-webkit-tap-highlight-color:transparent;
+  box-shadow:0 1px 2px rgba(0,0,0,.05),0 8px 24px rgba(0,0,0,.10),inset 0 1px 0 color-mix(in srgb,#fff 55%,transparent);
+  transition:color .22s ease,border-color .22s ease,background .22s ease,
+    box-shadow .22s ease,transform .22s cubic-bezier(.2,.8,.25,1)}
+.detail-close svg{width:16px;height:16px;display:block;
+  transition:transform .32s cubic-bezier(.2,.8,.25,1)}
+@media (hover:hover){
+  .detail-close:hover{color:var(--text);
+    border-color:color-mix(in srgb,var(--text) 30%,transparent);
+    background:color-mix(in srgb,var(--card) 88%,transparent);
+    box-shadow:0 2px 4px rgba(0,0,0,.06),0 12px 30px rgba(0,0,0,.14),inset 0 1px 0 color-mix(in srgb,#fff 55%,transparent)}
+  .detail-close:hover svg{transform:rotate(90deg)}
+}
+.detail-close:active{transform:scale(.92);color:var(--text);
+  background:color-mix(in srgb,var(--text) 8%,var(--card))}
+.detail-close:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){
+  .detail-close,.detail-close svg{transition:none}
+  .detail-close:hover svg{transform:none}
+  .detail-close:active{transform:none}
+}
 .detail-img-wrap{aspect-ratio:16/9;border-radius:14px;overflow:hidden;
   background:linear-gradient(135deg,var(--accent-soft),var(--line))}
 .detail-img{width:100%;height:100%;aspect-ratio:16/9;object-fit:cover;border-radius:14px;
@@ -3576,10 +3589,10 @@ window.addEventListener("offline", updateOffline);
 updateOffline();
 function fmt(iso){ if(!iso) return ""; const d=new Date(iso);
   return d.toLocaleString("zh-TW",{timeZone:"Asia/Taipei",month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit",hour12:false}); }
-const CAT_COLORS = {"台灣":"#0f9d63","國際":"#245bff","兩岸":"#7c4dff",
-  "政治":"#d64545","經濟":"#c9920a","社會":"#e07b24","科技":"#0e9bb5",
-  "健康":"#d6538c","天氣災害":"#3556a8","體育":"#3aa832","文化":"#b03ac9",
-  "來源透明度":"#0e9bb5"};
+const CAT_COLORS = {"台灣":"#4a7a64","國際":"#4a6396","兩岸":"#6a5f8a",
+  "政治":"#96605c","經濟":"#8a7440","社會":"#96704e","科技":"#4e7d86",
+  "健康":"#96687c","天氣災害":"#55688c","體育":"#5d7d52","文化":"#7d5f86",
+  "來源透明度":"#6f7278"};
 function catColor(s){ return CAT_COLORS[s.category] || CAT_COLORS[s.region] || "#245bff"; }
 function catLabel(s){ return s.category || s.region || "新聞"; }
 const CAT_ART = __CAT_ART_JSON__;
@@ -3643,7 +3656,7 @@ function card(s, breaking, batchIndex){
       onload="this.classList.add('loaded')" onerror="this.remove()">` : ""}</button>`;
   return `<article class="card${breaking?" breaking":""}" data-card-id="${esc(s.id)}" style="--cat:${catColor(s)};animation-delay:${delay}ms">
     <div class="card-body">
-    <div class="card-top">${badge(s.level)}${s.has_new_progress?`<span class="badge b-new" title="最近 3 小時內有新報導加入此事件">新進展</span>`:""}<span class="meta">${metaLine(s)}</span></div>
+    <div class="card-top"><span class="meta">${metaLine(s)}</span></div>
     <div class="title"><button class="title-btn" data-open="${idx}">${esc(s.title)}</button></div>
     <div class="meta meta-src">來源：${(s.outlet_labels||s.outlets).map(esc).join("、")}${s.translation_note?"・"+esc(s.translation_note):""}</div>
     <div class="excerpt">${esc(lead.excerpt||"")}</div>
@@ -3665,7 +3678,7 @@ function openDetail(s){
       <div class="fact-note">目前僅能取得來源提供的摘要，完整報導請見原文。</div>
     </section>`;
   $("detail-body").innerHTML = `
-    <button class="detail-close" id="detail-close" aria-label="關閉詳情">✕</button>
+    <button class="detail-close" id="detail-close" aria-label="關閉詳情"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg></button>
     ${s.image?`<div class="detail-img-wrap"><img class="detail-img" width="1600" height="900" src="${esc(s.image)}" alt="" referrerpolicy="no-referrer"
       onload="this.classList.add('loaded')" onerror="this.remove()"></div>
       <div class="img-caption">圖片來源：${esc(s.image_outlet||s.lead_outlet)}</div>`:""}
@@ -3675,6 +3688,7 @@ function openDetail(s){
     ${s.original_title?`<div class="original">原文標題：${esc(s.original_title)}</div>`:""}
     ${summaryHtml}
     <div class="meta">來源：${(s.outlet_labels||s.outlets).map(esc).join("、")}</div>
+    <div class="meta verify-note">驗證：${esc(s.level)}${s.has_new_progress?"・新進展（最近 3 小時內有新報導加入）":""} — ${esc({"多來源確認":"兩個以上獨立媒體以不同報導刊出同一事件","多家刊載":"多家媒體標題相同，多為轉載同一通訊稿，不算獨立交叉確認","單一權威來源":"僅中央社或 BBC 報導","待交叉確認":"目前僅單一來源，尚未有其他媒體報導同一事件"}[s.level]||"")}</div>
     ${timelineTitle(s)&&(s.timeline_nodes||[]).length?`<h2>${timelineTitle(s)}</h2>
     <div class="timeline">${nodesHtml(s)}</div>`:""}
     <div class="card-actions">
