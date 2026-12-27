@@ -94,9 +94,19 @@ FEEDS = [
     # 國際媒體（英文，機器翻譯）
     {"outlet": "半島電視台", "family": "ALJAZEERA", "authoritative": False, "category": "國際", "region": "國際", "lang": "en", "url": "https://www.aljazeera.com/xml/rss/all.xml"},
     {"outlet": "衛報", "family": "GUARDIAN", "authoritative": False, "category": "國際", "region": "國際", "lang": "en", "url": "https://www.theguardian.com/world/rss"},
+    # 豬包小花園（專屬分類）：恐怖小說上架資訊、書評與社群分享。
+    # 只用公開合法來源：PTT 官方 Atom feed（ptt.cc/atom/<看板>.xml）
+    # 與出版社官方部落格 RSS。IG/FB 公開貼文在靜態建置環境無法合法
+    # 穩定抓取（需登入／API 權限），改在分類頁放專頁連結入口。
+    # 花園內容不進每日精選、快報與新聞主列表，驗證標示為來源性質
+    # （社群分享／出版社資訊），不冒充新聞交叉確認。
+    {"outlet": "PTT marvel 恐怖板", "family": "PTT_MARVEL", "authoritative": False, "origin": "社群分享", "category": "豬包小花園", "region": "台灣", "garden": True, "garden_level": "社群分享", "max_age_hours": 24 * 60, "limit": 25, "url": "https://www.ptt.cc/atom/marvel.xml"},
+    {"outlet": "PTT Book 書籍板", "family": "PTT_BOOK", "authoritative": False, "origin": "社群分享", "category": "豬包小花園", "region": "台灣", "garden": True, "garden_level": "社群分享", "max_age_hours": 24 * 90, "limit": 25, "filter_keywords": ["恐怖", "靈異", "怪談", "驚悚", "克蘇魯", "都市傳說", "殘穢", "鬼談", "笭菁", "小野不由美", "三津田信三", "背筋", "恠", "凶宅", "鬼故事"], "url": "https://www.ptt.cc/atom/Book.xml"},
+    {"outlet": "獨步文化", "family": "APEXPRESS", "authoritative": False, "origin": "出版社新書", "category": "豬包小花園", "region": "台灣", "garden": True, "garden_level": "出版社資訊", "max_age_hours": 24 * 365 * 3, "limit": 10, "url": "https://apexpress.blog66.fc2.com/?xml&category=58"},
 ]
 
-CATEGORIES = ["全部", "台灣", "國際", "兩岸", "政治", "經濟", "社會", "科技", "健康", "天氣災害", "體育", "文化", "娛樂"]
+CATEGORIES = ["全部", "台灣", "國際", "兩岸", "政治", "經濟", "社會", "科技", "健康", "天氣災害", "體育", "文化", "娛樂", "豬包小花園"]
+GARDEN_CATEGORY = "豬包小花園"
 
 # 分類專屬色：卡片頂部色條、分類圓點/標籤、無圖佔位色塊共用。
 # 飽和度刻意壓低，深/淺模式都靠 color-mix 與文字色混合保對比，不刺眼。
@@ -105,6 +115,7 @@ CATEGORY_COLORS = {
     "政治": "#96605c", "經濟": "#8a7440", "社會": "#96704e",
     "科技": "#4e7d86", "健康": "#96687c", "天氣災害": "#55688c",
     "體育": "#5d7d52", "文化": "#7d5f86", "娛樂": "#8f6274",
+    "豬包小花園": "#8a7a5c",
 }
 
 
@@ -125,6 +136,7 @@ CATEGORY_EN = {
     "政治": "POLITICS", "經濟": "ECONOMY", "社會": "SOCIETY",
     "科技": "TECHNOLOGY", "健康": "HEALTH", "天氣災害": "WEATHER",
     "體育": "SPORTS", "文化": "CULTURE", "娛樂": "ENTERTAINMENT",
+    "豬包小花園": "ZHUBAO GARDEN",
     "新聞": "NEWS",
 }
 CATEGORY_ICONS = {
@@ -178,6 +190,13 @@ CATEGORY_ICONS = {
              '<path d="M13 25l3.5-11h38L51 25"/>'
              '<path d="M23 15l5 9M35 14.5l5 9.5M47 14.5l4 8"/>'
              '<path d="M28 32l11 6.5L28 45Z"/>'),
+    # 小花園：花朵＋葉子＋書（溫馨，不做恐怖風）
+    "豬包小花園": ('<circle cx="32" cy="22" r="5"/>'
+             '<path d="M32 8a6 6 0 0 1 6 6M46 22a6 6 0 0 1-6 6'
+             'M32 36a6 6 0 0 1-6-6M18 22a6 6 0 0 1 6-6"/>'
+             '<path d="M32 36v14M32 44c-6 0-10-4-10-10 6 0 10 4 10 10Z'
+             'M32 48c6 0 10-4 10-10-6 0-10 4-10 10Z"/>'
+             '<path d="M14 58h36"/>'),
     # 報紙（ fallback ）
     "新聞": ('<rect x="11" y="13" width="35" height="39" rx="2"/>'
              '<path d="M46 21h6v27a4 4 0 0 1-4 4"/>'
@@ -751,12 +770,19 @@ def simplify_headline(title):
     return re.sub(r"\s+", " ", t).strip(" ：:，,、-—") or title
 
 
-def clean_headline(raw):
+def clean_headline(raw, garden=False):
     title = clean_text(raw)
-    # 移除開頭的【快訊】、[獨家]、影／圖輯 等欄目標記
-    title = re.sub(r"^\s*[\[【][^\]】]{1,12}[\]】]\s*", "", title)
-    title = re.sub(r"^\s*(影音|影|圖輯|圖|直播)\s*[／/：:]\s*", "", title)
+    if garden:
+        # 花園標題保留 PTT 分類標籤（[經驗]/[創作] 等是內容性質）
+        # 與「恐怖」主題詞；其餘煽動詞照常移除，維持中性。
+        title = title.lstrip("★☆ ")
+    else:
+        # 移除開頭的【快訊】、[獨家]、影／圖輯 等欄目標記
+        title = re.sub(r"^\s*[\[【][^\]】]{1,12}[\]】]\s*", "", title)
+        title = re.sub(r"^\s*(影音|影|圖輯|圖|直播)\s*[／/：:]\s*", "", title)
     for word in SENSATIONAL:
+        if garden and word == "恐怖":
+            continue
         title = title.replace(word, "")
     title = title.replace("！", " ").replace("!", " ").replace("？", " ").replace("?", " ")
     title = re.sub(r"\s+", " ", title).strip(" ：:，,、-—／/")
@@ -833,18 +859,20 @@ def item_image(item):
 
 
 def fetch_feed(feed):
-    req = urllib.request.Request(
-        feed["url"],
-        headers={"User-Agent": "NOIZ/1.0 (RSS reader; +https://github.com)"},
-    )
+    # PTT 官方 Atom 對非瀏覽器 UA 較嚴格，花園來源用瀏覽器 UA 抓公開 feed
+    ua = ("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
+          "AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15"
+          if feed.get("garden")
+          else "NOIZ/1.0 (RSS reader; +https://github.com)")
+    req = urllib.request.Request(feed["url"], headers={"User-Agent": ua})
     with urllib.request.urlopen(req, timeout=20) as resp:
         data = resp.read()
     root = ET.fromstring(data)
     items = [el for el in root.iter() if local_name(el.tag) in ("item", "entry")]
     raw_articles = []
-    for item in items[:PER_FEED_LIMIT]:
+    for item in items[:feed.get("limit", PER_FEED_LIMIT)]:
         raw_title = clean_text(child_text(item, {"title"}))
-        title = clean_headline(raw_title)
+        title = clean_headline(raw_title, garden=bool(feed.get("garden")))
         link = item_link(item)
         if not title or not link.startswith("http"):
             continue
@@ -852,8 +880,18 @@ def fetch_feed(feed):
             child_text(item, {"pubDate", "date", "published", "updated"})
         )
         excerpt = clean_text(
-            child_text(item, {"description", "summary", "encoded"})
+            child_text(item, {"description", "summary", "encoded", "content"})
         )
+        if feed.get("garden"):
+            # 社群/出版社原文只留短摘要，不重製全文；截掉 PTT 站務尾巴
+            for marker in ("※ 發信站", "※ 文章網址", "※ 編輯"):
+                if marker in excerpt:
+                    excerpt = excerpt.split(marker)[0].strip()
+            excerpt = excerpt[:280]
+            keywords = feed.get("filter_keywords")
+            if keywords and not any(
+                    k in raw_title or k in excerpt for k in keywords):
+                continue
         raw_articles.append({
             "title": title,
             "link": link,
@@ -867,6 +905,8 @@ def fetch_feed(feed):
             "lang": feed.get("lang", "zh-Hant"),
             "original_title": raw_title if raw_title != title else "",
             "translation_note": "",
+            "garden": bool(feed.get("garden")),
+            "garden_level": feed.get("garden_level", ""),
             "_feed": feed,
         })
     translate_articles(raw_articles)
@@ -875,8 +915,13 @@ def fetch_feed(feed):
         feed_ref = art.pop("_feed")
         if len(art["excerpt"]) > EXCERPT_MAX_CHARS:
             art["excerpt"] = art["excerpt"][:EXCERPT_MAX_CHARS].rstrip() + "…"
-        category, region = classify(art["title"], art["excerpt"], feed_ref)
-        art["category"], art["region"] = category, region
+        if feed_ref.get("garden"):
+            # 花園內容不走新聞關鍵字分類，固定專屬分類
+            art["category"] = GARDEN_CATEGORY
+            art["region"] = feed_ref["region"]
+        else:
+            category, region = classify(art["title"], art["excerpt"], feed_ref)
+            art["category"], art["region"] = category, region
         articles.append(art)
     return articles
 
@@ -1035,6 +1080,21 @@ def group_stories(articles):
     return [finalize_story(s) for s in stories]
 
 
+def garden_stories(articles):
+    """花園內容每則獨立成卡，不與新聞聚類、不做交叉確認：
+    level 直接標示來源性質（社群分享／出版社資訊）。"""
+    stories = []
+    for art in articles:
+        story = finalize_story({
+            "articles": [art], "_tokens": [], "_families": {art["family"]},
+            "_latest": parse_date(art["published"]) if art["published"] else None,
+        })
+        story["level"] = art.get("garden_level") or "社群分享"
+        story["garden"] = True
+        stories.append(story)
+    return stories
+
+
 def finalize_story(story):
     arts = sorted(story["articles"], key=lambda a: a["published"] or "")
     families = {a["family"] for a in arts}
@@ -1082,6 +1142,7 @@ def finalize_story(story):
         "translation_note": lead.get("translation_note", ""),
         "category": lead["category"],
         "region": lead["region"],
+        "garden": bool(lead.get("garden")),
         "level": level,
         "outlets": outlets,
         "outlet_labels": outlet_labels,
@@ -2235,7 +2296,8 @@ def enrich_stories(stories):
     """為主列表最近 FACT_STORY_LIMIT 則新聞整理事實摘要與事件脈絡。
     回傳統計 dict（各媒體抓取成功率等）。"""
     started = time.monotonic()
-    main_stories = [s for s in stories if s["level"] != "待交叉確認"]
+    main_stories = [s for s in stories if s["level"] != "待交叉確認"
+                    and not s.get("garden")]
     targets = main_stories[:FACT_STORY_LIMIT]
 
     # 每則抓代表報導；多來源再抓第二家不同媒體
@@ -2563,6 +2625,8 @@ _PUBLIC_INTEREST = [
 
 
 def daily_score(story, now, is_breaking):
+    if story.get("garden"):
+        return None  # 豬包小花園不進每日精選
     """回傳 (分數, 入選理由)；例行資訊回傳 None（排除）。"""
     title = story.get("title") or ""
     for label, keywords in _ROUTINE_PATTERNS:
@@ -2688,9 +2752,11 @@ def main():
         try:
             arts = fetch_feed(feed)
             kept = 0
+            feed_cutoff = now - timedelta(
+                hours=feed.get("max_age_hours", MAX_AGE_HOURS))
             for a in arts:
                 published = parse_date(a["published"]) if a["published"] else None
-                if published and published < cutoff:
+                if published and published < feed_cutoff:
                     continue
                 if a["link"] in seen_links:
                     continue
@@ -2707,8 +2773,11 @@ def main():
         print("所有來源都抓取失敗，不產生網站。", file=sys.stderr)
         return 1
 
-    stories = group_stories(all_articles)
+    news_articles = [a for a in all_articles if not a.get("garden")]
+    garden_arts = [a for a in all_articles if a.get("garden")]
+    stories = group_stories(news_articles) + garden_stories(garden_arts)
     stories.sort(key=lambda s: s["latest"] or "", reverse=True)
+    print(f"豬包小花園：{len(garden_arts)} 則（PTT／出版社公開來源）")
 
     fact_report = enrich_stories(stories)
     print(f"事實摘要：主列表最近 {fact_report['target_stories']} 則中，"
@@ -2798,7 +2867,7 @@ def main():
                 stat["syndicated"] += 1
             elif story["level"] == "單一權威來源":
                 stat["authoritative_single"] += 1
-            else:
+            elif not story.get("garden"):
                 stat["pending"] += 1
     payload = {
         "generated_at": now.astimezone(TAIPEI).isoformat(),
@@ -2806,7 +2875,7 @@ def main():
         "source_stats": sorted(source_stats.values(),
                                key=lambda x: -x["reports"]),
         "article_count": len(all_articles),
-        "story_count": len(stories),
+        "story_count": len([s for s in stories if not s.get("garden")]),
         "categories": CATEGORIES,
         "breaking": breaking,
         "stories": stories,
@@ -2924,7 +2993,7 @@ def write_pwa_assets():
     # 離線閱讀：網路優先，成功載入就更新快取；離線時用最後一次
     # 成功載入的頁面（新聞資料內嵌於頁面），介面會標示資料時間。
     (DIST / "sw.js").write_text(
-        "const CACHE='noiz-v16';\n"
+        "const CACHE='noiz-v17';\n"
         "const CORE=['./','index.html','data.json','manifest.webmanifest',"
         "'icons/icon-192.png','icons/icon-512.png',"
         "'icons/apple-touch-icon.png'];\n"
@@ -2949,7 +3018,8 @@ def _initial_cards_html(payload, limit=24):
     """無 JavaScript 時先顯示第一批新聞（JS 載入後會接管渲染）。"""
     esc = html.escape
     cards = []
-    main = [s for s in payload["stories"] if s["level"] != "待交叉確認"]
+    main = [s for s in payload["stories"] if s["level"] != "待交叉確認"
+            and not s.get("garden")]
     for story in main[:limit]:
         lead = story["timeline"][-1] if story["timeline"] else {}
         latest = parse_date(story["latest"]) if story.get("latest") else None
@@ -3497,6 +3567,24 @@ footer{padding:22px 0 44px;color:var(--muted);font-size:.84rem;border-top:1px so
   transition:transform .15s ease,border-color .15s ease,color .15s ease,
   background-color .15s ease}
 .mini-btn:active{transform:scale(.95)}
+/* 豬包小花園：溫馨入口說明＋原文傳送按鈕 */
+.garden-intro{margin:0 0 16px;padding:14px 16px;border:1px solid var(--line);
+  border-radius:var(--radius);background:var(--card);color:var(--muted);
+  font-size:.9rem;line-height:1.65}
+.garden-intro strong{color:var(--text)}
+.garden-links{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.garden-links a{display:inline-flex;align-items:center;min-height:36px;
+  padding:4px 14px;border:1px solid var(--line);border-radius:999px;
+  color:var(--text);text-decoration:none;font-size:.86rem;font-weight:650;
+  background:var(--bg);transition:border-color .15s,color .15s}
+.garden-links a:hover{border-color:var(--accent);color:var(--accent)}
+.garden-go{display:inline-flex;align-items:center;gap:5px;margin-top:8px;
+  min-height:34px;padding:3px 13px;border:1px solid var(--line);
+  border-radius:999px;color:var(--text);text-decoration:none;
+  font-size:.84rem;font-weight:700;background:var(--bg);
+  transition:border-color .15s,color .15s,transform .15s}
+.garden-go:hover{border-color:var(--accent);color:var(--accent)}
+.garden-go:active{transform:scale(.96)}
 .mini-btn:hover{border-color:var(--accent);color:var(--accent)}
 /* 顯示設定與頁籤同一基線：覆寫通用 details 的 margin-top:auto 與
    padding-top:6px（那會把 summary 推低 6px），字級/字體/行高與頁籤
@@ -3738,6 +3826,19 @@ h2{margin:18px 0 10px}
 <main>
 <section id="breaking-wrap"><h2>重要新聞快報</h2><div id="breaking"></div></section>
 <h2 id="list-title">最新新聞</h2>
+<section class="garden-intro" id="garden-intro" hidden>
+<strong>豬包小花園</strong>：恐怖小說上架資訊、書評與社群分享的小角落。
+內容來自 PTT marvel 恐怖板、Book 書籍板與獨步文化「恠」書系的公開
+來源，每 30 分鐘自動更新；標示為社群分享／出版社資訊，不做新聞交叉
+確認，也不進每日精選與快報。IG／FB 貼文無法在靜態網站合法自動抓取，
+想看出版社社群最新消息，點下面入口過去：
+<div class="garden-links">
+<a href="https://www.facebook.com/ffoundation" target="_blank" rel="noopener">奇幻基地 FB</a>
+<a href="https://www.instagram.com/ffoundation_book/" target="_blank" rel="noopener">奇幻基地 IG</a>
+<a href="https://www.facebook.com/APEXPRESS" target="_blank" rel="noopener">獨步文化 FB</a>
+<a href="https://www.ptt.cc/bbs/marvel/index.html" target="_blank" rel="noopener">PTT marvel 恐怖板</a>
+<a href="https://www.books.com.tw/web/books_bmidm_0110/" target="_blank" rel="noopener">博客來恐怖／驚悚小說</a>
+</div></section>
 <div id="list">__INITIAL_CARDS__</div>
 <div class="load-more" id="main-more">
   <button type="button" id="main-more-btn">載入更多</button>
@@ -3752,7 +3853,7 @@ h2{margin:18px 0 10px}
 </details>
 <section id="sources-wrap" hidden>
 <h2>來源透明度</h2>
-<p class="meta">本輪每個來源的報導量與驗證參與情形。驗證方式：同一事件被兩個以上獨立媒體以不同報導刊出為「多來源確認」；標題完全相同（多為轉載同一通訊稿）為「多家刊載」，不算獨立交叉確認；僅中央社或 BBC 報導為「單一權威來源」；其他單一來源列入「待交叉確認」，不混入主列表。中國官方媒體（新華社、人民日報、央視/CGTN、環球時報、中國新聞網等）標示為「中國官方媒體」，一般中國媒體標示為「中國媒體」；同一官方媒體體系的多家視為同一個獨立來源，不單獨構成多來源確認，須與其他獨立媒體交叉報導才算；單一中國官方來源比照一般單一來源列入待交叉確認。「新進展」標記表示該多來源事件在最近 3 小時內有新報導加入。「每日精選」取最近 24 小時最重要的 10 則：以驗證等級評分（多來源確認最高，其次多家刊載、單一權威來源），快報級事件、影響公共利益（政策、災害、戰爭外交、重大經濟、公共衛生、交通中斷）與時效性加權；同一分類最多 3 則，台灣與國際新聞都有代表。彩券開獎、星座運勢、例行天氣預報、例行股市收盤數字、廣告式內容與發票開獎等例行資訊不列入精選；娛樂新聞原則上不列入，僅多來源確認且具重要性者（重大頒獎結果、票房紀錄、知名人物逝世、國際級成就）可入選且最多 1 則，八卦與宣傳排除。標題只描述最重要的事實：移除欄目標籤、來源式前綴、情緒詞與詮釋性副題，過長標題截取主句；原文標題保留在詳情頁可查。</p>
+<p class="meta">本輪每個來源的報導量與驗證參與情形。驗證方式：同一事件被兩個以上獨立媒體以不同報導刊出為「多來源確認」；標題完全相同（多為轉載同一通訊稿）為「多家刊載」，不算獨立交叉確認；僅中央社或 BBC 報導為「單一權威來源」；其他單一來源列入「待交叉確認」，不混入主列表。中國官方媒體（新華社、人民日報、央視/CGTN、環球時報、中國新聞網等）標示為「中國官方媒體」，一般中國媒體標示為「中國媒體」；同一官方媒體體系的多家視為同一個獨立來源，不單獨構成多來源確認，須與其他獨立媒體交叉報導才算；單一中國官方來源比照一般單一來源列入待交叉確認。「新進展」標記表示該多來源事件在最近 3 小時內有新報導加入。「每日精選」取最近 24 小時最重要的 10 則：以驗證等級評分（多來源確認最高，其次多家刊載、單一權威來源），快報級事件、影響公共利益（政策、災害、戰爭外交、重大經濟、公共衛生、交通中斷）與時效性加權；同一分類最多 3 則，台灣與國際新聞都有代表。彩券開獎、星座運勢、例行天氣預報、例行股市收盤數字、廣告式內容與發票開獎等例行資訊不列入精選；娛樂新聞原則上不列入，僅多來源確認且具重要性者（重大頒獎結果、票房紀錄、知名人物逝世、國際級成就）可入選且最多 1 則，八卦與宣傳排除。標題只描述最重要的事實：移除欄目標籤、來源式前綴、情緒詞與詮釋性副題，過長標題截取主句；原文標題保留在詳情頁可查。「豬包小花園」為專屬分類，收錄 PTT marvel 恐怖板、Book 書籍板（恐怖相關）與獨步文化「恠」書系公開 RSS 的恐怖小說上架資訊、書評與社群分享，標示來源性質（社群分享／出版社資訊），不做新聞交叉確認、不進每日精選與快報；IG／FB 貼文因需登入與 API 權限無法自動抓取，分類頁提供出版社專頁連結入口。</p>
 <div id="sources-table"></div>
 </section>
 </main>
@@ -3830,7 +3931,7 @@ function fmt(iso){ if(!iso) return ""; const d=new Date(iso);
 const CAT_COLORS = {"台灣":"#4a7a64","國際":"#4a6396","兩岸":"#6a5f8a",
   "政治":"#96605c","經濟":"#8a7440","社會":"#96704e","科技":"#4e7d86",
   "健康":"#96687c","天氣災害":"#55688c","體育":"#5d7d52","文化":"#7d5f86",
-  "娛樂":"#8f6274","來源透明度":"#6f7278"};
+  "娛樂":"#8f6274","豬包小花園":"#8a7a5c","來源透明度":"#6f7278"};
 function catColor(s){ return CAT_COLORS[s.category] || CAT_COLORS[s.region] || "#245bff"; }
 function catLabel(s){ return s.category || s.region || "新聞"; }
 const CAT_ART = __CAT_ART_JSON__;
@@ -3904,6 +4005,7 @@ function card(s, breaking, batchIndex){
     <div class="title"><button class="title-btn" data-open="${idx}">${esc(s.title)}</button></div>
     <div class="meta meta-src">來源：${(s.outlet_labels||s.outlets).map(esc).join("、")}${s.translation_note?"・"+esc(s.translation_note):""}</div>
     <div class="excerpt">${esc(lead.excerpt||"")}</div>
+    ${s.garden?`<a class="garden-go" href="${esc(s.lead_link)}" target="_blank" rel="noopener">原文傳送（${esc(s.lead_outlet)}）<span aria-hidden="true">↗</span></a>`:""}
     ${timelineTitle(s)&&(s.timeline_nodes||[]).length?`<details><summary class="tl-toggle" aria-expanded="false" aria-label="展開${timelineTitle(s)}（${s.timeline_nodes.length} 個節點）" title="展開${timelineTitle(s)}（${s.timeline_nodes.length} 個節點）" data-aria-closed="展開${timelineTitle(s)}（${s.timeline_nodes.length} 個節點）" data-aria-open="收合${timelineTitle(s)}"><svg class="tl-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4.5 2v12"/><circle cx="4.5" cy="3.2" r="1.7" fill="currentColor" stroke="none"/><circle cx="4.5" cy="8" r="1.45"/><circle cx="4.5" cy="12.8" r="1.7" fill="currentColor" stroke="none"/><path d="M8.5 3.2h5M8.5 8h3.6M8.5 12.8h5"/></svg><span class="tl-count" aria-hidden="true">${s.timeline_nodes.length}</span><span class="chev" aria-hidden="true"></span></summary><div class="timeline">${nodesHtml(s)}</div></details>`:`<div class="card-spacer" aria-hidden="true"></div>`}
     </div>${thumb}
   </article>`;
@@ -3917,7 +4019,7 @@ function openDetail(s){
       <ul>${facts.map(f=>`<li>${esc(f.text)}<span class="node-outlets">（${esc(f.outlet)}）</span></li>`).join("")}</ul>
       <div class="fact-note">事實摘要由系統整理自下列來源，完整報導請見原文。</div>
     </section>` : `
-    <section class="fact-summary"><h2>新聞摘要</h2>
+    <section class="fact-summary"><h2>${s.garden?"內容摘要":"新聞摘要"}</h2>
       ${excerpts.map(e=>`<p class="detail-excerpt">${esc(e)}</p>`).join("")}
       <div class="fact-note">目前僅能取得來源提供的摘要，完整報導請見原文。</div>
     </section>`;
@@ -3932,13 +4034,13 @@ function openDetail(s){
     ${s.original_title?`<div class="original">原文標題：${esc(s.original_title)}</div>`:""}
     ${summaryHtml}
     <div class="meta">來源：${(s.outlet_labels||s.outlets).map(esc).join("、")}</div>
-    <div class="meta verify-note">驗證：${esc(s.level)}${s.has_new_progress?"・新進展（最近 3 小時內有新報導加入）":""} — ${esc({"多來源確認":"兩個以上獨立媒體以不同報導刊出同一事件","多家刊載":"多家媒體標題相同，多為轉載同一通訊稿，不算獨立交叉確認","單一權威來源":"僅中央社或 BBC 報導","待交叉確認":"目前僅單一來源，尚未有其他媒體報導同一事件"}[s.level]||"")}</div>
+    <div class="meta verify-note">${s.garden?"來源性質":"驗證"}：${esc(s.level)}${s.has_new_progress?"・新進展（最近 3 小時內有新報導加入）":""} — ${esc({"多來源確認":"兩個以上獨立媒體以不同報導刊出同一事件","多家刊載":"多家媒體標題相同，多為轉載同一通訊稿，不算獨立交叉確認","單一權威來源":"僅中央社或 BBC 報導","待交叉確認":"目前僅單一來源，尚未有其他媒體報導同一事件","社群分享":"PTT 社群貼文，未經新聞交叉確認，內容以原文為準","出版社資訊":"出版社官方新書資訊，未經新聞交叉確認，內容以原文為準"}[s.level]||"")}</div>
     ${timelineTitle(s)&&(s.timeline_nodes||[]).length?`<h2>${timelineTitle(s)}</h2>
     <div class="timeline">${nodesHtml(s)}</div>`:""}
     <div class="card-actions">
       <button type="button" class="mini-btn" id="copy-link">複製連結</button>
     </div>
-    <a class="read-btn" href="${esc(s.lead_link)}" target="_blank" rel="noopener">閱讀原文（${esc(s.lead_outlet)}）</a>
+    <a class="read-btn" href="${esc(s.lead_link)}" target="_blank" rel="noopener">${s.garden?"原文傳送":"閱讀原文"}（${esc(s.lead_outlet)}）</a>
     ${reportLine(s)}`;
   const dlg = $("detail");
   if(!dlg.open){
@@ -4074,15 +4176,19 @@ function render(){
       || (s.fact_summary||[]).some(f=>f.text.includes(q)||f.outlet.includes(q))
       || (s.timeline_nodes||[]).some(n=>n.text.includes(q)||n.outlets.some(o=>o.includes(q)))
       || s.timeline.some(t=>t.title.includes(q)||t.excerpt.includes(q)||t.outlet.includes(q)));
+  const isGarden = category === "豬包小花園";
   const match = s =>
-    (category==="全部"||s.category===category||s.region===category)
+    (isGarden ? !!s.garden
+      : !s.garden && (category==="全部"||s.category===category||s.region===category))
     && matchSearch(s);
+  $("garden-intro").hidden = !isGarden;
   const isSources = category === "來源透明度";
   $("sources-wrap").hidden = !isSources;
   $("list-title").style.display = isSources ? "none" : "";
   $("list").style.display = isSources ? "none" : "";
   $("main-more").style.display = isSources ? "none" : "";
   if(isSources){
+    $("garden-intro").hidden = true;
     $("breaking-wrap").style.display = "none";
     $("pending-wrap").style.display = "none";
     renderSources();
@@ -4098,16 +4204,20 @@ function render(){
   if(category === "每日精選"){
     filteredMain = (DATA.daily_top||[]).filter(matchSearch);
     filteredPending = [];
+  }else if(isGarden){
+    filteredMain = DATA.stories.filter(match);
+    filteredPending = [];
   }else{
     filteredMain = DATA.stories.filter(s=>s.level!=="待交叉確認" && match(s));
     filteredPending = DATA.stories.filter(s=>s.level==="待交叉確認" && match(s));
   }
   $("pending-wrap").style.display =
-    category==="每日精選" ? "none" : "";
+    (category==="每日精選" || isGarden) ? "none" : "";
   $("list").innerHTML = filteredMain.length
     ? filteredMain.slice(0, mainCount).map((s,i)=>card(s,false,i)).join("")
     : "<p class='meta'>" + (
         category==="每日精選" ? "今日尚無精選新聞，請稍後再來看看。"
+        : isGarden ? "小花園目前沒有新內容，稍後再來看看，或點上方入口逛逛出版社專頁。"
         : "這個分類目前沒有符合條件的新聞。") + "</p>";
   $("pending").innerHTML = filteredPending.length
     ? filteredPending.slice(0, pendingCount).map((s,i)=>card(s,false,i)).join("")
@@ -4258,7 +4368,7 @@ function asstCoverage(s, terms){
 }
 function asstAnswer(q){
   const raw = (q||"").trim();
-  const main = DATA.stories.filter(s=>s.level!=="待交叉確認");
+  const main = DATA.stories.filter(s=>s.level!=="待交叉確認" && !s.garden);
   const byLatest = [...main].sort((a,b)=>
     String(b.latest||"").localeCompare(String(a.latest||"")));
   if(/重要新聞|每日精選|頭條|今天.*(大事|重要)/.test(raw))
@@ -4401,7 +4511,7 @@ $("cat-panel").innerHTML = DROP_CATS.map(c=>{
   const tail = c === "來源透明度"
     ? `<span class="cat-arrow" aria-hidden="true">›</span>`
     : `<span class="cat-count">${DATA.stories.filter(
-        s=>s.level!=="待交叉確認" && (s.category===c || s.region===c)
+        s=>s.level!=="待交叉確認" && (c==="豬包小花園" ? !!s.garden : !s.garden && (s.category===c || s.region===c))
       ).length} 則</span>`;
   return `<button type="button" role="menuitem" data-c="${esc(c)}"
     style="--cat:${CAT_COLORS[c]||"#245bff"}"><span class="cat-name">${esc(c)}</span>${tail}</button>`;
