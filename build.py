@@ -115,7 +115,7 @@ CATEGORY_COLORS = {
     "政治": "#96605c", "經濟": "#8a7440", "社會": "#96704e",
     "科技": "#4e7d86", "健康": "#96687c", "天氣災害": "#55688c",
     "體育": "#5d7d52", "文化": "#7d5f86", "娛樂": "#8f6274",
-    "豬包小花園": "#8a7a5c",
+    "豬包小花園": "#d99a2b",
 }
 
 
@@ -136,7 +136,7 @@ CATEGORY_EN = {
     "政治": "POLITICS", "經濟": "ECONOMY", "社會": "SOCIETY",
     "科技": "TECHNOLOGY", "健康": "HEALTH", "天氣災害": "WEATHER",
     "體育": "SPORTS", "文化": "CULTURE", "娛樂": "ENTERTAINMENT",
-    "豬包小花園": "ZHUBAO GARDEN",
+    "豬包小花園": "HONEY GARDEN",
     "新聞": "NEWS",
 }
 CATEGORY_ICONS = {
@@ -190,13 +190,17 @@ CATEGORY_ICONS = {
              '<path d="M13 25l3.5-11h38L51 25"/>'
              '<path d="M23 15l5 9M35 14.5l5 9.5M47 14.5l4 8"/>'
              '<path d="M28 32l11 6.5L28 45Z"/>'),
-    # 小花園：花朵＋葉子＋書（溫馨，不做恐怖風）
-    "豬包小花園": ('<circle cx="32" cy="22" r="5"/>'
-             '<path d="M32 8a6 6 0 0 1 6 6M46 22a6 6 0 0 1-6 6'
-             'M32 36a6 6 0 0 1-6-6M18 22a6 6 0 0 1 6-6"/>'
-             '<path d="M32 36v14M32 44c-6 0-10-4-10-10 6 0 10 4 10 10Z'
-             'M32 48c6 0 10-4 10-10-6 0-10 4-10 10Z"/>'
-             '<path d="M14 58h36"/>'),
+    # 小花園：原創蜂蜜罐＋蜜蜂＋小花（蜂蜜森林風，不用任何角色圖像）
+    "豬包小花園": ('<path d="M22 26h20l3 26a4 4 0 0 1-4 4H23a4 4 0 0 1-4-4Z"/>'
+             '<path d="M20 26c0-4 5-6 12-6s12 2 12 6c-4 3-8 1-12 3'
+             '-4-2-8 0-12-3Z"/>'
+             '<path d="M27 38c3 2 7 2 10 0M28 47h8"/>'
+             '<circle cx="47" cy="16" r="5"/>'
+             '<path d="M44 12c-4-5-10-5-12-1 3 3 8 3 12 1Z'
+             'M50 12c4-5 10-5 12-1-3 3-8 3-12 1Z"/>'
+             '<path d="M44.5 14.5v3M49.5 14.5v3"/>'
+             '<circle cx="13" cy="44" r="3.2"/>'
+             '<path d="M13 48v8M13 52c-4 0-7-3-7-7 4 0 7 3 7 7Z"/>'),
     # 報紙（ fallback ）
     "新聞": ('<rect x="11" y="13" width="35" height="39" rx="2"/>'
              '<path d="M46 21h6v27a4 4 0 0 1-4 4"/>'
@@ -2993,7 +2997,7 @@ def write_pwa_assets():
     # 離線閱讀：網路優先，成功載入就更新快取；離線時用最後一次
     # 成功載入的頁面（新聞資料內嵌於頁面），介面會標示資料時間。
     (DIST / "sw.js").write_text(
-        "const CACHE='noiz-v17';\n"
+        "const CACHE='noiz-v18';\n"
         "const CORE=['./','index.html','data.json','manifest.webmanifest',"
         "'icons/icon-192.png','icons/icon-512.png',"
         "'icons/apple-touch-icon.png'];\n"
@@ -3567,17 +3571,241 @@ footer{padding:22px 0 44px;color:var(--muted);font-size:.84rem;border-top:1px so
   transition:transform .15s ease,border-color .15s ease,color .15s ease,
   background-color .15s ease}
 .mini-btn:active{transform:scale(.95)}
-/* 豬包小花園：溫馨入口說明＋原文傳送按鈕 */
-.garden-intro{margin:0 0 16px;padding:14px 16px;border:1px solid var(--line);
+/* 豬包小花園：專屬小頁面（頁首＋書籍搜尋＋社群入口）＋原文傳送按鈕。
+   視覺與新聞區有區別（暖色花園調）但沿用全站字體與圓角，不違和。 */
+body.garden-mode{background:linear-gradient(180deg,#f3efe4 0,var(--bg) 340px)}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]) body.garden-mode{
+    background:linear-gradient(180deg,#23211a 0,var(--bg) 340px)}
+}
+:root[data-theme="dark"] body.garden-mode{
+  background:linear-gradient(180deg,#23211a 0,var(--bg) 340px)}
+.garden-page{margin:0 0 20px}
+.garden-back{display:inline-flex;align-items:center;gap:6px;min-height:40px;
+  margin:0 0 10px;padding:4px 14px 4px 10px;border:1px solid var(--line);
+  border-radius:999px;background:var(--card);color:var(--text);
+  font-size:.88rem;font-weight:700;cursor:pointer;
+  transition:border-color .15s,color .15s,transform .15s}
+.garden-back:hover{border-color:#8a7a5c;color:#8a7a5c}
+.garden-back:active{transform:scale(.96)}
+.garden-hero{position:relative;overflow:hidden;border:1px solid #ddd3ba;
+  border-radius:calc(var(--radius) + 6px);padding:26px 22px 22px;
+  background:linear-gradient(150deg,#f7f1de 0,#efe6cf 55%,#e6ddc4 100%);
+  color:#3d3627}
+.garden-hero-art{position:absolute;right:-8px;bottom:-14px;width:min(46%,260px);
+  opacity:.9;pointer-events:none}
+.garden-hero-en{font-size:.72rem;font-weight:800;letter-spacing:.34em;
+  color:#8a7a5c}
+.garden-hero h2{margin:6px 0 8px;font-size:2rem;line-height:1.15;
+  font-weight:900;letter-spacing:.02em;color:#332c1e}
+.garden-hero p{margin:0;max-width:34em;font-size:.95rem;line-height:1.7;
+  color:#5c5340}
+.garden-search{margin-top:16px;padding:16px;border:1px solid var(--line);
+  border-radius:var(--radius);background:var(--card)}
+.garden-search h3{margin:0 0 4px;font-size:1.02rem;font-weight:850}
+.garden-search .hint{margin:0 0 12px;color:var(--muted);font-size:.86rem;
+  line-height:1.6}
+.garden-search-form{display:flex;gap:8px}
+.garden-search-form input{flex:1;min-width:0;min-height:48px;
+  border:1px solid var(--line);border-radius:999px;background:var(--bg);
+  color:var(--text);padding:8px 18px;font-size:1rem;outline:none}
+.garden-search-form input:focus{border-color:#8a7a5c;
+  box-shadow:0 0 0 3px rgba(138,122,92,.18)}
+.garden-search-form button{flex:none;min-height:48px;padding:8px 22px;
+  border:0;border-radius:999px;background:#6f6248;color:#fff;
+  font-size:.96rem;font-weight:800;cursor:pointer;
+  transition:filter .15s,transform .15s}
+.garden-search-form button:hover{filter:brightness(1.1)}
+.garden-search-form button:active{transform:scale(.96)}
+.garden-search-form button:disabled{opacity:.55;cursor:wait}
+.garden-results{margin-top:14px}
+.garden-results:empty{display:none}
+.garden-results h4{margin:18px 0 8px;font-size:.92rem;font-weight:850;
+  color:var(--text)}
+.garden-results h4:first-child{margin-top:2px}
+.garden-status{color:var(--muted);font-size:.92rem;line-height:1.65}
+.book-card{display:flex;gap:14px;padding:14px;border:1px solid var(--line);
+  border-radius:var(--radius);background:var(--bg);margin-bottom:10px}
+.book-cover{flex:none;width:76px;height:108px;border-radius:8px;
+  object-fit:cover;background:#e9e2cf;border:1px solid var(--line)}
+.book-cover-ph{display:flex;align-items:center;justify-content:center;
+  color:#8a7a5c;font-size:.72rem;font-weight:800;letter-spacing:.12em;
+  text-align:center;padding:6px}
+.book-main{min-width:0;flex:1}
+.book-title{font-weight:850;font-size:1.02rem;line-height:1.45}
+.book-sub{color:var(--muted);font-size:.86rem;margin-top:2px;line-height:1.5}
+.book-meta{margin-top:7px;font-size:.88rem;line-height:1.75;color:var(--text)}
+.book-meta .k{color:var(--muted);font-weight:700;margin-right:6px}
+.book-future{display:inline-block;padding:1px 9px;border-radius:999px;
+  background:#6f6248;color:#fff;font-size:.76rem;font-weight:800;
+  vertical-align:1px;margin-left:6px}
+.book-desc{margin-top:7px;color:var(--muted);font-size:.9rem;line-height:1.7}
+.book-src{margin-top:8px;color:var(--muted);font-size:.78rem}
+.book-src a{color:#6f6248;font-weight:700}
+.garden-hit{display:block;padding:11px 14px;border:1px solid var(--line);
+  border-radius:var(--radius);background:var(--bg);margin-bottom:8px;
+  color:var(--text);text-decoration:none}
+.garden-hit:hover{border-color:#8a7a5c}
+.garden-hit .t{font-weight:750;line-height:1.5}
+.garden-hit .m{color:var(--muted);font-size:.8rem;margin-top:3px}
+.store-links{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));
+  gap:8px}
+.store-links a{display:flex;flex-direction:column;gap:2px;padding:11px 14px;
+  border:1px solid var(--line);border-radius:var(--radius);
+  background:var(--bg);color:var(--text);text-decoration:none;
+  transition:border-color .15s,transform .15s}
+.store-links a:hover{border-color:#8a7a5c}
+.store-links a:active{transform:scale(.98)}
+.store-links .s{font-weight:800;font-size:.94rem}
+.store-links .d{color:var(--muted);font-size:.78rem}
+.garden-social{margin-top:16px;padding:16px;border:1px solid var(--line);
   border-radius:var(--radius);background:var(--card);color:var(--muted);
   font-size:.9rem;line-height:1.65}
-.garden-intro strong{color:var(--text)}
+.garden-social h3{margin:0 0 4px;font-size:1.02rem;font-weight:850;
+  color:var(--text)}
 .garden-links{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-.garden-links a{display:inline-flex;align-items:center;min-height:36px;
+.garden-links a{display:inline-flex;align-items:center;min-height:40px;
   padding:4px 14px;border:1px solid var(--line);border-radius:999px;
-  color:var(--text);text-decoration:none;font-size:.86rem;font-weight:650;
+  color:var(--text);text-decoration:none;font-size:.88rem;font-weight:650;
   background:var(--bg);transition:border-color .15s,color .15s}
-.garden-links a:hover{border-color:var(--accent);color:var(--accent)}
+.garden-links a:hover{border-color:#8a7a5c;color:#8a7a5c}
+@media (max-width:640px){
+  .garden-hero{padding:22px 18px 20px}
+  .garden-hero h2{font-size:1.7rem}
+  .garden-hero-art{width:150px;opacity:.55}
+  .garden-hero p{max-width:78%}
+  .garden-search,.garden-social{padding:14px}
+  .garden-search-form button{padding:8px 18px}
+  .book-card{gap:11px;padding:12px}
+  .book-cover{width:62px;height:88px}
+  .store-links{grid-template-columns:1fr 1fr}
+}
+/* 蜂蜜森林可愛風（原創蜂蜜罐/蜜蜂/森林元素，暖黃＋紅色小點綴，
+   不使用任何角色圖像或商標圖案）：圓潤字體感、蜂蜜滴邊、圓角卡片。 */
+.garden-page,body.garden-mode #list,body.garden-mode #list-title{
+  font-family:ui-rounded,"SF Pro Rounded","Baloo 2","jf-openhuninn",
+  "Noto Sans TC","PingFang TC",system-ui,sans-serif}
+body.garden-mode{
+  background:
+    radial-gradient(rgba(217,154,43,.14) 1.6px,transparent 2.2px) 0 0/22px 22px,
+    linear-gradient(180deg,#fdf3d7 0,var(--bg) 380px)}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]) body.garden-mode{
+    background:
+      radial-gradient(rgba(242,182,60,.10) 1.6px,transparent 2.2px) 0 0/22px 22px,
+      linear-gradient(180deg,#2b2415 0,var(--bg) 380px)}}
+:root[data-theme="dark"] body.garden-mode{
+  background:
+    radial-gradient(rgba(242,182,60,.10) 1.6px,transparent 2.2px) 0 0/22px 22px,
+    linear-gradient(180deg,#2b2415 0,var(--bg) 380px)}
+.garden-hero{border:2px solid #f0cf8a;border-radius:28px;
+  background:
+    radial-gradient(circle at 88% 12%,rgba(255,255,255,.75),transparent 42%),
+    linear-gradient(150deg,#fff6da 0,#ffe9ae 52%,#ffd97a 100%);
+  box-shadow:0 10px 28px rgba(185,122,30,.16)}
+.garden-hero::before{content:"";position:absolute;top:0;left:0;right:0;
+  height:14px;pointer-events:none;
+  background:
+    radial-gradient(circle at 18px -4px,#f2b63c 13px,transparent 14px) 0 0/52px 18px repeat-x,
+    linear-gradient(180deg,#f2b63c 6px,transparent 6px)}
+.garden-hero-en{color:#c94f4f}
+.garden-hero h2{color:#5a3d10}
+.garden-hero p{color:#7a5a24}
+.garden-back{border:2px solid #f0cf8a;background:#fff8e6;color:#7a5210}
+.garden-back:hover{border-color:#c94f4f;color:#c94f4f}
+.garden-search,.garden-social{border:2px solid #f0d9a0;border-radius:24px;
+  background:color-mix(in srgb,var(--card) 88%,#ffedb8)}
+.garden-search h3::before{content:"🍯 "}
+.garden-social h3::before{content:"🐝 "}
+.garden-search-form input{border:2px solid #f0cf8a;background:var(--card)}
+.garden-search-form input:focus{border-color:#f2b63c;
+  box-shadow:0 0 0 4px rgba(242,182,60,.25)}
+.garden-search-form button{background:#f2b63c;color:#5a3d10;
+  box-shadow:0 4px 0 #c98a1e}
+.garden-search-form button:hover{background:#ffc44d;filter:none}
+.garden-search-form button:active{transform:translateY(3px);
+  box-shadow:0 1px 0 #c98a1e}
+.book-card,.garden-hit,.store-links a{border:2px solid #f0d9a0;
+  border-radius:20px;background:color-mix(in srgb,var(--card) 90%,#ffedb8)}
+.book-cover{background:#ffedb8;border-color:#f0cf8a;border-radius:12px}
+.book-cover-ph{color:#b97a1e}
+.book-future{background:#c94f4f}
+.book-src a{color:#b97a1e}
+.store-links a:hover,.garden-hit:hover{border-color:#f2b63c;
+  transform:translateY(-1px)}
+.garden-links a{border:2px solid #f0d9a0;background:#fff8e6;color:#7a5210}
+.garden-links a:hover{border-color:#c94f4f;color:#c94f4f}
+body.garden-mode #list-title{color:#b97a1e}
+body.garden-mode #list-title::before{content:"🌼 "}
+body.garden-mode .card{border:2px solid #f0d9a0;border-radius:24px;
+  background:color-mix(in srgb,var(--card) 90%,#ffedb8)}
+body.garden-mode .thumb-ph{
+  background:
+    radial-gradient(circle at 88% 8%,rgba(255,255,255,.35),transparent 46%),
+    radial-gradient(rgba(255,255,255,.35) 1.6px,transparent 2.2px) 0 0/18px 18px,
+    linear-gradient(var(--ph-angle,135deg),#f7c65c 0%,#eda93a 55%,#d98f24 100%);
+  color:#5a3d10}
+body.garden-mode .thumb-ph-icon{color:rgba(90,61,16,.55);
+  fill:rgba(255,248,230,.35)}
+body.garden-mode .thumb-ph-brand,body.garden-mode .thumb-ph-cat{
+  color:#5a3d10;text-shadow:none}
+body.garden-mode .thumb-ph-issue,body.garden-mode .thumb-ph-en{
+  color:rgba(90,61,16,.72)}
+body.garden-mode .thumb-ph-frame{border-color:rgba(90,61,16,.25);
+  border-radius:14px}
+body.garden-mode .garden-go{border:2px solid #f0cf8a;background:#fff8e6;
+  color:#7a5210;font-weight:800}
+body.garden-mode .garden-go:hover{border-color:#c94f4f;color:#c94f4f}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]) .garden-search,
+  :root:not([data-theme="light"]) .garden-social,
+  :root:not([data-theme="light"]) body.garden-mode .card{
+    border-color:#5a471f}}
+:root[data-theme="dark"] .garden-search,
+:root[data-theme="dark"] .garden-social,
+:root[data-theme="dark"] body.garden-mode .card{border-color:#5a471f}
+/* 全屏專屬畫面：進入小花園後隱藏新聞頁首/工具列/頁尾/小助手，
+   只留花園自己的背景、頁首、搜尋、連結與書訊列表，像另一個小空間。 */
+body.garden-mode header,body.garden-mode .sticky-bar,body.garden-mode footer,
+body.garden-mode #asst-fab,body.garden-mode #asst-panel,
+body.garden-mode #back-top,body.garden-mode .offline-banner,
+body.garden-mode #breaking-wrap,body.garden-mode #pending-wrap{
+  display:none!important}
+body.garden-mode{min-height:100dvh;background-attachment:fixed}
+body.garden-mode::before{content:"";position:fixed;left:0;right:0;bottom:0;
+  height:190px;pointer-events:none;z-index:0;opacity:.55;
+  background:
+    radial-gradient(ellipse 340px 150px at 8% 115%,#a9bd93 62%,transparent 63%),
+    radial-gradient(ellipse 420px 180px at 52% 122%,#93ad7d 62%,transparent 63%),
+    radial-gradient(ellipse 360px 160px at 94% 115%,#b5c69e 62%,transparent 63%)}
+body.garden-mode main{position:relative;z-index:1;display:flex;
+  flex-direction:column;padding-top:22px;padding-bottom:72px;
+  min-height:100dvh}
+body.garden-mode .garden-page{order:1}
+body.garden-mode #list-title{order:2;margin-top:26px}
+body.garden-mode #list{order:3}
+body.garden-mode #main-more{order:4}
+body.garden-mode #sources-wrap{order:5}
+@keyframes garden-in{from{opacity:0;transform:translateY(26px) scale(.985)}
+  to{opacity:1;transform:none}}
+@keyframes garden-list-in{from{opacity:0;transform:translateY(18px)}
+  to{opacity:1;transform:none}}
+body.garden-mode .garden-page{animation:garden-in .5s cubic-bezier(.2,.8,.25,1) both}
+body.garden-mode #list-title,body.garden-mode #list{
+  animation:garden-list-in .55s .12s cubic-bezier(.2,.8,.25,1) both}
+body.garden-leaving .garden-page,body.garden-leaving #list-title,
+body.garden-leaving #list,body.garden-leaving #main-more{
+  opacity:0;transform:translateY(16px) scale(.99);
+  transition:opacity .26s ease,transform .26s ease}
+@media (prefers-reduced-motion:reduce){
+  body.garden-mode .garden-page,body.garden-mode #list-title,
+  body.garden-mode #list{animation:none}
+  body.garden-leaving .garden-page,body.garden-leaving #list-title,
+  body.garden-leaving #list,body.garden-leaving #main-more{transition:none}}
+@media (max-width:640px){
+  body.garden-mode main{padding-top:16px}
+  body.garden-mode::before{height:130px}
+}
 .garden-go{display:inline-flex;align-items:center;gap:5px;margin-top:8px;
   min-height:34px;padding:3px 13px;border:1px solid var(--line);
   border-radius:999px;color:var(--text);text-decoration:none;
@@ -3826,19 +4054,48 @@ h2{margin:18px 0 10px}
 <main>
 <section id="breaking-wrap"><h2>重要新聞快報</h2><div id="breaking"></div></section>
 <h2 id="list-title">最新新聞</h2>
-<section class="garden-intro" id="garden-intro" hidden>
-<strong>豬包小花園</strong>：恐怖小說上架資訊、書評與社群分享的小角落。
-內容來自 PTT marvel 恐怖板、Book 書籍板與獨步文化「恠」書系的公開
-來源，每 30 分鐘自動更新；標示為社群分享／出版社資訊，不做新聞交叉
-確認，也不進每日精選與快報。IG／FB 貼文無法在靜態網站合法自動抓取，
-想看出版社社群最新消息，點下面入口過去：
+<section class="garden-page" id="garden-page" hidden aria-label="豬包小花園">
+<button type="button" class="garden-back" id="garden-back"><span aria-hidden="true">←</span>回新聞首頁</button>
+<div class="garden-hero">
+<svg class="garden-hero-art" viewBox="0 0 260 160" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<g stroke="#8a6a3b" stroke-width="2.5"><path d="M28 150V86M16 108l12-18 12 18M20 92l8-12 8 12" fill="#a9bd93"/><path d="M232 150V78M218 102l14-20 14 20M222 86l10-14 10 14" fill="#93ad7d"/></g>
+<path d="M6 152h248" stroke="#c98a1e" stroke-width="3"/>
+<g><path d="M96 78h68l8 58a10 10 0 0 1-10 11h-64a10 10 0 0 1-10-11Z" fill="#f7c65c" stroke="#b97a1e" stroke-width="3"/>
+<path d="M92 78c0-12 17-18 38-18s38 6 38 18c-10 8-20 2-30 8-8 5-14-2-24-2-8 0-14 2-22-6Z" fill="#ffdf8e" stroke="#b97a1e" stroke-width="3"/>
+<path d="M118 84v16a7 7 0 0 0 14 0V88" fill="#ffdf8e" stroke="#b97a1e" stroke-width="2.5"/>
+<rect x="108" y="108" width="44" height="26" rx="8" fill="#fff8e6" stroke="#c94f4f" stroke-width="2.5"/>
+<text x="130" y="126" text-anchor="middle" font-size="15" font-weight="800" fill="#c94f4f" stroke="none">蜂蜜</text></g>
+<g stroke="#5a3d10" stroke-width="2"><ellipse cx="66" cy="48" rx="13" ry="10" fill="#ffd94d"/><path d="M61 39v18M70 39v18"/><ellipse cx="58" cy="34" rx="10" ry="6" fill="#ffffff" opacity=".85" transform="rotate(-24 58 34)"/><ellipse cx="74" cy="34" rx="10" ry="6" fill="#ffffff" opacity=".85" transform="rotate(24 74 34)"/><circle cx="57" cy="46" r="1.8" fill="#5a3d10" stroke="none"/><path d="M52 52q4 3 8 0" fill="none"/></g>
+<g stroke="#5a3d10" stroke-width="1.8"><ellipse cx="196" cy="40" rx="10" ry="8" fill="#ffd94d"/><path d="M192 33v14M199 33v14"/><ellipse cx="189" cy="28" rx="8" ry="5" fill="#ffffff" opacity=".85" transform="rotate(-24 189 28)"/><ellipse cx="203" cy="28" rx="8" ry="5" fill="#ffffff" opacity=".85" transform="rotate(24 203 28)"/></g>
+<path d="M40 66q14-12 28-4M178 62q12-10 24-3" stroke="#c98a1e" stroke-width="2" stroke-dasharray="1 7"/>
+<g><circle cx="52" cy="128" r="6" fill="#e58aa0"/><circle cx="42" cy="136" r="6" fill="#f2b8c6"/><circle cx="62" cy="136" r="6" fill="#f2b8c6"/><circle cx="52" cy="135" r="4" fill="#ffe08a"/><path d="M52 142v10" stroke="#7d9b63" stroke-width="2.5"/></g>
+<g><circle cx="208" cy="126" r="6" fill="#c94f4f"/><circle cx="198" cy="134" r="6" fill="#e58a8a"/><circle cx="218" cy="134" r="6" fill="#e58a8a"/><circle cx="208" cy="133" r="4" fill="#ffe08a"/><path d="M208 140v12" stroke="#7d9b63" stroke-width="2.5"/></g>
+<circle cx="130" cy="26" r="15" fill="#fff0b8"/>
+</svg>
+<div class="garden-hero-en">HONEY FOREST GARDEN</div>
+<h2>豬包小花園</h2>
+<p>這是豬包自己的蜂蜜小花園：恐怖小說的新書上架、書評和社群分享都種在這裡，慢慢逛，看到喜歡的書就查查看哪裡買得到。🍯</p>
+</div>
+<div class="garden-search">
+<h3>查一本書</h3>
+<p class="hint">輸入書名，幫你整理作者、出版社、出版日期與簡介，並附上各書店的查詢入口。資料來自 Google Books、Open Library 與站內花園貼文。</p>
+<form class="garden-search-form" id="garden-search-form">
+<input id="garden-book-q" type="search" placeholder="輸入書名，例如：殘穢" aria-label="輸入書名查詢" autocomplete="off" enterkeyhint="search">
+<button type="submit" id="garden-book-btn">查詢</button>
+</form>
+<div class="garden-results" id="garden-results" aria-live="polite"></div>
+</div>
+<div class="garden-social">
+<h3>社群入口</h3>
+書訊與書評來自 PTT marvel 恐怖板、Book 書籍板與獨步文化「恠」書系的公開來源，每 30 分鐘自動更新，標示為社群分享／出版社資訊，不做新聞交叉確認。IG／FB 貼文無法在靜態網站合法自動抓取，想看出版社社群最新消息，點下面入口過去：
 <div class="garden-links">
 <a href="https://www.facebook.com/ffoundation" target="_blank" rel="noopener">奇幻基地 FB</a>
 <a href="https://www.instagram.com/ffoundation_book/" target="_blank" rel="noopener">奇幻基地 IG</a>
 <a href="https://www.facebook.com/APEXPRESS" target="_blank" rel="noopener">獨步文化 FB</a>
 <a href="https://www.ptt.cc/bbs/marvel/index.html" target="_blank" rel="noopener">PTT marvel 恐怖板</a>
 <a href="https://www.books.com.tw/web/books_bmidm_0110/" target="_blank" rel="noopener">博客來恐怖／驚悚小說</a>
-</div></section>
+</div></div>
+</section>
 <div id="list">__INITIAL_CARDS__</div>
 <div class="load-more" id="main-more">
   <button type="button" id="main-more-btn">載入更多</button>
@@ -3931,7 +4188,7 @@ function fmt(iso){ if(!iso) return ""; const d=new Date(iso);
 const CAT_COLORS = {"台灣":"#4a7a64","國際":"#4a6396","兩岸":"#6a5f8a",
   "政治":"#96605c","經濟":"#8a7440","社會":"#96704e","科技":"#4e7d86",
   "健康":"#96687c","天氣災害":"#55688c","體育":"#5d7d52","文化":"#7d5f86",
-  "娛樂":"#8f6274","豬包小花園":"#8a7a5c","來源透明度":"#6f7278"};
+  "娛樂":"#8f6274","豬包小花園":"#d99a2b","來源透明度":"#6f7278"};
 function catColor(s){ return CAT_COLORS[s.category] || CAT_COLORS[s.region] || "#245bff"; }
 function catLabel(s){ return s.category || s.region || "新聞"; }
 const CAT_ART = __CAT_ART_JSON__;
@@ -4181,14 +4438,16 @@ function render(){
     (isGarden ? !!s.garden
       : !s.garden && (category==="全部"||s.category===category||s.region===category))
     && matchSearch(s);
-  $("garden-intro").hidden = !isGarden;
+  $("garden-page").hidden = !isGarden;
+  document.body.classList.toggle("garden-mode", isGarden);
   const isSources = category === "來源透明度";
   $("sources-wrap").hidden = !isSources;
   $("list-title").style.display = isSources ? "none" : "";
   $("list").style.display = isSources ? "none" : "";
   $("main-more").style.display = isSources ? "none" : "";
   if(isSources){
-    $("garden-intro").hidden = true;
+    $("garden-page").hidden = true;
+    document.body.classList.remove("garden-mode");
     $("breaking-wrap").style.display = "none";
     $("pending-wrap").style.display = "none";
     renderSources();
@@ -4196,7 +4455,8 @@ function render(){
   }
   $("list-title").textContent =
     category==="每日精選" ? "每日精選（近 24 小時）"
-    : category==="全部" ? "最新新聞" : category;
+    : category==="全部" ? "最新新聞"
+    : isGarden ? "書訊與書評" : category;
   const br = DATA.breaking.filter(match);
   const showBreaking = br.length && category==="全部" && !q;
   $("breaking-wrap").style.display = showBreaking ? "" : "none";
@@ -4254,7 +4514,9 @@ function renderAnimated(scrollToList){
   const doRender = ()=>{
     try{ render(); markLoadedImages(); }
     finally{ zones.forEach(z=>z.classList.remove("list-switching")); }
-    if(scrollToList){
+    if(scrollToList && category === "豬包小花園"){
+      window.scrollTo({top:0, behavior: reduce ? "auto" : "smooth"});
+    }else if(scrollToList){
       const bar = document.querySelector(".sticky-bar");
       const target = $("list-title").getBoundingClientRect().top
         + window.scrollY - (bar ? bar.offsetHeight + 14 : 90);
@@ -4529,12 +4791,29 @@ function syncTabs(){
   gs.textContent = category === "來源透明度" ? "收回驗證方法" : "驗證方法";
   gs.setAttribute("aria-expanded", category === "來源透明度" ? "true" : "false");
 }
+let gardenLeaving = false;
 function setCategory(c){
-  if(c === category){ closeCatPanel(); return; }
-  category = c;
-  syncTabs();
-  closeCatPanel();
-  renderAnimated(true);
+  if(c === category || gardenLeaving){ closeCatPanel(); return; }
+  const apply = ()=>{
+    category = c;
+    syncTabs();
+    closeCatPanel();
+    renderAnimated(true);
+  };
+  // 離開小花園：先淡出花園畫面再切回新聞（進花園由 garden-in 動畫進場）
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if(category === "豬包小花園" && c !== "豬包小花園" && !reduce){
+    gardenLeaving = true;
+    document.body.classList.add("garden-leaving");
+    setTimeout(()=>{
+      document.body.classList.remove("garden-leaving");
+      gardenLeaving = false;
+      apply();
+      window.scrollTo({top:0, behavior:"auto"});
+    }, 270);
+    return;
+  }
+  apply();
 }
 function closeCatPanel(){
   $("cat-panel").classList.remove("open");
@@ -4577,6 +4856,189 @@ $("q").addEventListener("input",()=>{
   clearTimeout(searchTimer);
   searchTimer = setTimeout(()=>renderAnimated(false), 180);
 });
+// == garden-book-search-start ==
+// 豬包小花園書籍搜尋（瀏覽器端、免費公開 API、免金鑰）：
+// Google Books + Open Library 整理書目資訊，站內花園貼文同步比對，
+// 並附各書店/PTT 搜尋入口查售價與庫存。查不到就誠實顯示。
+function bookStoreLinks(q){
+  const e = encodeURIComponent(q);
+  return [
+    ["博客來", "查詢售價與庫存",
+     "https://search.books.com.tw/search/query/key/" + e + "/cat/all"],
+    ["誠品線上", "查詢售價與庫存",
+     "https://www.eslite.com/Search?keyword=" + e],
+    ["momo 購物", "查詢售價與庫存",
+     "https://m.momoshop.com.tw/search.momo?searchKeyword=" + e + "&searchType=1"],
+    ["讀冊生活", "新書與二手書",
+     "https://www.taaze.tw/rwd_searchResult.html?keyType%5B%5D=0&keyword%5B%5D=" + e],
+    ["PTT marvel 恐怖板", "搜尋書評與討論",
+     "https://www.ptt.cc/bbs/marvel/search?q=" + e],
+    ["PTT Book 書籍板", "搜尋書評與討論",
+     "https://www.ptt.cc/bbs/Book/search?q=" + e],
+  ];
+}
+function bookDateInfo(raw){
+  if(!raw) return null;
+  const m = String(raw).match(/^(\d{4})(?:-(\d{1,2}))?(?:-(\d{1,2}))?/);
+  if(!m) return {label:String(raw), future:false};
+  const y = Number(m[1]), mo = m[2] ? Number(m[2]) : null,
+        d = m[3] ? Number(m[3]) : null;
+  const label = y + " 年" + (mo ? " " + mo + " 月" : "") + (d ? " " + d + " 日" : "");
+  const when = new Date(y, (mo||12)-1, d||28);
+  return {label, future: when > new Date()};
+}
+function normBookKey(s){
+  return (s||"").toLowerCase().replace(/[\s　:：,，.。!！?？\-—_()（）【】「」『』]/g,"");
+}
+async function fetchJsonTimeout(url, ms){
+  const ctl = new AbortController();
+  const timer = setTimeout(()=>ctl.abort(), ms || 9000);
+  try{
+    const r = await fetch(url, {signal:ctl.signal});
+    if(!r.ok) throw new Error("HTTP " + r.status);
+    return await r.json();
+  }finally{ clearTimeout(timer); }
+}
+async function searchGoogleBooks(q){
+  const url = "https://www.googleapis.com/books/v1/volumes?q="
+    + encodeURIComponent("intitle:" + q)
+    + "&maxResults=8&printType=books&orderBy=relevance";
+  const data = await fetchJsonTimeout(url);
+  return (data.items||[]).map(it=>{
+    const v = it.volumeInfo || {};
+    const isbn = (v.industryIdentifiers||[])
+      .map(x=>x.identifier).filter(Boolean)[0] || "";
+    const price = it.saleInfo && it.saleInfo.listPrice
+      ? it.saleInfo.listPrice.amount + " " + (it.saleInfo.listPrice.currencyCode||"")
+      : "";
+    return {title:v.title||"", subtitle:v.subtitle||"",
+      authors:v.authors||[], publisher:v.publisher||"",
+      date:v.publishedDate||"", desc:v.description||"",
+      cover:((v.imageLinks||{}).thumbnail||"").replace(/^http:/,"https:"),
+      isbn, price, link:v.infoLink||"", source:"Google Books"};
+  }).filter(b=>b.title);
+}
+async function searchOpenLibrary(q){
+  const url = "https://openlibrary.org/search.json?title="
+    + encodeURIComponent(q)
+    + "&limit=8&fields=title,subtitle,author_name,publisher,"
+    + "first_publish_year,publish_date,cover_i,isbn,key";
+  const data = await fetchJsonTimeout(url);
+  return (data.docs||[]).map(d=>({
+    title:d.title||"", subtitle:d.subtitle||"",
+    authors:d.author_name||[],
+    publisher:(d.publisher||[])[0]||"",
+    date:d.first_publish_year ? String(d.first_publish_year)
+      : ((d.publish_date||[])[0]||""),
+    desc:"", cover:d.cover_i
+      ? "https://covers.openlibrary.org/b/id/" + d.cover_i + "-M.jpg" : "",
+    isbn:(d.isbn||[])[0]||"", price:"",
+    link:d.key ? "https://openlibrary.org" + d.key : "",
+    source:"Open Library",
+  })).filter(b=>b.title);
+}
+function bookScore(b, q){
+  const t = normBookKey(b.title), k = normBookKey(q);
+  if(!k) return 0;
+  if(t === k) return 100;
+  if(t.startsWith(k)) return 80;
+  if(t.includes(k)) return 60;
+  if(k.includes(t) && t.length >= 2) return 40;
+  return 0;
+}
+function mergeBooks(lists, q){
+  const seen = new Map();
+  for(const b of lists.flat()){
+    if(bookScore(b,q) === 0) continue;
+    const key = normBookKey(b.title) + "|"
+      + normBookKey((b.authors||[])[0]||"");
+    const prev = seen.get(key);
+    if(!prev){ seen.set(key, b); continue; }
+    // 同一本書合併兩邊資料：缺的欄位互補，來源都標示
+    for(const f of ["subtitle","publisher","date","desc","cover","isbn","price","link"])
+      if(!prev[f] && b[f]) prev[f] = b[f];
+    if(!prev.authors.length && b.authors.length) prev.authors = b.authors;
+    if(!prev.source.includes(b.source)) prev.source += "、" + b.source;
+  }
+  return [...seen.values()]
+    .sort((a,b)=>bookScore(b,q)-bookScore(a,q)
+      || (b.desc?1:0)-(a.desc?1:0))
+    .slice(0,6);
+}
+function gardenSiteHits(q){
+  const k = q.toLowerCase();
+  return DATA.stories.filter(s=>s.garden && (
+    s.title.toLowerCase().includes(k)
+    || (s.timeline||[]).some(t=>(t.excerpt||"").toLowerCase().includes(k))
+  )).slice(0,6);
+}
+function bookCardHtml(b){
+  const di = bookDateInfo(b.date);
+  const desc = b.desc.length > 240 ? b.desc.slice(0,240) + "…" : b.desc;
+  const rows = [];
+  if(b.authors.length)
+    rows.push(`<div><span class="k">作者</span>${esc(b.authors.join("、"))}</div>`);
+  if(b.publisher)
+    rows.push(`<div><span class="k">出版社</span>${esc(b.publisher)}</div>`);
+  if(di)
+    rows.push(`<div><span class="k">${di.future?"預期出版日期":"出版日期"}</span>${esc(di.label)}${di.future?`<span class="book-future">尚未出版</span>`:""}</div>`);
+  if(b.isbn)
+    rows.push(`<div><span class="k">ISBN</span>${esc(b.isbn)}</div>`);
+  if(b.price)
+    rows.push(`<div><span class="k">定價</span>${esc(b.price)}</div>`);
+  return `<article class="book-card">
+    ${b.cover
+      ? `<img class="book-cover" src="${esc(b.cover)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.outerHTML='<div class=\\'book-cover book-cover-ph\\'>NO COVER</div>'">`
+      : `<div class="book-cover book-cover-ph">NO COVER</div>`}
+    <div class="book-main">
+      <div class="book-title">${esc(b.title)}</div>
+      ${b.subtitle?`<div class="book-sub">${esc(b.subtitle)}</div>`:""}
+      <div class="book-meta">${rows.join("")}</div>
+      ${desc?`<p class="book-desc">${esc(desc)}</p>`:""}
+      <div class="book-src">資料來源：${esc(b.source)}${b.link?`・<a href="${esc(b.link)}" target="_blank" rel="noopener">查看書目頁 ↗</a>`:""}</div>
+    </div></article>`;
+}
+function gardenSearchHtml(q, books, hits, failed){
+  let html = "";
+  if(books.length){
+    html += `<h4>書目資訊（${books.length} 筆）</h4>`
+      + books.map(bookCardHtml).join("");
+  }else{
+    html += `<p class="garden-status">公開書目資料庫（Google Books、Open Library）目前查不到「${esc(q)}」的書目資訊${failed?"（查詢服務暫時無法連線）":""}。可能是新書尚未建檔，或書名用字不同；可以換個書名再查，或直接點下面各書店入口查詢。</p>`;
+  }
+  if(hits.length){
+    html += `<h4>小花園裡的相關貼文（${hits.length} 則）</h4>`
+      + hits.map(s=>`<a class="garden-hit" href="${esc(s.lead_link)}" target="_blank" rel="noopener"><div class="t">${esc(s.title)}</div><div class="m">${esc(s.lead_outlet)}・${esc(s.level)}・${fmt(s.latest)}・原文傳送 ↗</div></a>`).join("");
+  }
+  html += `<h4>到各網站查詢「${esc(q)}」</h4><div class="store-links">`
+    + bookStoreLinks(q).map(([name,note,url])=>
+      `<a href="${esc(url)}" target="_blank" rel="noopener"><span class="s">${esc(name)} ↗</span><span class="d">${esc(note)}</span></a>`).join("")
+    + `</div>`;
+  return html;
+}
+let gardenSearchSeq = 0;
+async function gardenBookSearch(q){
+  const query = (q||"").trim();
+  const box = $("garden-results"), btn = $("garden-book-btn");
+  if(!query){ box.innerHTML = ""; return; }
+  const seq = ++gardenSearchSeq;
+  btn.disabled = true; btn.textContent = "查詢中…";
+  box.innerHTML = `<p class="garden-status">正在幫豬包查「${esc(query)}」…</p>`;
+  const hits = gardenSiteHits(query);
+  const settled = await Promise.allSettled(
+    [searchGoogleBooks(query), searchOpenLibrary(query)]);
+  if(seq !== gardenSearchSeq) return;
+  const lists = settled.filter(r=>r.status==="fulfilled").map(r=>r.value);
+  const failed = settled.every(r=>r.status==="rejected");
+  box.innerHTML = gardenSearchHtml(query, mergeBooks(lists, query), hits, failed);
+  btn.disabled = false; btn.textContent = "查詢";
+}
+$("garden-search-form").addEventListener("submit",e=>{
+  e.preventDefault();
+  gardenBookSearch($("garden-book-q").value);
+});
+$("garden-back").addEventListener("click",()=>setCategory("全部"));
+// == garden-book-search-end ==
 render(); markLoadedImages();
 // 分享連結：#story-<id> 自動打開該則詳情
 (function(){
