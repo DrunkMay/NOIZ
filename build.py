@@ -4446,7 +4446,7 @@ def write_pwa_assets():
     # 離線閱讀：網路優先，成功載入就更新快取；離線時用最後一次
     # 成功載入的頁面（新聞資料內嵌於頁面），介面會標示資料時間。
     (DIST / "sw.js").write_text(
-        "const CACHE='noiz-v22';\n"
+        "const CACHE='noiz-v23';\n"
         "const CORE=['./','index.html','data.json','manifest.webmanifest',"
         "'icons/icon-192.png','icons/icon-512.png',"
         "'icons/apple-touch-icon.png'];\n"
@@ -5268,6 +5268,15 @@ body.garden-mode #list{display:block}
 .garden-ai h4{margin:0 0 8px;color:#7a5210}
 .garden-ai p{margin:0 0 10px;white-space:pre-wrap}
 .garden-ai .ai-note{color:#8a7a5c;font-size:.8rem;margin:8px 0 0}
+.garden-store{margin-top:14px}
+.garden-store summary{cursor:pointer;list-style:none;font-weight:800;
+  color:#7a5210;padding:11px 14px;border:2px solid #f0d9a0;
+  border-radius:14px;background:#fffaf0}
+.garden-store summary::-webkit-details-marker{display:none}
+.garden-store summary::after{content:"▸ 點擊展開";float:right;
+  color:#8a7a5c;font-size:.8rem;font-weight:700}
+.garden-store[open] summary::after{content:"▾ 收合"}
+.garden-store .garden-hit{margin-top:8px}
 .book-dup{display:inline-block;margin-left:8px;padding:1px 9px;
   border:1.5px solid #e8b4b4;border-radius:999px;background:#fff2f2;
   color:#b04a4a;font-size:.74rem;font-weight:800;vertical-align:middle}
@@ -5621,7 +5630,7 @@ h2{margin:18px 0 10px}
 </div>
 <div class="garden-search">
 <h3>查一本書</h3>
-<p class="hint">輸入書名，幫你整理作者、出版社、出版日期與簡介，並附上各書店的查詢入口。書名打不完全也可以，會給相似候選；同名不同作者會全部列出。資料來自 Google Books、Open Library、中文維基百科與站內花園貼文，並附 AI 整理（以原文為準）。</p>
+<p class="hint">輸入書名，幫你整理作者、出版社、出版日期與簡介，並附上各書店的查詢入口。書名打不完全也可以，會給相似候選；同名不同作者會全部列出。資料來自 Google Books、Open Library 與站內花園貼文，並附 AI 整理（以原文為準）。</p>
 <form class="garden-search-form" id="garden-search-form">
 <input id="garden-book-q" type="search" placeholder="輸入書名，例如：殘穢" aria-label="輸入書名查詢" autocomplete="off" enterkeyhint="search">
 <button type="submit" id="garden-book-btn">查詢</button>
@@ -6753,7 +6762,12 @@ function wikiCardHtml(w){
     </div></article>`;
 }
 function gardenSearchHtml(q, books, wiki, hits, failures){
-  let html = "";
+  // 順序：AI 整理（外層置頂）→ 各網站查詢 → 書店即時查詢（收合）
+  // → 書目資訊 → 相關貼文。維基不顯示，僅供 AI 參考。
+  let html = `<h4>到各網站查詢「${esc(q)}」</h4><div class="store-links">`
+    + bookStoreLinks(q).map(([name,note,url])=>
+      `<a href="${esc(url)}" target="_blank" rel="noopener"><span class="s">${esc(name)} ↗</span><span class="d">${esc(note)}</span></a>`).join("")
+    + `</div><div id="garden-store"></div>`;
   const failNote = failures.length
     ? failures.map(f=>f.status===429
         ? `${f.source} 目前查詢限流（暫時查不了，不代表查無此書）`
@@ -6774,18 +6788,10 @@ function gardenSearchHtml(q, books, wiki, hits, failures){
   }else{
     html += `<p class="garden-status">公開書目資料庫（Google Books、Open Library）目前查不到「${esc(q)}」的書目資訊。可能是新書尚未建檔，或書名用字不同；可以換個書名再查，或直接點下面各書店入口查詢。</p>`;
   }
-  if(wiki.length){
-    html += `<h4>維基百科相關條目（${wiki.length} 則）</h4>`
-      + wiki.map(wikiCardHtml).join("");
-  }
   if(hits.length){
     html += `<h4>小花園裡的相關貼文（${hits.length} 則）</h4>`
       + hits.map(s=>`<a class="garden-hit" href="${esc(s.lead_link)}" target="_blank" rel="noopener"><div class="t">${esc(s.title)}</div><div class="m">${esc(s.lead_outlet)}・${esc(s.level)}・${fmt(s.latest)}・原文傳送 ↗</div></a>`).join("");
   }
-  html += `<h4>到各網站查詢「${esc(q)}」</h4><div class="store-links">`
-    + bookStoreLinks(q).map(([name,note,url])=>
-      `<a href="${esc(url)}" target="_blank" rel="noopener"><span class="s">${esc(name)} ↗</span><span class="d">${esc(note)}</span></a>`).join("")
-    + `</div>`;
   return html;
 }
 async function gardenAiSummary(query, books, wiki, seq, kind){
@@ -6822,17 +6828,20 @@ async function gardenAiSummary(query, books, wiki, seq, kind){
       .filter(Boolean)
       .map(t=>`<p>${esc(t).replace(/【([^】]+)】/g,"<strong>【$1】</strong>")}</p>`)
       .join("");
-    const store = (data.storeBooks||[]).length
-      ? `<h4>🛒 書店即時查詢（讀冊生活，出版日期新到舊）</h4>`
+    el.innerHTML = `<h4>🍯 AI 整理（候選書與同名不同作者）</h4>` + paras
+      + `<p class="ai-note">${esc(data.note||"AI 整理，出版日期與價格以書店/出版社原文為準")}</p>`;
+    const storeEl = $("garden-store");
+    if(storeEl && (data.storeBooks||[]).length){
+      storeEl.innerHTML = `<details class="garden-store">`
+        + `<summary>🛒 書店即時查詢（讀冊生活，${data.storeBooks.length} 筆）</summary>`
         + data.storeBooks.map(b=>`<div class="garden-hit"><div class="t">${esc(b.title)}</div>`
           + `<div class="m">${esc([b.author,b.publisher,b.date,b.price?("NT$"+b.price):""].filter(Boolean).join("・"))}`
           + `${b.link?`・<a href="${esc(b.link)}" target="_blank" rel="noopener">原文傳送 ↗</a>`:""}</div></div>`).join("")
-      : "";
-    el.innerHTML = store + `<h4>🍯 AI 整理（候選書與同名不同作者）</h4>` + paras
-      + `<p class="ai-note">${esc(data.note||"AI 整理，出版日期與價格以書店/出版社原文為準")}</p>`;
+        + `</details>`;
+    }
   }catch(err){
     if(seq !== gardenSearchSeq) return;
-    el.innerHTML = `<h4>🍯 AI 整理</h4><p class="garden-status">AI 整理暫時無法使用，先看上面的書目資訊與各書店入口。</p>`;
+    el.innerHTML = `<h4>🍯 AI 整理</h4><p class="garden-status">AI 整理暫時無法使用，先看下面的各網站查詢與書目資訊。</p>`;
   }
 }
 let gardenSearchSeq = 0;
@@ -6855,8 +6864,8 @@ async function gardenBookSearch(q, kind){
   const failures = settled.filter(r=>r.status==="rejected")
     .map(r=>({source:(r.reason&&r.reason.source)||"查詢服務",
               status:r.reason&&r.reason.status}));
-  box.innerHTML = gardenSearchHtml(query, books, wiki, hits, failures)
-    + `<div class="garden-ai" id="garden-ai"><h4>🍯 AI 整理</h4><p class="garden-status">AI 正在幫豬包整理候選書與同名不同作者…</p></div>`;
+  box.innerHTML = `<div class="garden-ai" id="garden-ai"><h4>🍯 AI 整理</h4><p class="garden-status">AI 正在幫豬包整理候選書與同名不同作者…</p></div>`
+    + gardenSearchHtml(query, books, wiki, hits, failures);
   btn.disabled = false; btn.textContent = "查詢";
   gardenAiSummary(query, books, wiki, seq, kind);
 }
