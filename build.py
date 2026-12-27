@@ -4446,7 +4446,7 @@ def write_pwa_assets():
     # 離線閱讀：網路優先，成功載入就更新快取；離線時用最後一次
     # 成功載入的頁面（新聞資料內嵌於頁面），介面會標示資料時間。
     (DIST / "sw.js").write_text(
-        "const CACHE='noiz-v23';\n"
+        "const CACHE='noiz-v24';\n"
         "const CORE=['./','index.html','data.json','manifest.webmanifest',"
         "'icons/icon-192.png','icons/icon-512.png',"
         "'icons/apple-touch-icon.png'];\n"
@@ -5259,15 +5259,41 @@ body.garden-mode #list{display:block}
   cursor:pointer;white-space:nowrap}
 .garden-more:hover{border-color:#c94f4f;color:#c94f4f}
 .garden-empty{color:#8a7a5c;font-size:.9rem;margin:6px 0}
-.garden-hero-img{display:block;width:100%;height:min(300px,52vw);
-  object-fit:cover;object-position:center 38%;border-radius:20px;
-  border:2px solid #f0cf8a;margin:0 0 16px;position:relative;z-index:1}
+/* 小花園頁首緊湊版：文字左、小熊圖右，橫幅不再佔大半版面，
+   標題與下方搜尋盡快露出。 */
+.garden-hero{display:grid;grid-template-columns:minmax(0,1fr) 220px;
+  column-gap:18px;align-items:center;padding:20px 22px;border-radius:24px}
+.garden-hero-art{display:none}
+.garden-hero-en{grid-column:1;grid-row:1}
+.garden-hero h2{grid-column:1;grid-row:2;margin:4px 0 6px;font-size:1.8rem}
+.garden-hero p{grid-column:1;grid-row:3;font-size:.92rem;line-height:1.6}
+.garden-hero-img{display:block;grid-column:2;grid-row:1/4;width:100%;
+  height:168px;object-fit:cover;object-position:center 38%;
+  border-radius:18px;border:2px solid #f0cf8a;margin:0;
+  position:relative;z-index:1}
+.garden-hero:not(:has(.garden-hero-img)){grid-template-columns:minmax(0,1fr)}
+.garden-search{margin-top:12px}
+@media (max-width:640px){
+  .garden-hero{grid-template-columns:minmax(0,1fr) 104px;column-gap:12px;
+    padding:16px;border-radius:22px}
+  .garden-hero-img{height:132px;border-radius:16px}
+  .garden-hero-en{font-size:.62rem;letter-spacing:.22em}
+  .garden-hero h2{font-size:1.45rem;margin:3px 0 5px}
+  .garden-hero p{max-width:none;font-size:.85rem;line-height:1.55}
+}
 .garden-ai{margin-top:14px;padding:14px 16px;border:2px solid #f0d9a0;
   border-radius:18px;background:#fffaf0;color:#5a3d10;line-height:1.75;
   font-size:.93rem}
 .garden-ai h4{margin:0 0 8px;color:#7a5210}
 .garden-ai p{margin:0 0 10px;white-space:pre-wrap}
 .garden-ai .ai-note{color:#8a7a5c;font-size:.8rem;margin:8px 0 0}
+.garden-ai-more{margin-top:4px;border-top:1px dashed #ecd9ac;padding-top:8px}
+.garden-ai-more summary{cursor:pointer;list-style:none;font-weight:800;
+  color:#7a5210;padding:6px 2px}
+.garden-ai-more summary::-webkit-details-marker{display:none}
+.garden-ai-more summary::after{content:"▸";float:right;color:#8a7a5c}
+.garden-ai-more[open] summary::after{content:"▾ 收合";font-size:.8rem;
+  font-weight:700}
 .garden-store{margin-top:14px}
 .garden-store summary{cursor:pointer;list-style:none;font-weight:800;
   color:#7a5210;padding:11px 14px;border:2px solid #f0d9a0;
@@ -6819,16 +6845,28 @@ async function gardenAiSummary(query, books, wiki, seq, kind){
             ? "這是出版社查詢：請整理這家出版社的恐怖/奇幻新書與代表書系；"
             : "書名可能打不完全，請列出可能的候選書（相似書名）；"
               +"同書名不同作者要全部列出並標作者區分；")
+            +"輸出先給【重點】（書名/作者/出版社/出版日期/最新進展），"
+            +"再單獨一行 ===詳細===，之後才寫詳細整理。"
             +"只有明顯不是書籍時才說明。不確定就明說，不要編造出版日期或價格。"})});
       if(!r.ok) throw new Error("HTTP " + r.status);
       data = await r.json();
     }finally{ clearTimeout(timer); }
     if(seq !== gardenSearchSeq || !data || !data.text) throw new Error("no text");
-    const paras = String(data.text).split(/\n{2,}/).map(t=>t.trim())
+    const aiParas = s=>String(s).split(/\n{2,}/).map(t=>t.trim())
       .filter(Boolean)
       .map(t=>`<p>${esc(t).replace(/【([^】]+)】/g,"<strong>【$1】</strong>")}</p>`)
       .join("");
-    el.innerHTML = `<h4>🍯 AI 整理（候選書與同名不同作者）</h4>` + paras
+    // 重點直接顯示，===詳細=== 之後收合點擊展開；解析不到標記退回全文
+    const parts = String(data.text).split(/\n[ \t]*===[ \t]*詳細[ \t]*===[ \t]*(?:\n|$)/);
+    let aiHtml;
+    if(parts.length>=2 && parts[0].trim() && parts.slice(1).join("\n").trim()){
+      aiHtml = aiParas(parts[0])
+        + `<details class="garden-ai-more"><summary>展開詳細整理</summary>`
+        + aiParas(parts.slice(1).join("\n")) + `</details>`;
+    }else{
+      aiHtml = aiParas(String(data.text).replace(/^[ \t]*===[ \t]*詳細[ \t]*===[ \t]*$/gm,""));
+    }
+    el.innerHTML = `<h4>🍯 AI 整理（候選書與同名不同作者）</h4>` + aiHtml
       + `<p class="ai-note">${esc(data.note||"AI 整理，出版日期與價格以書店/出版社原文為準")}</p>`;
     const storeEl = $("garden-store");
     if(storeEl && (data.storeBooks||[]).length){
