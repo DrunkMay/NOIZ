@@ -2847,7 +2847,7 @@ def write_pwa_assets():
     # 離線閱讀：網路優先，成功載入就更新快取；離線時用最後一次
     # 成功載入的頁面（新聞資料內嵌於頁面），介面會標示資料時間。
     (DIST / "sw.js").write_text(
-        "const CACHE='noiz-v7';\n"
+        "const CACHE='noiz-v8';\n"
         "const CORE=['./','index.html','data.json','manifest.webmanifest',"
         "'icons/icon-192.png','icons/icon-512.png',"
         "'icons/apple-touch-icon.png'];\n"
@@ -3360,9 +3360,13 @@ dialog#detail::backdrop{background:rgba(0,0,0,.55);backdrop-filter:blur(4px);
 dialog#detail.closing::backdrop{animation:dialog-out .18s ease both}
 dialog#detail.swipe-back{box-shadow:-18px 0 44px rgba(0,0,0,.30);will-change:transform}
 .detail-inner{padding:24px 28px 30px}
-.detail-close{position:sticky;top:0;float:right;border:1px solid var(--line);
+/* 關閉鈕獨佔圖片上方一列（正常流排版、右對齊），不浮動壓在圖片上，
+   也不會超出畫面；捲動時 sticky 停在頂部內側，隨時可按。 */
+.detail-close{position:sticky;top:10px;display:flex;align-items:center;
+  justify-content:center;margin:0 0 12px auto;border:1px solid var(--line);
   background:var(--card);color:var(--text);border-radius:999px;width:44px;height:44px;
-  font-size:1.05rem;cursor:pointer;z-index:2}
+  flex:none;font-size:1.05rem;line-height:1;cursor:pointer;z-index:5;
+  box-shadow:0 4px 14px rgba(0,0,0,.12)}
 .detail-close:hover{border-color:var(--accent);color:var(--accent)}
 .detail-img-wrap{aspect-ratio:16/9;border-radius:14px;overflow:hidden;
   background:linear-gradient(135deg,var(--accent-soft),var(--line))}
@@ -3402,30 +3406,33 @@ h2{margin:18px 0 10px}
      摘要省略（詳情看完整），時間線展開縮成右下小字連結。
      目標一屏約 5-6 則，卡片觸控高度約 112px。 */
   #list,#pending,#breaking{gap:10px}
-  .card{display:grid;grid-template-columns:92px minmax(0,1fr);
+  /* 第三欄專門預留給「展開事件發展脈絡」連結：來源行與展開連結
+     各佔一格、正常流排版，來源過長時在自己格內省略，永不重疊。 */
+  .card{display:grid;grid-template-columns:92px minmax(0,1fr) auto;
     grid-template-rows:auto auto auto;column-gap:12px;row-gap:2px;
     align-items:start;padding:10px 12px 10px 10px;position:relative}
   .thumb-btn{grid-column:1;grid-row:1/span 3;width:92px;height:92px;
     aspect-ratio:auto;border-radius:10px;align-self:start}
   .thumb{aspect-ratio:auto;border-radius:10px}
-  .card-top{grid-column:2;grid-row:1;display:flex;align-items:center;
+  .card-top{grid-column:2/-1;grid-row:1;display:flex;align-items:center;
     flex-wrap:nowrap;overflow:hidden;white-space:nowrap;line-height:1.3}
   .card .badge{font-size:.66rem;height:20px;padding:0 7px;margin-right:6px;flex:none}
   .card .cat-label{height:20px;padding:0 6px;line-height:1}
   .card-top .meta{min-height:20px}
   .card .meta{font-size:.76rem;overflow:hidden;text-overflow:ellipsis}
-  .card .title{grid-column:2;grid-row:2;font-size:1rem}
+  .card .title{grid-column:2/-1;grid-row:2;font-size:1rem;min-width:0}
   .card .title-btn{min-height:0;padding:1px 0;line-height:1.38}
   .card .title a{min-height:0;line-height:1.38}
-  .card .meta-src{grid-column:2;grid-row:3;line-height:1.35;
-    padding-right:118px}
+  .card .meta-src{grid-column:2;grid-row:3;line-height:1.35;min-width:0;
+    align-self:center}
+  .card:not(:has(details)) .meta-src{grid-column:2/-1}
   .card .excerpt{display:none}
   .card .card-spacer{display:none}
-  .card details{position:absolute;right:10px;bottom:4px;margin:0;padding:0}
-  .card details[open]{position:static;grid-column:1/-1;grid-row:4;
-    margin-top:6px}
-  .card details>summary{min-height:32px;font-size:.76rem;font-weight:650;
-    gap:4px;padding:2px 0 2px 6px}
+  .card details{grid-column:3;grid-row:3;align-self:center;justify-self:end;
+    margin:0;padding:0;min-width:0}
+  .card details[open]{grid-column:1/-1;grid-row:4;margin-top:6px}
+  .card details>summary{min-height:28px;font-size:.76rem;font-weight:650;
+    gap:4px;padding:2px 0 2px 2px;white-space:nowrap}
   .card details>summary .chev{width:6px;height:6px;margin-left:0}
   /* 小縮圖內的佔位封面縮放：隱藏英文欄目列，分類大字縮小 */
   .thumb-ph-frame{inset:5px;border-radius:5px}
