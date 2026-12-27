@@ -2766,7 +2766,7 @@ def write_pwa_assets():
     # 離線閱讀：網路優先，成功載入就更新快取；離線時用最後一次
     # 成功載入的頁面（新聞資料內嵌於頁面），介面會標示資料時間。
     (DIST / "sw.js").write_text(
-        "const CACHE='noiz-v5';\n"
+        "const CACHE='noiz-v6';\n"
         "const CORE=['./','index.html','data.json','manifest.webmanifest',"
         "'icons/icon-192.png','icons/icon-512.png',"
         "'icons/apple-touch-icon.png'];\n"
@@ -2960,60 +2960,64 @@ h2{font-size:1.18rem;font-weight:800;letter-spacing:.02em;margin:34px 0 14px;
   -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
   border-bottom:1px solid var(--line);
   transition:background-color .25s ease,border-color .25s ease}
-.sticky-inner{position:relative;width:var(--wrap);margin-inline:auto;
-  display:flex;align-items:stretch;flex-wrap:wrap;gap:0 26px;padding:0}
+.sticky-inner{--bar-h:48px;position:relative;width:var(--wrap);
+  margin-inline:auto;display:flex;align-items:center;flex-wrap:wrap;
+  gap:0 26px;padding:0}
 .tools{display:flex;align-items:center;gap:20px;margin-left:auto;
-  padding:6px 0}
-.verified-toggle{flex:none;display:inline-flex;align-items:center;gap:7px;
-  min-height:36px;padding:4px 0;cursor:pointer;color:var(--muted);
-  font-size:.86rem;font-weight:600;user-select:none;transition:color .15s}
-.verified-toggle input{appearance:none;-webkit-appearance:none;width:32px;height:18px;
-  border-radius:999px;background:color-mix(in srgb,var(--muted) 38%,var(--line));
-  position:relative;cursor:pointer;margin:0;transition:background .15s;flex:none}
-.verified-toggle input::after{content:"";position:absolute;top:2px;left:2px;
-  width:14px;height:14px;border-radius:50%;background:#fff;
-  box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .18s ease}
-.verified-toggle input:checked{background:#0f9d63}
-.verified-toggle input:checked::after{transform:translateX(14px)}
-.verified-toggle:has(input:checked){color:var(--text)}
+  min-height:var(--bar-h);padding:0}
 .search-wrap{display:flex;align-items:center;gap:7px;flex:0 1 250px;
-  min-width:150px;margin-left:auto;padding:6px 0;color:var(--muted)}
+  min-width:150px;min-height:var(--bar-h);margin-left:auto;padding:0;
+  color:var(--muted)}
 .search-wrap svg{width:16px;height:16px;flex:none}
 .search{flex:1;min-width:0;height:36px;padding:4px 0;border:0;
   border-bottom:1px solid var(--line);border-radius:0;background:transparent;
   color:var(--text);font-size:.94rem;outline:none;transition:border-color .15s}
 .search::placeholder{color:color-mix(in srgb,var(--muted) 78%,transparent)}
 .search:focus{border-bottom-color:var(--accent)}
-nav{flex:none;display:flex}
-nav .tabs{display:flex;gap:26px}
+nav{flex:none;display:flex;align-items:center}
+nav .tabs{display:flex;align-items:center;gap:26px}
+/* 分類面板：編輯風清單。白/深底、髮絲線分隔列、小色點＋分類名
+   ＋右側則數，選中列淡底粗體，不用整塊彩色底。 */
 .cat-panel{position:absolute;left:0;top:calc(100% + 6px);z-index:40;
-  width:min(460px,100%);max-width:calc(100vw - 28px);padding:14px;
-  background:var(--card);border:1px solid var(--line);border-radius:12px;
-  box-shadow:0 18px 44px rgba(0,0,0,.18);
-  display:grid;grid-template-columns:repeat(3,1fr);gap:8px;
+  width:min(320px,100%);max-width:calc(100vw - 28px);padding:6px 0;
+  background:var(--card);border:1px solid var(--line);border-radius:14px;
+  box-shadow:0 18px 44px rgba(0,0,0,.16);
+  display:block;overflow:hidden;
   opacity:0;visibility:hidden;transform:translateY(-6px) scale(.98);
   transform-origin:top left;pointer-events:none;
   transition:opacity .18s ease,transform .18s ease,visibility .18s}
 .cat-panel.open{opacity:1;visibility:visible;transform:none;pointer-events:auto}
-.cat-panel button{min-height:44px;justify-content:center;cursor:pointer;
-  padding:8px 10px;border:1px solid;border-radius:10px;font-size:.92rem;font-weight:650;
-  display:inline-flex;align-items:center;gap:7px;
-  background:color-mix(in srgb,var(--cat,var(--accent)) 7%,var(--card));
-  border-color:color-mix(in srgb,var(--cat,var(--accent)) 26%,var(--line));
-  color:color-mix(in srgb,var(--cat,var(--accent)) 62%,var(--text))}
-.cat-panel button::before{content:"";width:9px;height:9px;border-radius:50%;
+.cat-panel button{width:100%;min-height:46px;cursor:pointer;text-align:left;
+  padding:10px 18px;border:0;border-bottom:1px solid var(--line);
+  border-radius:0;background:transparent;color:var(--text);
+  font-size:.95rem;font-weight:550;line-height:1.3;letter-spacing:.02em;
+  display:flex;align-items:center;gap:11px;
+  transition:background-color .14s ease}
+.cat-panel button:last-child{border-bottom:0}
+.cat-panel button::before{content:"";width:7px;height:7px;border-radius:50%;
   background:var(--cat,var(--accent));flex:none}
-.cat-panel button.active{background:color-mix(in srgb,var(--cat,var(--accent)) 16%,var(--card));
-  color:color-mix(in srgb,var(--cat,var(--accent)) 78%,var(--text));
-  border-color:color-mix(in srgb,var(--cat,var(--accent)) 55%,var(--line))}
+.cat-panel .cat-name{flex:1;min-width:0}
+.cat-panel .cat-count{flex:none;color:var(--muted);font-size:.8rem;
+  font-weight:500;font-variant-numeric:tabular-nums}
+.cat-panel .cat-arrow{flex:none;color:var(--muted);font-size:1rem;
+  line-height:1}
+@media(hover:hover) and (pointer:fine){
+  .cat-panel button:hover{background:color-mix(in srgb,var(--text) 4%,var(--card))}
+}
+.cat-panel button:active{background:color-mix(in srgb,var(--text) 7%,var(--card))}
+.cat-panel button.active{font-weight:800;
+  background:color-mix(in srgb,var(--cat,var(--accent)) 8%,var(--card))}
+.cat-panel button.active .cat-count{
+  color:color-mix(in srgb,var(--cat,var(--accent)) 70%,var(--text))}
 #cat-btn .chev{margin-left:2px}
 #cat-btn[aria-expanded="true"] .chev{transform:rotate(225deg)}
 #cat-btn{display:inline-flex;align-items:center;gap:6px}
 .tabs>button{flex:none;position:relative;background:none;border:0;
-  color:var(--muted);padding:13px 1px 11px;cursor:pointer;
+  display:inline-flex;align-items:center;min-height:var(--bar-h);
+  color:var(--muted);padding:0 1px;cursor:pointer;line-height:1.2;
   font-size:.96rem;font-weight:600;letter-spacing:.02em;
   transition:color .15s}
-.tabs>button::after{content:"";position:absolute;left:0;right:0;bottom:-1px;
+.tabs>button::after{content:"";position:absolute;left:0;right:0;bottom:0;
   height:2.5px;background:var(--accent);transform:scaleX(0);
   transform-origin:left;transition:transform .22s ease}
 .tabs>button:active{opacity:.6}
@@ -3059,7 +3063,7 @@ main{padding-bottom:56px}
   .card:hover{transform:translateY(-2px);
     border-color:color-mix(in srgb,var(--cat) 50%,var(--line))}
   .tabs>button:hover{color:var(--text)}
-  .verified-toggle:hover,.settings-wrap>summary:hover{color:var(--text)}
+  .settings-wrap>summary:hover{color:var(--text)}
   .load-more button:hover{border-color:var(--accent);color:var(--accent);
     transform:translateY(-1px)}
             #back-top:hover{background:var(--accent);color:#fff}
@@ -3210,8 +3214,12 @@ footer{padding:22px 0 44px;color:var(--muted);font-size:.84rem;border-top:1px so
 .mini-btn:active{transform:scale(.95)}
 .mini-btn:hover{border-color:var(--accent);color:var(--accent)}
 .settings-wrap{flex:none}
-.settings-wrap>summary{min-height:36px;padding:4px 0;font-size:.86rem;
+.settings-wrap{display:flex;align-items:center}
+.settings-wrap>summary{display:inline-flex;align-items:center;gap:6px;
+  min-height:var(--bar-h,36px);padding:0;font-size:.86rem;line-height:1.2;
   font-weight:600;color:var(--muted);list-style:none;transition:color .15s}
+.settings-wrap>summary .sum-label{display:inline-flex;align-items:center;
+  line-height:1.2}
 .settings-wrap[open]>summary{color:var(--text)}
 .settings-wrap>summary::-webkit-details-marker{display:none}
 .settings{position:absolute;right:0;left:auto;top:calc(100% + 6px);z-index:40;
@@ -3297,18 +3305,14 @@ h2{margin:18px 0 10px}
   :root{--wrap:calc(100% - 32px);--radius:16px}
   .card{padding:16px}
   .title{font-size:1.05rem}
-  .sticky-inner{gap:0 12px}
+  .sticky-inner{--bar-h:44px;gap:0 12px}
   nav .tabs{gap:16px}
-  .tabs>button{padding:11px 1px 9px;font-size:.9rem}
-  .tools{gap:10px;padding:2px 0}
+  .tabs>button{padding:0 1px;font-size:.9rem}
+  .tools{gap:12px;padding:0}
   .settings-wrap>summary{font-size:.8rem}
-  .verified-toggle input{width:28px;height:16px}
-  .verified-toggle input::after{width:12px;height:12px}
-  .verified-toggle input:checked::after{transform:translateX(12px)}
-  .search-wrap{order:3;flex:1 1 100%;margin-left:0;padding:0 0 6px}
+    .search-wrap{order:3;flex:1 1 100%;margin-left:0;padding:0 0 6px;min-height:40px}
   .search{height:34px}
-  .verified-toggle{font-size:.8rem;gap:5px}
-  #back-top{right:14px;width:50px;height:50px}
+    #back-top{right:14px;width:50px;height:50px}
   dialog#detail{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;
     margin:0;border:0;border-radius:0}
   @keyframes dialog-in{from{opacity:.4;transform:translateY(36px)}
@@ -3346,8 +3350,6 @@ h2{margin:18px 0 10px}
 </div><div class="cat-panel" id="cat-panel" role="menu" aria-label="選擇分類"></div></nav>
 <label class="search-wrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg><input class="search" id="q" type="search" placeholder="搜尋關鍵字或來源" aria-label="搜尋新聞"></label>
 <div class="tools">
-<label class="verified-toggle" title="只顯示多來源確認的新聞">
-<input type="checkbox" id="verified-only"><span>只看已確認</span></label>
 <details class="settings-wrap"><summary aria-expanded="false"><span class="sum-label" data-closed="顯示設定" data-open="收回設定">顯示設定</span><span class="chev" aria-hidden="true"></span></summary>
 <div class="settings" aria-label="顯示設定">
 <span class="group"><span>字級</span>
@@ -3398,9 +3400,6 @@ let category = "全部";
 let shown = [];
 let filteredMain = [], filteredPending = [];
 let mainCount = PAGE_SIZE, pendingCount = PAGE_SIZE;
-let verifiedOnly = false;
-try{ verifiedOnly = localStorage.getItem("noiz-verified-only") === "1"; }catch(e){}
-$("verified-only").checked = verifiedOnly;
 function applySettings(){
   const font = localStorage.getItem("noiz-font") || "medium";
   const theme = localStorage.getItem("noiz-theme") || "system";
@@ -3681,8 +3680,8 @@ function render(){
       || (s.fact_summary||[]).some(f=>f.text.includes(q)||f.outlet.includes(q))
       || (s.timeline_nodes||[]).some(n=>n.text.includes(q)||n.outlets.some(o=>o.includes(q)))
       || s.timeline.some(t=>t.title.includes(q)||t.excerpt.includes(q)||t.outlet.includes(q)));
-  const match = s => (!verifiedOnly || s.level==="多來源確認")
-    && (category==="全部"||s.category===category||s.region===category)
+  const match = s =>
+    (category==="全部"||s.category===category||s.region===category)
     && matchSearch(s);
   const isSources = category === "來源透明度";
   $("sources-wrap").hidden = !isSources;
@@ -3696,27 +3695,25 @@ function render(){
     return;
   }
   $("list-title").textContent =
-    category==="每日精選" ? "每日精選（最近 24 小時最重要的 10 則）"
+    category==="每日精選" ? "每日精選（近 24 小時）"
     : category==="全部" ? "最新新聞" : category;
   const br = DATA.breaking.filter(match);
   const showBreaking = br.length && category==="全部" && !q;
   $("breaking-wrap").style.display = showBreaking ? "" : "none";
   $("breaking").innerHTML = showBreaking ? br.map((s,i)=>card(s,true,i)).join("") : "";
   if(category === "每日精選"){
-    filteredMain = (DATA.daily_top||[]).filter(
-      s => (!verifiedOnly || s.level==="多來源確認") && matchSearch(s));
+    filteredMain = (DATA.daily_top||[]).filter(matchSearch);
     filteredPending = [];
   }else{
     filteredMain = DATA.stories.filter(s=>s.level!=="待交叉確認" && match(s));
     filteredPending = DATA.stories.filter(s=>s.level==="待交叉確認" && match(s));
   }
   $("pending-wrap").style.display =
-    (verifiedOnly || category==="每日精選") ? "none" : "";
+    category==="每日精選" ? "none" : "";
   $("list").innerHTML = filteredMain.length
     ? filteredMain.slice(0, mainCount).map((s,i)=>card(s,false,i)).join("")
     : "<p class='meta'>" + (
         category==="每日精選" ? "今日尚無精選新聞，請稍後再來看看。"
-        : verifiedOnly ? "目前沒有符合條件的多來源確認新聞。"
         : "這個分類目前沒有符合條件的新聞。") + "</p>";
   $("pending").innerHTML = filteredPending.length
     ? filteredPending.slice(0, pendingCount).map((s,i)=>card(s,false,i)).join("")
@@ -3801,8 +3798,15 @@ function renderSources(){
     <tbody>${rows}</tbody></table>`;
 }
 const DROP_CATS = [...DATA.categories.filter(c=>c!=="全部"), "來源透明度"];
-$("cat-panel").innerHTML = DROP_CATS.map(c=>
-  `<button type="button" role="menuitem" data-c="${c}" style="--cat:${CAT_COLORS[c]||"#245bff"}">${c}</button>`).join("");
+$("cat-panel").innerHTML = DROP_CATS.map(c=>{
+  const tail = c === "來源透明度"
+    ? `<span class="cat-arrow" aria-hidden="true">›</span>`
+    : `<span class="cat-count">${DATA.stories.filter(
+        s=>s.level!=="待交叉確認" && (s.category===c || s.region===c)
+      ).length} 則</span>`;
+  return `<button type="button" role="menuitem" data-c="${esc(c)}"
+    style="--cat:${CAT_COLORS[c]||"#245bff"}"><span class="cat-name">${esc(c)}</span>${tail}</button>`;
+}).join("");
 function syncTabs(){
   document.querySelectorAll("#tabs button[data-c]").forEach(x=>
     x.classList.toggle("active", x.dataset.c===category));
@@ -3863,11 +3867,6 @@ let searchTimer = null;
 $("q").addEventListener("input",()=>{
   clearTimeout(searchTimer);
   searchTimer = setTimeout(()=>renderAnimated(false), 180);
-});
-$("verified-only").addEventListener("change",e=>{
-  verifiedOnly = e.target.checked;
-  try{ localStorage.setItem("noiz-verified-only", verifiedOnly ? "1" : "0"); }catch(err){}
-  renderAnimated(true);
 });
 render(); markLoadedImages();
 // 分享連結：#story-<id> 自動打開該則詳情
