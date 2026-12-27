@@ -1514,7 +1514,7 @@ FEEDS = [
     # 花園內容不進每日精選、快報與新聞主列表，驗證標示為來源性質
     # （社群分享／出版社資訊），不冒充新聞交叉確認。
     {"outlet": "PTT marvel 恐怖板", "family": "PTT_MARVEL", "authoritative": False, "origin": "社群分享", "category": "豬包小花園", "region": "台灣", "garden": True, "garden_level": "社群分享", "max_age_hours": 24 * 60, "limit": 25, "url": "https://www.ptt.cc/atom/marvel.xml"},
-    {"outlet": "PTT Book 書籍板", "family": "PTT_BOOK", "authoritative": False, "origin": "社群分享", "category": "豬包小花園", "region": "台灣", "garden": True, "garden_level": "社群分享", "max_age_hours": 24 * 90, "limit": 25, "filter_keywords": ["恐怖", "靈異", "怪談", "驚悚", "克蘇魯", "都市傳說", "殘穢", "鬼談", "笭菁", "小野不由美", "三津田信三", "背筋", "恠", "凶宅", "鬼故事"], "url": "https://www.ptt.cc/atom/Book.xml"},
+    {"outlet": "PTT Book 書籍板", "family": "PTT_BOOK", "authoritative": False, "origin": "社群分享", "category": "豬包小花園", "region": "台灣", "garden": True, "garden_level": "社群分享", "max_age_hours": 24 * 90, "limit": 25, "filter_keywords": ["恐怖", "靈異", "怪談", "驚悚", "克蘇魯", "都市傳說", "殘穢", "鬼談", "笭菁", "星子", "路邊攤", "醉琉璃", "護玄", "御我", "小野不由美", "三津田信三", "背筋", "阿泉來堂", "恠", "凶宅", "鬼故事", "奇幻", "懸疑", "推理", "獨步", "尖端", "千魚", "台灣角川", "蓋亞", "山德森", "冰與火之歌", "夜城", "鋼鐵德魯伊", "墨水與符印"], "url": "https://www.ptt.cc/atom/Book.xml"},
     {"outlet": "獨步文化", "family": "APEXPRESS", "authoritative": False, "origin": "出版社新書", "category": "豬包小花園", "region": "台灣", "garden": True, "garden_level": "出版社資訊", "max_age_hours": 24 * 365 * 3, "limit": 10, "url": "https://apexpress.blog66.fc2.com/?xml&category=58"},
 ]
 
@@ -6002,9 +6002,21 @@ function gardenBookTag(s){
 }
 function gardenSectionOf(s){
   const t = s.title || "";
-  if(s.level === "出版社資訊" || /新書上架|新書|出版|上市|預購/.test(t))
+  const excerpt = (s.timeline && s.timeline.length)
+    ? (s.timeline[s.timeline.length-1].excerpt || "") : "";
+  const text = t + " " + excerpt;
+  if(s.level === "出版社資訊" || /新書上架|新書|出版|上市|預購|首刷|特裝版/.test(t))
     return "new";
-  if(/\[(心得|書評|推薦|討論|評價)\]|書評|讀後|心得|推薦/.test(t))
+  // 書評與心得放寬：心得/書評/推薦/讀後/評價/討論書籍/作者作品討論，
+  // Book 書籍板貼文預設歸書評（除非明顯公告/徵求），
+  // marvel 貼文若提到書名《》或喜歡的作者也算書評。
+  const favAuthors = ["笭菁","星子","路邊攤","醉琉璃","護玄","御我",
+    "背筋","三津田信三","阿泉來堂","小野不由美","山德森","冰與火之歌"];
+  if(/\[(心得|書評|推薦|討論|評價|請益|問題|分享)\]|書評|讀後|心得|推薦|評價|讀完|看完|閱畢|好書|書單|入坑|推坑|討論.*(書|小說|作者|系列)|(書|小說|作者|系列).*討論/.test(t)
+     || /《[^》]{1,40}》/.test(text)
+     || favAuthors.some(a=>text.includes(a))
+     || (s.lead_outlet === "PTT Book 書籍板"
+         && !/\[(公告|徵求|買賣|交換|閒聊)\]/.test(t)))
     return "review";
   return "share";
 }
@@ -6677,8 +6689,19 @@ function mergeBooks(lists, q){
     if(!prev.authors.length && b.authors.length) prev.authors = b.authors;
     if(!prev.source.includes(b.source)) prev.source += "、" + b.source;
   }
+  const recency = b=>{
+    const y = parseInt(String(b.date||"").slice(0,4),10);
+    if(!y) return 0;
+    const now = new Date().getFullYear();
+    if(y >= now) return 22;          // 今年/尚未出版的新書最優先
+    if(y >= now-2) return 18;        // 近 3 年
+    if(y >= now-4) return 10;        // 近 5 年
+    if(y >= now-9) return 4;
+    return 0;                        // 舊作只作背景
+  };
   return [...seen.values()]
-    .sort((a,b)=>bookScore(b,q)-bookScore(a,q)
+    .sort((a,b)=>(bookScore(b,q)+recency(b))-(bookScore(a,q)+recency(a))
+      || String(b.date||"").localeCompare(String(a.date||""))
       || (b.desc?1:0)-(a.desc?1:0))
     .slice(0,8);
 }
@@ -6781,14 +6804,16 @@ async function gardenAiSummary(query, books, wiki, seq, kind){
             authors:b.authors, publisher:b.publisher, date:b.date,
             desc:(b.desc||"").slice(0,200)})),
           wiki:wiki.map(w=>w.title+"："+w.extract).join("\n"),
-          instruction:(kind==="author"
+          instruction:"預設輸入的是書籍相關名字（書名/作者/系列/出版社），"
+            +"請先以書籍角度理解與整理，不要當一般主題詞質疑；"
+            +(kind==="author"
             ? "這是作者查詢：請整理這位作者的恐怖/奇幻代表作品、"
               +"系列與建議閱讀順序、最新作品（若資料有）；"
             : kind==="publisher"
             ? "這是出版社查詢：請整理這家出版社的恐怖/奇幻新書與代表書系；"
             : "書名可能打不完全，請列出可能的候選書（相似書名）；"
               +"同書名不同作者要全部列出並標作者區分；")
-            +"不確定就明說，不要編造出版日期或價格。"})});
+            +"只有明顯不是書籍時才說明。不確定就明說，不要編造出版日期或價格。"})});
       if(!r.ok) throw new Error("HTTP " + r.status);
       data = await r.json();
     }finally{ clearTimeout(timer); }
@@ -6797,7 +6822,13 @@ async function gardenAiSummary(query, books, wiki, seq, kind){
       .filter(Boolean)
       .map(t=>`<p>${esc(t).replace(/【([^】]+)】/g,"<strong>【$1】</strong>")}</p>`)
       .join("");
-    el.innerHTML = `<h4>🍯 AI 整理（候選書與同名不同作者）</h4>` + paras
+    const store = (data.storeBooks||[]).length
+      ? `<h4>🛒 書店即時查詢（讀冊生活，出版日期新到舊）</h4>`
+        + data.storeBooks.map(b=>`<div class="garden-hit"><div class="t">${esc(b.title)}</div>`
+          + `<div class="m">${esc([b.author,b.publisher,b.date,b.price?("NT$"+b.price):""].filter(Boolean).join("・"))}`
+          + `${b.link?`・<a href="${esc(b.link)}" target="_blank" rel="noopener">原文傳送 ↗</a>`:""}</div></div>`).join("")
+      : "";
+    el.innerHTML = store + `<h4>🍯 AI 整理（候選書與同名不同作者）</h4>` + paras
       + `<p class="ai-note">${esc(data.note||"AI 整理，出版日期與價格以書店/出版社原文為準")}</p>`;
   }catch(err){
     if(seq !== gardenSearchSeq) return;
