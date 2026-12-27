@@ -4446,7 +4446,7 @@ def write_pwa_assets():
     # 離線閱讀：網路優先，成功載入就更新快取；離線時用最後一次
     # 成功載入的頁面（新聞資料內嵌於頁面），介面會標示資料時間。
     (DIST / "sw.js").write_text(
-        "const CACHE='noiz-v27';\n"
+        "const CACHE='noiz-v28';\n"
         "const CORE=['./','index.html','data.json','manifest.webmanifest',"
         "'icons/icon-192.png','icons/icon-512.png',"
         "'icons/apple-touch-icon.png'];\n"
@@ -5513,6 +5513,32 @@ dialog#detail.swipe-back{box-shadow:-18px 0 44px rgba(0,0,0,.30);will-change:tra
   color:#fff;text-decoration:none;border-radius:999px;padding:12px 24px;
   font-weight:750;margin:18px 0 4px;transition:filter .15s,transform .15s}
 .read-btn:hover{filter:brightness(1.08);transform:translateY(-1px)}
+/* 詳情內文緊湊化（新聞與小花園共用 dialog）：縮小段落/區塊/圖片標題
+   間距，提高資訊密度但保留呼吸感；僅限詳情頁，不影響首頁卡片。 */
+.detail-inner{padding:16px 22px 20px}
+.detail-close{top:6px;margin-bottom:6px;width:40px;height:40px}
+.img-caption{margin-top:4px}
+.detail-title{font-size:clamp(1.28rem,3.2vw,1.65rem);line-height:1.3;margin:6px 0 4px}
+.detail-inner>.meta{margin:2px 0}
+.detail-inner .book-tag{margin:2px 4px 0 0}
+.detail-excerpt{margin:6px 0;line-height:1.6}
+.original{margin:6px 0;padding-left:10px}
+.fact-summary{padding:12px 16px;margin:10px 0}
+.fact-summary h2{font-size:1.05rem;margin:0 0 6px}
+.fact-summary ul{margin:4px 0;padding-left:18px}
+.fact-summary li{margin:4px 0;line-height:1.6}
+.fact-note{margin-top:6px}
+.detail-inner>h2{font-size:1.05rem;margin:14px 0 6px}
+.detail-inner .timeline{margin:6px 0 2px 6px;padding-left:16px}
+.detail-inner .timeline>div{margin:7px 0;line-height:1.6}
+.detail-inner .timeline>div::before{left:-22px;top:8px}
+.detail-inner .timeline>div.stage-node::before{left:-23px}
+.detail-inner .node-para{margin:2px 0 0;line-height:1.6}
+.detail-inner .timeline-note{margin:4px 0 0}
+.detail-inner .card-actions{margin-top:6px}
+.detail-inner .mini-btn{min-height:36px}
+.read-btn{min-height:46px;padding:10px 22px;margin:10px 0 2px}
+.report-line{margin-top:12px;padding-top:8px}
 @media(max-width:980px){.search-wrap{flex-basis:180px}}
 @media(min-width:700px){
   #list,#pending{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -5630,7 +5656,7 @@ h2{margin:18px 0 10px}
     to{opacity:.4;transform:translateY(36px)}}
   .settings{left:0;right:0;width:100%}
   .cat-panel{left:0;right:0;width:100%}
-  .detail-inner{padding:18px 18px calc(26px + env(safe-area-inset-bottom))}
+  .detail-inner{padding:12px 16px calc(18px + env(safe-area-inset-bottom))}
   .read-btn{width:100%;justify-content:center}
 }
 @media(prefers-reduced-motion:reduce){
@@ -5923,7 +5949,7 @@ function openDetail(s){
     ${s.image?`<div class="detail-img-wrap"><img class="detail-img" width="1600" height="900" src="${esc(s.image)}" alt="" referrerpolicy="no-referrer"
       onload="this.classList.add('loaded')" onerror="this.remove()"></div>
       <div class="img-caption">圖片來源：${esc(s.image_outlet||s.lead_outlet)}</div>`:""}
-    <div class="detail-top" style="margin-top:12px;--cat:${catColor(s)}">${badge(s.level)}<span class="meta">${metaLine(s)}</span></div>
+    <div class="detail-top" style="margin-top:8px;--cat:${catColor(s)}">${badge(s.level)}<span class="meta">${metaLine(s)}</span></div>
     ${s.garden && gardenBookTag(s)?`<span class="book-tag">${esc(gardenBookTag(s).label)}</span>`:""}${s.garden?gardenFavBadge(gardenStoryFav(s)):""}
     <h3 class="detail-title">${esc(s.title)}</h3>
     ${s.translation_note?`<div class="meta">${esc(s.translation_note)}${s.translation_note.includes("機器翻譯")?"，譯文僅供參考，以原文為準":""}</div>`:""}
