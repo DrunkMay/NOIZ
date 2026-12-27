@@ -4446,7 +4446,7 @@ def write_pwa_assets():
     # 離線閱讀：網路優先，成功載入就更新快取；離線時用最後一次
     # 成功載入的頁面（新聞資料內嵌於頁面），介面會標示資料時間。
     (DIST / "sw.js").write_text(
-        "const CACHE='noiz-v26';\n"
+        "const CACHE='noiz-v27';\n"
         "const CORE=['./','index.html','data.json','manifest.webmanifest',"
         "'icons/icon-192.png','icons/icon-512.png',"
         "'icons/apple-touch-icon.png'];\n"
@@ -5036,6 +5036,10 @@ body.garden-mode{background:linear-gradient(180deg,#f3efe4 0,var(--bg) 340px)}
 :root[data-theme="dark"] body.garden-mode{
   background:linear-gradient(180deg,#23211a 0,var(--bg) 340px)}
 .garden-page{margin:0 0 20px}
+.garden-topbar{display:flex;align-items:center;justify-content:space-between;
+  gap:10px;margin:0 0 10px}
+.garden-topbar .garden-back{margin:0}
+.garden-updated{color:#8a7a5c;font-size:.78rem;font-weight:700;white-space:nowrap}
 .garden-back{display:inline-flex;align-items:center;gap:6px;min-height:40px;
   margin:0 0 10px;padding:4px 14px 4px 10px;border:1px solid var(--line);
   border-radius:999px;background:var(--card);color:var(--text);
@@ -5190,18 +5194,32 @@ body.garden-mode{
   transform:translateY(-1px)}
 .garden-links a{border:2px solid #f0d9a0;background:#fff8e6;color:#7a5210}
 .garden-links a:hover{border-color:#c94f4f;color:#c94f4f}
-.garden-favs{margin-top:16px}
-.garden-favs h4{margin:12px 0 8px;font-size:.95rem;font-weight:850;color:#7a5210}
+.garden-favs{margin-top:10px}
+.garden-favs h4{margin:8px 0 5px;font-size:.82rem;font-weight:850;color:#7a5210}
 .garden-favs h4:first-child{margin-top:0}
-.garden-chips{display:flex;flex-wrap:wrap;gap:8px}
-.garden-chip{min-height:40px;padding:6px 16px;border:2px solid #f0cf8a;
-  border-radius:999px;background:#fff8e6;color:#7a5210;font-size:.92rem;
+.garden-chips{display:flex;flex-wrap:wrap;gap:5px}
+.garden-chip{min-height:32px;padding:3px 11px;border:1.5px solid #f0cf8a;
+  border-radius:999px;background:#fff8e6;color:#7a5210;font-size:.8rem;
   font-weight:750;cursor:pointer;transition:border-color .15s,transform .15s}
 .garden-chip:hover{border-color:#f2b63c;transform:translateY(-1px)}
 .garden-chip:active{transform:scale(.96)}
 .garden-chip.pub{background:#f2b63c;color:#5a3d10;border-color:#e0a52e}
-.garden-chip-group{display:flex;flex-wrap:wrap;gap:8px;align-items:center;width:100%}
-.garden-chip-label{font-size:.82rem;font-weight:800;color:#8a7a5c;min-width:64px}
+.garden-chip-group{display:flex;flex-wrap:wrap;gap:5px;align-items:center;width:100%}
+.garden-chip-label{font-size:.74rem;font-weight:800;color:#8a7a5c;min-width:52px}
+.garden-fold>summary{display:flex;align-items:center;justify-content:space-between;
+  gap:10px;min-height:36px;padding:4px 2px;cursor:pointer;list-style:none;
+  font-size:.86rem;font-weight:850;color:#7a5210}
+.garden-fold>summary::-webkit-details-marker{display:none}
+.garden-fold>summary::after{content:"▸";flex:none;color:#b97a1e;font-size:.9rem;
+  transition:transform .15s}
+.garden-fold[open]>summary::after{transform:rotate(90deg)}
+.garden-fold-hint{margin-left:auto;color:#a08a5f;font-size:.72rem;font-weight:700}
+.garden-fold[open] .garden-fold-hint{display:none}
+.garden-favs .garden-fold{border-top:1px dashed #ecd9ac}
+.garden-favs .garden-fold .garden-chips{padding:2px 0 10px}
+details.garden-social{padding:8px 16px}
+details.garden-social>summary{font-size:.95rem}
+.garden-social-body{padding:2px 0 10px}
 body.garden-mode #list-title{color:#b97a1e}
 body.garden-mode #list-title::before{content:"🌼 "}
 body.garden-mode .card{border:2px solid #f0d9a0;border-radius:24px;
@@ -5253,10 +5271,10 @@ body.garden-mode #list{display:block}
 .garden-row-tags{display:flex;flex-wrap:wrap;gap:5px 6px;align-items:flex-start;
   min-height:22px;margin:0 0 4px}
 .garden-row-tags .book-tag{margin:0;min-width:0}
-.fav-tag{display:inline-block;max-width:100%;padding:2px 9px;border-radius:999px;
+.fav-tag{display:inline-flex;align-items:center;justify-content:center;
+  width:22px;height:22px;padding:0;border-radius:50%;flex:none;
   background:#f2b63c;border:1px solid #e0a52e;color:#5a3d10;
-  font-size:.72rem;font-weight:850;line-height:1.45;
-  white-space:normal;overflow-wrap:anywhere;vertical-align:top}
+  font-size:.78rem;font-weight:850;line-height:1;vertical-align:middle}
 .book-title .fav-tag,.garden-hit .fav-tag{margin-left:8px}
 .garden-row-title{display:-webkit-box;width:100%;text-align:left;background:none;
   border:0;padding:0;font:inherit;font-size:.98rem;font-weight:750;
@@ -5659,7 +5677,7 @@ h2{margin:18px 0 10px}
 <section id="breaking-wrap"><h2>重要新聞快報</h2><div id="breaking"></div></section>
 <h2 id="list-title">最新新聞</h2>
 <section class="garden-page" id="garden-page" hidden aria-label="豬包小花園">
-<button type="button" class="garden-back" id="garden-back"><span aria-hidden="true">←</span>回新聞首頁</button>
+<div class="garden-topbar"><button type="button" class="garden-back" id="garden-back"><span aria-hidden="true">←</span>回新聞首頁</button><span class="garden-updated">更新於 __UPDATED_TIME__</span></div>
 <div class="garden-hero">
 <svg class="garden-hero-art" viewBox="0 0 260 160" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
 <g stroke="#8a6a3b" stroke-width="2.5"><path d="M28 150V86M16 108l12-18 12 18M20 92l8-12 8 12" fill="#a9bd93"/><path d="M232 150V78M218 102l14-20 14 20M222 86l10-14 10 14" fill="#93ad7d"/></g>
@@ -5689,15 +5707,16 @@ h2{margin:18px 0 10px}
 <button type="submit" id="garden-book-btn">查詢</button>
 </form>
 <div class="garden-favs">
-<h4>🌻 喜歡的作者</h4>
-<div class="garden-chips" id="garden-author-chips"></div>
-<h4>🏡 喜歡的出版社</h4>
-<div class="garden-chips" id="garden-publisher-chips"></div>
+<details class="garden-fold"><summary>🌻 喜歡的作者<span class="garden-fold-hint">點擊展開</span></summary>
+<div class="garden-chips" id="garden-author-chips"></div></details>
+<details class="garden-fold"><summary>🏡 喜歡的出版社<span class="garden-fold-hint">點擊展開</span></summary>
+<div class="garden-chips" id="garden-publisher-chips"></div></details>
 </div>
 <div class="garden-results" id="garden-results" aria-live="polite"></div>
 </div>
-<div class="garden-social">
-<h3>社群入口</h3>
+<details class="garden-social garden-fold">
+<summary>🐝 社群入口<span class="garden-fold-hint">點擊展開</span></summary>
+<div class="garden-social-body">
 書訊與書評來自 PTT marvel 恐怖板、Book 書籍板與獨步文化「恠」書系的公開來源，每 30 分鐘自動更新，標示為社群分享／出版社資訊，不做新聞交叉確認。IG／FB 貼文無法在靜態網站合法自動抓取，想看出版社社群最新消息，點下面入口過去：
 <div class="garden-links">
 <a href="https://www.facebook.com/ffoundation" target="_blank" rel="noopener">奇幻基地 FB</a>
@@ -5713,7 +5732,7 @@ h2{margin:18px 0 10px}
 <a href="https://www.facebook.com/Gaeabooks/" target="_blank" rel="noopener">蓋亞文化 FB</a>
 <a href="https://www.ptt.cc/bbs/marvel/index.html" target="_blank" rel="noopener">PTT marvel 恐怖板</a>
 <a href="https://www.books.com.tw/web/books_bmidm_0110/" target="_blank" rel="noopener">博客來恐怖／驚悚小說</a>
-</div></div>
+</div></div></details>
 </section>
 <div id="list">__INITIAL_CARDS__</div>
 <div class="load-more" id="main-more">
@@ -6043,7 +6062,7 @@ function updateMore(prefix, shownCount, total){
   }
 }
 // 豬包喜好優先：喜歡的作者/系列/出版社（名單以 GARDEN_FAVS 為準，
-// 與標籤按鈕同一份設定）。提到喜好的資訊在各區置頂並標「★ 喜歡」，
+// 與標籤按鈕同一份設定）。提到喜好的資訊在各區置頂並標「★」，
 // 書籍搜尋與 AI 整理也優先喜好相關。
 let _gardenFavTerms = null;
 function gardenFavTerms(){
@@ -6077,9 +6096,7 @@ function gardenStoryFav(s){
 }
 function gardenFavBadge(matches){
   if(!matches || !matches.length) return "";
-  const names = matches.slice(0,2).join("、")
-    + (matches.length > 2 ? "等" : "");
-  return `<span class="fav-tag" title="豬包喜歡：${esc(matches.join("、"))}">★ 喜歡・${esc(names)}</span>`;
+  return `<span class="fav-tag" title="★" aria-label="★">★</span>`;
 }
 function gardenBookTag(s){
   const title = s.title || "";
@@ -6150,7 +6167,7 @@ function gardenSectionsHtml(stories){
         || a[1]-b[1])
       .map(x=>x[0]);
     const favCount = items.filter(s=>gardenStoryFav(s).length).length;
-    const head = `<section class="garden-section"><h3>${name}（${items.length}）</h3><p class="sec-note">${note}${favCount?`・★ 喜歡 ${favCount} 則優先展示`:""}</p>`;
+    const head = `<section class="garden-section"><h3>${name}（${items.length}）</h3><p class="sec-note">${note}${favCount?`・★ 優先展示`:""}</p>`;
     if(!items.length)
       return head + `<p class="garden-empty">這一區目前還沒有新內容，種子發芽中 🌱</p></section>`;
     const first = items.slice(0,5).map(gardenRowHtml).join("");
@@ -6920,7 +6937,7 @@ async function gardenAiSummary(query, books, wiki, seq, kind){
             // 喜好相關的書目標記給 AI，整理時優先列前面
             source:gardenFavMatches([b.title,b.authors.join(" "),
               b.publisher||""].join(" ")).length
-              ? "★ 喜歡（讀者喜好相關，優先整理）" : "",
+              ? "★（讀者喜好相關，優先整理）" : "",
             desc:(b.desc||"").slice(0,200)})),
           wiki:wiki.map(w=>w.title+"："+w.extract).join("\n"),
           instruction:"預設輸入的是書籍相關名字（書名/作者/系列/出版社），"
@@ -6938,7 +6955,7 @@ async function gardenAiSummary(query, books, wiki, seq, kind){
             +"；喜歡的出版社有"
             + GARDEN_FAVS.publishers.map(p=>p.short).join("、")
             +"。候選書與相關推薦中有這些喜好相關者，優先列在重點區"
-            +"前面並標「★ 喜歡」；相關推薦也優先同喜好作者/出版社的書。"
+            +"前面並標「★」；相關推薦也優先同喜好作者/出版社的書。"
             +"輸出先給【重點】（書名/作者/出版社/出版日期/最新進展），"
             +"再單獨一行 ===詳細===，之後才寫詳細整理。"
             +"只有明顯不是書籍時才說明。不確定就明說，不要編造出版日期或價格。"})});
