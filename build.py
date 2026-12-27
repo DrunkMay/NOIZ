@@ -60,7 +60,7 @@ FEEDS = [
     {"outlet": "中央社", "family": "CNA", "authoritative": True, "category": "兩岸", "region": "兩岸", "url": "https://feeds.feedburner.com/rsscna/mainland"},
     {"outlet": "中央社", "family": "CNA", "authoritative": True, "category": "經濟", "region": "台灣", "url": "https://feeds.feedburner.com/rsscna/finance"},
     {"outlet": "中央社", "family": "CNA", "authoritative": True, "category": "科技", "region": "台灣", "url": "https://feeds.feedburner.com/rsscna/technology"},
-    {"outlet": "中央社", "family": "CNA", "authoritative": True, "category": "健康", "region": "台灣", "url": "https://feeds.feedburner.com/rsscna/lifehealth"},
+    {"outlet": "中央社", "family": "CNA", "authoritative": True, "category": "台灣", "region": "台灣", "url": "https://feeds.feedburner.com/rsscna/lifehealth"},  # 生活健康混合 feed，預設不標健康，由標題關鍵字決定主題
     {"outlet": "中央社", "family": "CNA", "authoritative": True, "category": "社會", "region": "台灣", "url": "https://feeds.feedburner.com/rsscna/social"},
     {"outlet": "中央社", "family": "CNA", "authoritative": True, "category": "台灣", "region": "台灣", "url": "https://feeds.feedburner.com/rsscna/local"},
     {"outlet": "中央社", "family": "CNA", "authoritative": True, "category": "文化", "region": "台灣", "url": "https://feeds.feedburner.com/rsscna/culture"},
@@ -115,14 +115,141 @@ def category_color(story):
 def category_label(story):
     return story.get("category") or story.get("region") or "新聞"
 
-# 關鍵字覆寫分類（先比對天氣災害，再比對其他）
+
+# 無圖佔位（編輯風欄目封面）：分類英文小字與專屬線條圖示（inline SVG，
+# viewBox 64×64、stroke=currentColor）。純 CSS/SVG，不用外部圖片與來源 logo。
+CATEGORY_EN = {
+    "台灣": "TAIWAN", "國際": "WORLD", "兩岸": "CROSS-STRAIT",
+    "政治": "POLITICS", "經濟": "ECONOMY", "社會": "SOCIETY",
+    "科技": "TECHNOLOGY", "健康": "HEALTH", "天氣災害": "WEATHER",
+    "體育": "SPORTS", "文化": "CULTURE", "新聞": "NEWS",
+}
+CATEGORY_ICONS = {
+    # 台灣島形輪廓＋海浪
+    "台灣": ('<path d="M35 5c4 4 6 10 5 16 3 6 1 14-3 20-3 6-6 12-10 17'
+             '-2-6-3-12-1-18-3-6-1-14 2-20 2-6 4-11 7-15Z"/>'
+             '<path d="M8 50q4-4 8 0t8 0M6 57q4-4 8 0t8 0"/>'),
+    # 地球經緯線
+    "國際": ('<circle cx="32" cy="32" r="24"/>'
+             '<ellipse cx="32" cy="32" rx="11" ry="24"/>'
+             '<path d="M8 32h48M13.5 19h37M13.5 45h37"/>'),
+    # 兩岸相對＋橋
+    "兩岸": ('<path d="M11 7c8 13 8 37 0 50M53 7c-8 13-8 37 0 50"/>'
+             '<path d="M19 30h26M24 30v6M32 30v6M40 30v6"/>'
+             '<path d="M21 47q5.5-4 11 0t11 0"/>'),
+    # 議事堂圓頂＋柱列
+    "政治": ('<path d="M32 8v7M20 29a12 12 0 0 1 24 0"/>'
+             '<path d="M13 29h38M18 36v12M27 36v12M37 36v12M46 36v12"/>'
+             '<path d="M14 48h36M10 55h44"/>'),
+    # 長條圖＋趨勢線
+    "經濟": ('<path d="M10 7v46h46"/>'
+             '<path d="M19 53V39M29 53V31M39 53V35M49 53V23"/>'
+             '<path d="M16 33l11-8 8 5 14-15M42 15h7v7"/>'),
+    # 人群
+    "社會": ('<circle cx="32" cy="19" r="7"/><circle cx="15" cy="25" r="5"/>'
+             '<circle cx="49" cy="25" r="5"/>'
+             '<path d="M19 53a13 11 0 0 1 26 0M5 48a10 8 0 0 1 13-7'
+             'M59 48a10 8 0 0 0-13-7"/>'),
+    # 晶片
+    "科技": ('<rect x="20" y="20" width="24" height="24" rx="3"/>'
+             '<rect x="27.5" y="27.5" width="9" height="9" rx="1.5"/>'
+             '<path d="M26 20V9M32 20V9M38 20V9M26 55V44M32 55V44M38 55V44'
+             'M20 26H9M20 32H9M20 38H9M55 26H44M55 32H44M55 38H44"/>'),
+    # 醫療十字＋圓
+    "健康": ('<circle cx="32" cy="32" r="24"/>'
+             '<path d="M32 19v26M19 32h26"/>'),
+    # 雲＋雨＋閃電
+    "天氣災害": ('<path d="M20 42a10 10 0 0 1-1-20 14 14 0 0 1 27 3'
+                 ' 9 9 0 0 1-2 17Z"/>'
+                 '<path d="M22 49l-2 6M32 49l-2 6M43 46l-6 9h6l-4 7"/>'),
+    # 獎盃
+    "體育": ('<path d="M22 9h20v13a10 10 0 0 1-20 0Z"/>'
+             '<path d="M22 13H13a9 9 0 0 0 10 10M42 13h9a9 9 0 0 1-10 10"/>'
+             '<path d="M32 32v9M24 50h16M27 41h10l1.5 9h-13Z"/>'),
+    # 攤開的書
+    "文化": ('<path d="M32 16c-6-5-14-6-20-4v38c6-2 14-1 20 4'
+             ' 6-5 14-6 20-4V12c-6-2-14-1-20 4ZM32 16v38"/>'
+             '<path d="M17 20c4-1 8 0 11 2M36 22c3-2 7-3 11-2"/>'),
+    # 報紙（ fallback ）
+    "新聞": ('<rect x="11" y="13" width="35" height="39" rx="2"/>'
+             '<path d="M46 21h6v27a4 4 0 0 1-4 4"/>'
+             '<path d="M17 21h15M17 28h23M17 35h23M17 42h14"/>'),
+}
+_PH_ANGLES = (128, 150, 110, 164)
+
+
+def _ph_variant(story_id):
+    """依新聞 id 決定佔位變化（漸層角度/圖示位置/紋理偏移），同分類不整排相同。
+    JS 端 placeholderHtml 用同一演算法，初始卡片與動態卡片一致。"""
+    seed = sum((i + 1) * ord(c) for i, c in enumerate(str(story_id or "")))
+    return seed % 4, (seed * 7) % 14
+
+
+def placeholder_html(story):
+    """無圖卡片的編輯風佔位：分類圖示＋圓點紋理＋同心圓環＋欄目封面排版。"""
+    label = category_label(story)
+    icon = CATEGORY_ICONS.get(label, CATEGORY_ICONS["新聞"])
+    en = CATEGORY_EN.get(label, "NEWS")
+    variant, tex = _ph_variant(story.get("id"))
+    return (
+        f'<span class="thumb-ph ph-v{variant}" aria-hidden="true" '
+        f'style="--ph-angle:{_PH_ANGLES[variant]}deg;--ph-tex:{tex}px">'
+        f'<span class="thumb-ph-frame"></span>'
+        f'<span class="thumb-ph-ring"></span>'
+        f'<svg class="thumb-ph-icon" viewBox="0 0 64 64" fill="none" '
+        f'stroke="currentColor" stroke-width="1.6" stroke-linecap="round" '
+        f'stroke-linejoin="round">{icon}</svg>'
+        f'<span class="thumb-ph-top"><span class="thumb-ph-brand">NOIZ</span>'
+        f'<span class="thumb-ph-issue">FACTS ONLY</span></span>'
+        f'<span class="thumb-ph-cat">{html.escape(label)}</span>'
+        f'<span class="thumb-ph-foot"><span class="thumb-ph-en">{en}</span>'
+        f'<span class="thumb-ph-line"></span></span></span>')
+
+
+# 關鍵字覆寫分類：標題強關鍵字優先於來源 feed 預設分類。
+# 順序即優先序（天氣災害最先，避免「大雪航班受影響」被其他類別搶走）。
+# 健康只限醫療/疾病/疫情等真正健康主題，不用「醫院」等過寬詞
+# （事故送醫不是健康新聞）。摘要只輔助天氣災害與兩岸，避免內文
+# 偶然提及造成誤分類。
 KEYWORD_CATEGORIES = [
-    ("天氣災害", ["颱風", "地震", "豪雨", "大雨特報", "洪水", "淹水", "土石流", "寒流", "熱浪", "野火", "海嘯", "氣象署", "中央氣象"]),
-    ("健康", ["疫情", "病毒", "疫苗", "流感", "登革熱", "醫院", "衛福部", "疾管署", "癌症", "食安"]),
-    ("科技", ["半導體", "晶片", "人工智慧", "AI", "台積電", "輝達", "NVIDIA", "資安", "太空", "衛星"]),
-    ("經濟", ["台股", "股市", "匯率", "央行", "通膨", "GDP", "關稅", "貿易", "出口", "房價"]),
-    ("兩岸", ["中國", "北京", "解放軍", "台海", "陸委會", "國台辦", "香港"]),
+    ("天氣災害", ["颱風", "地震", "豪雨", "大雨特報", "洪水", "淹水",
+                  "土石流", "寒流", "熱浪", "野火", "海嘯", "大雪", "暴雪",
+                  "風雪", "降雪", "氣象署", "中央氣象", "航班取消",
+                  "機場關閉", "跑道關閉", "停飛", "交通癱瘓", "列車停駛",
+                  "電車停駛"]),
+    ("健康", ["疫情", "病毒", "疫苗", "流感", "登革熱", "衛福部", "疾管署",
+              "食藥署", "癌症", "食安", "藥證", "藥物", "疾病", "感染",
+              "確診", "病例", "醫療", "健保", "長照", "營養", "心理健康",
+              "公共衛生"]),
+    ("體育", ["棒球", "籃球", "足球", "網球", "羽球", "桌球", "奧運",
+              "選手", "球員", "聯賽", "冠軍賽", "完投", "全壘打"]),
+    ("科技", ["半導體", "晶片", "人工智慧", "AI", "台積電", "輝達",
+              "NVIDIA", "資安", "太空", "衛星", "機器人", "電動車",
+              "太陽能", "鋰電池"]),
+    ("經濟", ["台股", "股市", "匯率", "央行", "通膨", "GDP", "關稅",
+              "貿易", "出口", "房價", "物價", "薪資", "就業", "訂單"]),
+    ("文化", ["展覽", "電影節", "國片", "音樂會", "演唱會", "博物館", "書展",
+              "戲劇", "攝影記者", "文學", "藝術節"]),
+    ("政治", ["總統", "立法院", "行政院", "選舉", "罷免", "議員",
+              "政黨", "內閣", "法案", "修法", "跑票", "除名", "市長",
+              "縣長", "訪美", "軍艦", "海巡署"]),
+    ("社會", ["交通事故", "車禍", "出軌", "壅塞", "車潮", "台鐵", "高鐵",
+              "捷運", "國道", "偷拍", "航警", "逮捕", "起訴", "判決",
+              "火災", "飼主", "接駁", "單線雙向", "恢復通車"]),
+    ("兩岸", ["中國", "北京", "解放軍", "台海", "陸委會", "國台辦",
+              "香港"]),
 ]
+# 地區標示規則：地區＝主要影響與報導角度（來源 feed 地區為準），
+# 分類＝新聞主題。標題出現外國地名且無台灣影響線索時，地區改標
+# 國際（如北海道大雪交通癱瘓）；有國籍航空/台籍旅客等台灣影響
+# 線索時保留台灣（如北海道大雪部分國籍航空航班受影響＝台灣・天氣災害）。
+_FOREIGN_PLACES = ["日本", "北海道", "東京", "韓國", "首爾", "美國", "英國",
+                   "法國", "德國", "歐洲", "澳洲", "泰國", "越南", "菲律賓",
+                   "印度", "俄羅斯", "烏克蘭", "以色列", "加薩", "加拿大",
+                   "墨西哥", "巴西", "印尼", "馬來西亞", "新加坡", "美軍",
+                   "古巴", "俄羅斯", "海參崴"]
+_TAIWAN_IMPACT = ["台灣", "台籍", "國籍航空", "華航", "長榮", "星宇",
+                  "台商", "台北", "桃園", "高雄"]
 
 # 標題中常見的煽動／主觀標記：移除標記本身，不改寫事實內容。
 SENSATIONAL = [
@@ -681,16 +808,39 @@ def translate_articles(articles):
 
 
 def classify(title, excerpt, feed):
-    text = title + " " + excerpt
-    for category, keywords in KEYWORD_CATEGORIES:
-        if category == "兩岸" and feed["region"] == "國際":
+    category = None
+    # 第一輪：標題強關鍵字（優先於 feed 預設分類）
+    for cat, keywords in KEYWORD_CATEGORIES:
+        if cat == "兩岸" and feed["region"] == "國際":
             continue
-        if any(k in text for k in keywords):
-            region = feed["region"]
-            if category == "兩岸":
-                region = "兩岸"
-            return category, region
-    return feed["category"], feed["region"]
+        if any(k in title for k in keywords):
+            category = cat
+            break
+    # 第二輪：摘要輔助，僅天氣災害與兩岸，且標題須有交通/影響線索，
+    # 避免內文偶然提及（送醫、股市）造成誤分類
+    if category is None:
+        if (any(k in title for k in ["航班", "機場", "交通", "停駛", "取消"])
+                and any(k in excerpt for k in KEYWORD_CATEGORIES[0][1])):
+            category = "天氣災害"
+        elif (feed["region"] != "國際"
+                and any(k in excerpt for k in KEYWORD_CATEGORIES[-1][1])
+                and any(k in title for k in ["兩岸", "台海", "中共"])):
+            category = "兩岸"
+    if category is None:
+        category = feed["category"]
+    region = feed["region"]
+    if category == "兩岸":
+        region = "兩岸"
+    elif (region == "兩岸" and category in ("政治", "社會", "文化")
+          and not any(k in title for k in KEYWORD_CATEGORIES[-1][1])):
+        region = "台灣"  # 台灣本地政治/社會新聞誤入兩岸 feed 時歸回台灣
+    elif (region == "台灣" and category in ("天氣災害", "台灣", "國際", "政治", "經濟")
+          and any(p in title for p in _FOREIGN_PLACES)
+          and not any(k in title for k in _TAIWAN_IMPACT)):
+        region = "國際"
+        if category == "台灣":
+            category = "國際"
+    return category, region
 
 
 def tokens(title):
@@ -2107,6 +2257,143 @@ def enrich_stories(stories):
     }
 
 
+# ---- 每日精選評分 ----
+# 例行資訊：不具公共重要性，不得進每日精選（重大例外仍降權）。
+_ROUTINE_PATTERNS = [
+    ("彩券開獎", ["大樂透", "威力彩", "今彩539", "今彩 539", "賓果賓果",
+                  "彩券開獎", "開獎號碼", "頭獎開出", "頭獎獎號", "樂透開獎"]),
+    ("星座運勢", ["星座運勢", "今日運勢", "本週運勢", "生肖運勢", "塔羅",
+                  "運勢解析", "星座排名"]),
+    ("發票開獎", ["統一發票", "發票開獎", "發票中獎", "中獎號碼"]),
+    ("娛樂八卦", ["緋聞", "熱戀", "曬恩愛", "狗仔", "離婚內幕", "婚變",
+                  "懷孕了", "私生活", "八卦"]),
+    ("廣告式內容", ["限時優惠", "買一送一", "折扣碼", "促銷活動", "預購開跑",
+                    "限量開賣", "業配", "抽獎活動"]),
+]
+# 例行天氣/股市：有重大災害或市場劇變時不排除（改由公共利益加權）。
+_ROUTINE_WEATHER = ["天氣預報", "降雨機率", "氣溫上看", "氣溫下探",
+                    "今明天氣", "週末天氣", "明日天氣", "今日天氣",
+                    "紫外線指數", "空氣品質預報"]
+_WEATHER_MAJOR = ["颱風", "豪雨特報", "大雨特報", "地震", "淹水", "土石流",
+                  "寒流", "熱浪", "停班停課", "警戒", "災害"]
+_ROUTINE_MARKET = ["收盤上漲", "收盤下跌", "台股收盤", "股市收盤",
+                   "匯率收盤", "收盤報", "盤中上漲", "盤中下跌"]
+_MARKET_MAJOR = ["暴跌", "崩盤", "熔斷", "歷史新高", "歷史新低", "股災",
+                 "金融危機", "央行升息", "央行降息"]
+_LOTTERY_MAJOR = ["破紀錄", "史上最高", "史上最大", "累積頭獎", "頭獎上看"]
+# 公共利益主題：政策/災害/戰爭外交/重大經濟/公共衛生/交通中斷。
+_PUBLIC_INTEREST = [
+    ("政策", ["總統", "行政院", "立法院", "法案", "政策", "選舉", "罷免",
+              "內閣", "預算", "修法"]),
+    ("災害", ["地震", "颱風", "爆炸", "火災", "淹水", "土石流", "海嘯",
+              "野火", "崩塌", "罹難", "死亡"]),
+    ("戰爭外交", ["戰爭", "空襲", "飛彈", "軍事", "外交", "停火", "入侵",
+                  "制裁", "台海", "解放軍", "侵擾", "共軍", "軍機", "領土"]),
+    ("重大經濟", ["關稅", "通膨", "央行", "貿易戰", "經濟成長", "失業率",
+                  "能源價格", "油價"]),
+    ("公共衛生", ["疫情", "病毒", "疫苗", "疾管署", "衛福部", "食安",
+                  "傳染病"]),
+    ("交通中斷", ["停電", "停水", "停駛", "航班取消", "機場關閉", "斷電",
+                  "交通中斷", "罷工"]),
+]
+
+
+def daily_score(story, now, is_breaking):
+    """回傳 (分數, 入選理由)；例行資訊回傳 None（排除）。"""
+    title = story.get("title") or ""
+    for label, keywords in _ROUTINE_PATTERNS:
+        if any(k in title for k in keywords):
+            major = (label == "彩券開獎"
+                     and story["level"] == "多來源確認"
+                     and any(k in title for k in _LOTTERY_MAJOR))
+            if not major:
+                return None
+            penalty, penalty_label = -70, f"{label}降權"
+            break
+    else:
+        penalty, penalty_label = 0, ""
+        if (any(k in title for k in _ROUTINE_WEATHER)
+                and not any(k in title for k in _WEATHER_MAJOR)):
+            return None
+        if (any(k in title for k in _ROUTINE_MARKET)
+                and not any(k in title for k in _MARKET_MAJOR)):
+            return None
+    reasons = []
+    score = {"多來源確認": 100, "多家刊載": 55,
+             "單一權威來源": 35, "待交叉確認": 5}.get(story["level"], 0)
+    reasons.append(story["level"])
+    hits = [label for label, keywords in _PUBLIC_INTEREST
+            if any(k in title for k in keywords)]
+    if is_breaking:
+        # 快報加權以公共利益為前提，避免例行活動因關鍵字誤判衝上精選
+        score += 50 if hits else 15
+        reasons.append("快報級事件")
+    score += min(story.get("family_count", 1), 5) * 5
+    score += min(story.get("importance", 0), 8) * 2
+    if hits:
+        score += min(len(hits), 3) * 14
+        reasons.append("公共利益：" + "、".join(hits[:3]))
+    latest = parse_date(story["latest"])
+    age_hours = max(0.0, (now - latest).total_seconds() / 3600)
+    score += max(0.0, 20 - age_hours * (20 / 24))
+    if age_hours <= 3:
+        score += 10
+        reasons.append("3 小時內最新")
+    if story.get("has_new_progress"):
+        score += 8
+        reasons.append("有新進展")
+    # 例行活動/公告類降權（不排除）：出席活動、茶會、土地現值公告等
+    if any(k in title for k in ["出席", "茶會", "歲末祝福", "公告土地現值",
+                                 "視察", "開幕典禮", "頒獎典禮"]):
+        score -= 25
+        reasons.append("例行活動降權")
+    if penalty:
+        score += penalty
+        reasons.append(penalty_label)
+    return round(score, 1), reasons
+
+
+def select_daily_top(scored, limit=10, per_category=3):
+    """分類多樣性：同分類上限 3 則；台灣與國際各至少 2 則代表
+    （候選不足時才放寬）。scored 須已依分數由高到低排序。"""
+    picked, picked_ids, cat_count = [], set(), {}
+
+    def take(story):
+        picked.append(story)
+        picked_ids.add(id(story))
+        label = category_label(story)
+        cat_count[label] = cat_count.get(label, 0) + 1
+
+    # 先保留台灣、國際代表（各 2 則，仍受分類上限約束）
+    for region in ("台灣", "國際"):
+        taken = 0
+        for story in scored:
+            if taken >= 2 or len(picked) >= limit:
+                break
+            if id(story) in picked_ids or story.get("region") != region:
+                continue
+            if cat_count.get(category_label(story), 0) >= per_category:
+                continue
+            take(story)
+            taken += 1
+    for story in scored:
+        if len(picked) >= limit:
+            break
+        if id(story) in picked_ids:
+            continue
+        if cat_count.get(category_label(story), 0) >= per_category:
+            continue
+        take(story)
+    if len(picked) < limit:  # 候選不足才放寬分類上限補滿
+        for story in scored:
+            if len(picked) >= limit:
+                break
+            if id(story) not in picked_ids:
+                take(story)
+    picked.sort(key=lambda s: s["daily_score"], reverse=True)
+    return picked[:limit]
+
+
 def main():
     now = datetime.now(timezone.utc)
     cutoff = now - timedelta(hours=MAX_AGE_HOURS)
@@ -2186,20 +2473,27 @@ def main():
             story["family_count"] >= 2 and latest and first
             and latest >= now - timedelta(hours=3)
             and latest - first >= timedelta(hours=1))
-    # 每日精選：最近 24 小時最重要的 10 則，多來源確認優先
-    level_rank = {"多來源確認": 0, "多家刊載": 1, "單一權威來源": 2,
-                  "待交叉確認": 3}
-    daily_top = sorted(
-        [s for s in stories
-         if s["latest"] and parse_date(s["latest"]) >= now - timedelta(hours=24)],
-        key=lambda s: (level_rank.get(s["level"], 9), -s["importance"],
-                       -s["family_count"], s["latest"]),
-    )
-    # 上面 latest 需新到舊：以兩段排序處理
-    daily_top.sort(key=lambda s: s["latest"], reverse=True)
-    daily_top.sort(key=lambda s: (level_rank.get(s["level"], 9),
-                                  -s["importance"], -s["family_count"]))
-    daily_top = daily_top[:10]
+    # 每日精選：最近 24 小時最重要的 10 則。評分以驗證等級為主，
+    # 公共利益與時效加權；例行資訊（彩券開獎、星座運勢、例行天氣/
+    # 股市數字、娛樂八卦、廣告、發票開獎）排除，不得進精選——除非
+    # 屬重大事件（如頭獎破紀錄且多來源確認），仍大幅降權。
+    breaking_ids = {id(s) for s in breaking}
+    scored = []
+    for s in stories:
+        if not s["latest"] or parse_date(s["latest"]) < now - timedelta(hours=24):
+            continue
+        result = daily_score(s, now, id(s) in breaking_ids)
+        if result is None:
+            continue
+        s["daily_score"], s["daily_reasons"] = result
+        scored.append(s)
+    scored.sort(key=lambda s: (-s["daily_score"], s["latest"]), reverse=False)
+    scored.sort(key=lambda s: s["daily_score"], reverse=True)
+    daily_top = select_daily_top(scored)
+    print("每日精選 10 則：")
+    for s in daily_top:
+        print(f"  [{s['level']}／{category_label(s)}／{s['daily_score']:.0f}分] "
+              f"{s['title']}（{'、'.join(s['daily_reasons'])}）")
     # 來源透明度統計
     source_stats = {}
     for story in stories:
@@ -2344,7 +2638,7 @@ def write_pwa_assets():
     # 離線閱讀：網路優先，成功載入就更新快取；離線時用最後一次
     # 成功載入的頁面（新聞資料內嵌於頁面），介面會標示資料時間。
     (DIST / "sw.js").write_text(
-        "const CACHE='noiz-v3';\n"
+        "const CACHE='noiz-v4';\n"
         "const CORE=['./','index.html','data.json','manifest.webmanifest',"
         "'icons/icon-192.png','icons/icon-512.png',"
         "'icons/apple-touch-icon.png'];\n"
@@ -2400,12 +2694,9 @@ def _initial_cards_html(payload, limit=24):
             "background": "依敘事階段整理；實心點為確定時間，"
                           "空心點為背景／發展／後續階段。",
         }.get(mode, "")
-        # 無圖（或圖片載入失敗）時顯示分類色塊佔位，讓卡片等高整齊；
+        # 無圖（或圖片載入失敗）時顯示編輯風分類佔位，讓卡片等高整齊；
         # 佔位是設計圖形＋分類名，不是來源 logo。
-        placeholder = (f'<span class="thumb-ph" aria-hidden="true">'
-                       f'<span class="thumb-ph-cat">'
-                       f'{esc(category_label(story))}</span>'
-                       f'<span class="thumb-ph-brand">NOIZ</span></span>')
+        placeholder = placeholder_html(story)
         img = ""
         if story.get("image"):
             img = (f'<img class="thumb" width="1600" height="900" '
@@ -2450,7 +2741,10 @@ def render_html(payload):
     date_label = (f"{generated_dt.month}月{generated_dt.day}日 "
                   f"{weekdays[generated_dt.weekday()]}")
     multi = sum(1 for s in payload["stories"] if s["level"] == "多來源確認")
+    cat_art = json.dumps({"en": CATEGORY_EN, "icons": CATEGORY_ICONS},
+                         ensure_ascii=False)
     return (TEMPLATE
+            .replace("__CAT_ART_JSON__", cat_art)
             .replace("__INITIAL_CARDS__", _initial_cards_html(payload))
             .replace("__DATA_JSON__", data_json)
             .replace("__DATE_LABEL__", date_label)
@@ -2515,9 +2809,11 @@ h1::after{content:"";display:block;width:38px;height:5px;border-radius:99px;
   background:linear-gradient(90deg,#245bff,#0f9d63,#c9920a);margin-top:8px}
 .tagline{font-size:1rem;font-weight:650}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
-.chip{display:inline-flex;align-items:center;min-height:32px;padding:4px 12px;
+.chip{display:inline-flex;align-items:center;gap:7px;min-height:32px;padding:4px 13px;
   border:1px solid var(--line);border-radius:999px;background:var(--card);
   color:var(--muted);font-size:.84rem;font-weight:650}
+.chip::before{content:"";width:6px;height:6px;border-radius:50%;
+  background:currentColor;opacity:.75;flex:none}
 .chip strong{color:var(--text);margin:0 3px}
 .chip-date{border-color:color-mix(in srgb,#7c4dff 45%,var(--line));
   background:color-mix(in srgb,#7c4dff 10%,var(--card));
@@ -2570,7 +2866,10 @@ nav .tabs{display:flex;gap:8px;padding:2px 0}
   transition:opacity .18s ease,transform .18s ease,visibility .18s}
 .cat-panel.open{opacity:1;visibility:visible;transform:none;pointer-events:auto}
 .cat-panel button{min-height:44px;justify-content:center;
-  display:inline-flex;align-items:center;gap:7px}
+  display:inline-flex;align-items:center;gap:7px;
+  background:color-mix(in srgb,var(--cat,var(--accent)) 7%,var(--card));
+  border-color:color-mix(in srgb,var(--cat,var(--accent)) 26%,var(--line));
+  color:color-mix(in srgb,var(--cat,var(--accent)) 62%,var(--text))}
 .cat-panel button::before{content:"";width:9px;height:9px;border-radius:50%;
   background:var(--cat,var(--accent));flex:none}
 .cat-panel button.active{background:color-mix(in srgb,var(--cat,var(--accent)) 16%,var(--card));
@@ -2584,7 +2883,9 @@ nav button{flex:none;min-height:40px;border:1px solid var(--line);
   padding:8px 16px;cursor:pointer;font-size:.95rem;font-weight:600;
   transition:background .15s,color .15s,border-color .15s}
 nav button:active{transform:scale(.96)}
-nav button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+nav button.active{background:linear-gradient(120deg,var(--accent),
+  color-mix(in srgb,var(--accent) 72%,#7c4dff));color:#fff;border-color:transparent;
+  box-shadow:0 4px 14px color-mix(in srgb,var(--accent) 32%,transparent)}
 nav button[data-c="每日精選"]{border-color:color-mix(in srgb,#c9920a 55%,var(--line));
   color:color-mix(in srgb,#c9920a 80%,var(--text));
   background:linear-gradient(120deg,color-mix(in srgb,#c9920a 14%,var(--card)),
@@ -2605,12 +2906,16 @@ main{padding-bottom:56px}
 .load-more button[hidden]{display:block;visibility:hidden}
 .load-more .progress{color:var(--muted);font-size:.85rem}
 #back-top{position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom));
-  z-index:30;min-height:48px;border:1px solid var(--line);border-radius:999px;
-  background:var(--text);color:var(--bg);padding:12px 20px;cursor:pointer;
-  font-size:.92rem;font-weight:700;box-shadow:0 10px 28px rgba(0,0,0,.22);
-  opacity:0;pointer-events:none;transform:translateY(10px);
-  transition:opacity .18s,transform .18s}
+  z-index:30;width:52px;height:52px;border:1px solid var(--line);
+  border-radius:50%;background:var(--text);color:var(--bg);cursor:pointer;
+  display:flex;align-items:center;justify-content:center;padding:0;
+  box-shadow:0 10px 28px rgba(0,0,0,.22);
+  opacity:0;pointer-events:none;transform:translateY(10px) scale(.92);
+  transition:opacity .18s,transform .18s,background-color .18s}
+#back-top svg{width:22px;height:22px;transition:transform .18s ease}
 #back-top.show{opacity:1;pointer-events:auto;transform:none}
+#back-top:active{transform:scale(.92)}
+#back-top:active svg{transform:translateY(-2px)}
 #list,#pending{display:grid;grid-template-columns:1fr;gap:16px;align-items:stretch}
 #breaking{display:grid;grid-template-columns:1fr;gap:16px;align-items:stretch}
 #list,#pending,#breaking,#sources-wrap{transition:opacity .16s ease,transform .16s ease}
@@ -2631,23 +2936,31 @@ main{padding-bottom:56px}
   .load-more button:hover{border-color:var(--accent);color:var(--accent);
     transform:translateY(-1px)}
             #back-top:hover{background:var(--accent);color:#fff}
+            #back-top:hover svg{transform:translateY(-3px)}
 }
 .card:active{transform:scale(.995)}
 .breaking{box-shadow:inset 0 4px 0 #d64545,var(--shadow)}
 .card-body{display:contents}
 .badge{display:inline-block;font-size:.72rem;font-weight:700;letter-spacing:.04em;
   border-radius:999px;padding:2px 9px;margin-right:8px;vertical-align:1px;
-  background:var(--accent-soft);color:var(--accent)}
-.b-multi{background:color-mix(in srgb,#0f9d63 16%,var(--card));
+  border:1px solid transparent;background:var(--accent-soft);color:var(--accent)}
+.b-multi{background:color-mix(in srgb,#0f9d63 13%,var(--card));
+  border-color:color-mix(in srgb,#0f9d63 38%,var(--line));
   color:color-mix(in srgb,#0f9d63 78%,var(--text))}
-.b-syn{background:color-mix(in srgb,#c9920a 18%,var(--card));
+.b-syn{background:color-mix(in srgb,#c9920a 14%,var(--card));
+  border-color:color-mix(in srgb,#c9920a 40%,var(--line));
   color:color-mix(in srgb,#c9920a 80%,var(--text))}
-.b-auth{background:color-mix(in srgb,#3556a8 16%,var(--card));
+.b-auth{background:color-mix(in srgb,#3556a8 13%,var(--card));
+  border-color:color-mix(in srgb,#3556a8 38%,var(--line));
   color:color-mix(in srgb,#3556a8 75%,var(--text))}
 .b-pend{background:transparent;border:1px solid var(--line);color:var(--muted)}
-.cat-label{font-weight:750;color:color-mix(in srgb,var(--cat) 78%,var(--text))}
-.cat-label::before{content:"";display:inline-block;width:8px;height:8px;
-  border-radius:50%;background:var(--cat);margin-right:5px;vertical-align:0}
+.cat-label{display:inline-flex;align-items:center;gap:5px;font-weight:750;
+  padding:0 8px;border-radius:999px;line-height:1.55;
+  background:color-mix(in srgb,var(--cat) 11%,var(--card));
+  border:1px solid color-mix(in srgb,var(--cat) 34%,var(--line));
+  color:color-mix(in srgb,var(--cat) 76%,var(--text))}
+.cat-label::before{content:"";width:6px;height:6px;flex:none;
+  border-radius:50%;background:var(--cat)}
 .meta{color:var(--muted);font-size:.82rem}
 .title{font-size:1.08rem;font-weight:750;line-height:1.45;letter-spacing:.01em}
 .title-btn{background:none;border:0;padding:4px 0;margin:0;font:inherit;color:inherit;
@@ -2668,17 +2981,63 @@ a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
   cursor:pointer;width:100%;display:block;border-radius:12px;overflow:hidden;
   aspect-ratio:16/9;flex:none}
 .thumb-btn:active{opacity:.85}
-.thumb-ph{position:absolute;inset:0;display:flex;flex-direction:column;
-  align-items:center;justify-content:center;gap:2px;
+/* 無圖佔位：編輯風欄目封面。分類色雙色漸層＋柔和光暈、圓點紋理
+   （向右上淡出）、同心圓環、分類線條圖示大圖壓右側、品牌字距與
+   分類大字、底部英文小字＋細線。變化（ph-v0~3）依新聞 id 決定。 */
+.thumb-ph{position:absolute;inset:0;overflow:hidden;color:#fff;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);
   background:
-    radial-gradient(circle at 85% 15%,rgba(255,255,255,.28),transparent 42%),
-    radial-gradient(circle at 10% 90%,rgba(0,0,0,.18),transparent 46%),
-    linear-gradient(135deg,color-mix(in srgb,var(--cat) 92%,#000 8%),
-    color-mix(in srgb,var(--cat) 68%,#000 4%))}
-.thumb-ph-cat{font-size:1.55rem;font-weight:850;letter-spacing:.22em;
-  color:rgba(255,255,255,.94);text-indent:.22em}
-.thumb-ph-brand{font-size:.72rem;font-weight:800;letter-spacing:.42em;
-  color:rgba(255,255,255,.72);text-indent:.42em}
+    radial-gradient(circle at 88% 8%,rgba(255,255,255,.38),transparent 46%),
+    radial-gradient(circle at 4% 104%,rgba(0,0,0,.34),transparent 52%),
+    linear-gradient(var(--ph-angle,135deg),
+      color-mix(in srgb,var(--cat) 80%,#fff 20%) 0%,
+      var(--cat) 48%,
+      color-mix(in srgb,var(--cat) 58%,#000 42%) 100%)}
+.thumb-ph::before{content:"";position:absolute;inset:0;
+  background-image:radial-gradient(rgba(255,255,255,.20) 1px,transparent 1.5px);
+  background-size:14px 14px;background-position:var(--ph-tex,0) var(--ph-tex,0);
+  -webkit-mask-image:linear-gradient(215deg,#000 0%,transparent 62%);
+  mask-image:linear-gradient(215deg,#000 0%,transparent 62%)}
+.thumb-ph-frame{position:absolute;inset:9px;border:1px solid rgba(255,255,255,.20);
+  border-radius:7px;pointer-events:none}
+.thumb-ph-ring{position:absolute;right:-13%;top:-42%;width:66%;aspect-ratio:1;
+  border:1px solid rgba(255,255,255,.24);border-radius:50%}
+.thumb-ph-ring::before{content:"";position:absolute;inset:15%;
+  border:1px solid rgba(255,255,255,.15);border-radius:50%}
+.thumb-ph-ring::after{content:"";position:absolute;inset:32%;
+  border:1px dashed rgba(255,255,255,.13);border-radius:50%}
+.thumb-ph-icon{position:absolute;width:60%;height:auto;aspect-ratio:1;
+  color:rgba(255,255,255,.40);fill:rgba(255,255,255,.05);
+  filter:drop-shadow(0 6px 14px rgba(0,0,0,.18));
+  transition:transform .45s cubic-bezier(.2,.7,.2,1)}
+.ph-v0 .thumb-ph-icon{right:-5%;bottom:-20%}
+.ph-v1 .thumb-ph-icon{right:3%;top:-24%;width:56%;transform:rotate(-6deg)}
+.ph-v1 .thumb-ph-ring{right:auto;left:-18%;top:auto;bottom:-52%}
+.ph-v2 .thumb-ph-icon{right:-15%;top:4%;width:72%;transform:rotate(5deg)}
+.ph-v3 .thumb-ph-icon{right:9%;bottom:-28%;width:64%}
+.ph-v3 .thumb-ph-ring{right:-4%;top:auto;bottom:-58%}
+@media(hover:hover) and (pointer:fine){
+  .card:hover .ph-v0 .thumb-ph-icon{transform:translate(-4px,-4px) scale(1.03)}
+  .card:hover .ph-v1 .thumb-ph-icon{transform:rotate(-6deg) translate(-3px,4px) scale(1.03)}
+  .card:hover .ph-v2 .thumb-ph-icon{transform:rotate(5deg) translate(-5px,0) scale(1.03)}
+  .card:hover .ph-v3 .thumb-ph-icon{transform:translate(-3px,-5px) scale(1.03)}
+}
+.thumb-ph-top{position:absolute;top:15px;left:19px;right:19px;
+  display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.thumb-ph-brand{font-size:.74rem;font-weight:850;letter-spacing:.52em;
+  color:rgba(255,255,255,.95)}
+.thumb-ph-issue{font-size:.56rem;font-weight:700;letter-spacing:.34em;
+  color:rgba(255,255,255,.68);white-space:nowrap}
+.thumb-ph-cat{position:absolute;left:19px;bottom:36px;
+  font-size:1.95rem;font-weight:900;letter-spacing:.20em;line-height:1.1;
+  color:rgba(255,255,255,.97);text-shadow:0 2px 14px rgba(0,0,0,.22)}
+.ph-v2 .thumb-ph-cat{font-size:2.15rem}
+.thumb-ph-foot{position:absolute;left:19px;right:19px;bottom:16px;
+  display:flex;align-items:center;gap:12px}
+.thumb-ph-en{font-size:.62rem;font-weight:750;letter-spacing:.36em;
+  color:rgba(255,255,255,.86);white-space:nowrap}
+.thumb-ph-line{flex:1;height:1px;
+  background:linear-gradient(90deg,rgba(255,255,255,.70),rgba(255,255,255,0))}
 .thumb{position:absolute;inset:0;width:100%;height:100%;aspect-ratio:16/9;
   object-fit:cover;border-radius:12px;display:block;background:var(--line);
   opacity:0;transition:opacity .35s ease}
@@ -2774,6 +3133,7 @@ dialog#detail.closing{animation:dialog-out .18s ease both}
 dialog#detail::backdrop{background:rgba(0,0,0,.55);backdrop-filter:blur(4px);
   animation:fade-in .24s ease both}
 dialog#detail.closing::backdrop{animation:dialog-out .18s ease both}
+dialog#detail.swipe-back{box-shadow:-18px 0 44px rgba(0,0,0,.30);will-change:transform}
 .detail-inner{padding:24px 28px 30px}
 .detail-close{position:sticky;top:0;float:right;border:1px solid var(--line);
   background:var(--card);color:var(--text);border-radius:999px;width:44px;height:44px;
@@ -2818,7 +3178,7 @@ h2{margin:20px 0 10px}
   .search{flex:1 1 100%;width:100%;min-height:42px;padding:9px 16px}
   nav button{min-height:38px;padding:7px 14px}
   .verified-toggle{min-height:38px;padding:6px 12px 6px 8px;font-size:.88rem}
-  #back-top{right:14px;padding:11px 16px}
+  #back-top{right:14px;width:50px;height:50px}
   dialog#detail{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;
     margin:0;border:0;border-radius:0}
   @keyframes dialog-in{from{opacity:.4;transform:translateY(36px)}
@@ -2888,11 +3248,11 @@ h2{margin:20px 0 10px}
 </details>
 <section id="sources-wrap" hidden>
 <h2>來源透明度</h2>
-<p class="meta">本輪每個來源的報導量與驗證參與情形。驗證方式：同一事件被兩個以上獨立媒體以不同報導刊出為「多來源確認」；標題完全相同（多為轉載同一通訊稿）為「多家刊載」，不算獨立交叉確認；僅中央社或 BBC 報導為「單一權威來源」；其他單一來源列入「待交叉確認」，不混入主列表。中國官方媒體（新華社、人民日報、央視/CGTN、環球時報、中國新聞網等）標示為「中國官方媒體」，一般中國媒體標示為「中國媒體」；同一官方媒體體系的多家視為同一個獨立來源，不單獨構成多來源確認，須與其他獨立媒體交叉報導才算；單一中國官方來源比照一般單一來源列入待交叉確認。「新進展」標記表示該多來源事件在最近 3 小時內有新報導加入。</p>
+<p class="meta">本輪每個來源的報導量與驗證參與情形。驗證方式：同一事件被兩個以上獨立媒體以不同報導刊出為「多來源確認」；標題完全相同（多為轉載同一通訊稿）為「多家刊載」，不算獨立交叉確認；僅中央社或 BBC 報導為「單一權威來源」；其他單一來源列入「待交叉確認」，不混入主列表。中國官方媒體（新華社、人民日報、央視/CGTN、環球時報、中國新聞網等）標示為「中國官方媒體」，一般中國媒體標示為「中國媒體」；同一官方媒體體系的多家視為同一個獨立來源，不單獨構成多來源確認，須與其他獨立媒體交叉報導才算；單一中國官方來源比照一般單一來源列入待交叉確認。「新進展」標記表示該多來源事件在最近 3 小時內有新報導加入。「每日精選」取最近 24 小時最重要的 10 則：以驗證等級評分（多來源確認最高，其次多家刊載、單一權威來源），快報級事件、影響公共利益（政策、災害、戰爭外交、重大經濟、公共衛生、交通中斷）與時效性加權；同一分類最多 3 則，台灣與國際新聞都有代表。彩券開獎、星座運勢、例行天氣預報、例行股市收盤數字、娛樂八卦、廣告式內容與發票開獎等例行資訊不列入精選。</p>
 <div id="sources-table"></div>
 </section>
 </main>
-<button type="button" id="back-top" aria-label="回到頂部">↑ 回到頂部</button>
+<button type="button" id="back-top" aria-label="回到頂部" title="回到頂部"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
 <footer>
 <p>本站每 30 分鐘自動更新。驗證方式：同一事件被兩個以上獨立媒體以不同報導刊出，標示為「多來源確認」；多家媒體標題完全相同（通常轉載同一通訊稿）標示為「多家刊載」，不算獨立交叉確認；僅中央社或 BBC 報導者標示為「單一權威來源」；其他單一來源收在「待交叉確認」，不混入主列表。快報只放 6 小時內、多來源確認的重要新聞。</p>
 <p>簡體來源以 OpenCC 轉為繁體；英文來源為機器翻譯，譯文僅供參考，內容以原文為準，詳情頁會附原文標題。圖片由各來源 RSS 提供，版權屬原始媒體所有。</p>
@@ -2968,6 +3328,26 @@ const CAT_COLORS = {"台灣":"#0f9d63","國際":"#245bff","兩岸":"#7c4dff",
   "來源透明度":"#0e9bb5"};
 function catColor(s){ return CAT_COLORS[s.category] || CAT_COLORS[s.region] || "#245bff"; }
 function catLabel(s){ return s.category || s.region || "新聞"; }
+const CAT_ART = __CAT_ART_JSON__;
+const PH_ANGLES = [128,150,110,164];
+function placeholderHtml(s){
+  const label = catLabel(s);
+  const icon = CAT_ART.icons[label] || CAT_ART.icons["新聞"];
+  const en = CAT_ART.en[label] || "NEWS";
+  let seed = 0; const id = String(s.id||"");
+  for(let i=0;i<id.length;i++) seed += (i+1)*id.charCodeAt(i);
+  const v = seed % 4, tex = (seed*7) % 14;
+  return `<span class="thumb-ph ph-v${v}" aria-hidden="true"
+    style="--ph-angle:${PH_ANGLES[v]}deg;--ph-tex:${tex}px">
+    <span class="thumb-ph-frame"></span><span class="thumb-ph-ring"></span>
+    <svg class="thumb-ph-icon" viewBox="0 0 64 64" fill="none" stroke="currentColor"
+      stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${icon}</svg>
+    <span class="thumb-ph-top"><span class="thumb-ph-brand">NOIZ</span>
+    <span class="thumb-ph-issue">FACTS ONLY</span></span>
+    <span class="thumb-ph-cat">${esc(label)}</span>
+    <span class="thumb-ph-foot"><span class="thumb-ph-en">${en}</span>
+    <span class="thumb-ph-line"></span></span></span>`;
+}
 function badge(level){ const cls = level==="多來源確認"?"b-multi"
   : level==="多家刊載" ? "b-syn"
   : level==="待交叉確認" ? "b-pend" : "b-auth";
@@ -3003,9 +3383,7 @@ function card(s, breaking, batchIndex){
   const delay = Math.min(batchIndex||0, 8) * 35;
   const idx = shown.push(s) - 1;
   const lead = s.timeline[s.timeline.length-1];
-  const placeholder = `<span class="thumb-ph" aria-hidden="true">
-      <span class="thumb-ph-cat">${esc(catLabel(s))}</span>
-      <span class="thumb-ph-brand">NOIZ</span></span>`;
+  const placeholder = placeholderHtml(s);
   const thumb = `<button class="thumb-btn" data-open="${idx}" aria-label="查看詳情：${esc(s.title)}">
     ${placeholder}${s.image ? `<img class="thumb" data-fade width="1600" height="900" src="${esc(s.image)}" alt="" loading="lazy" referrerpolicy="no-referrer"
       onload="this.classList.add('loaded')" onerror="this.remove()">` : ""}</button>`;
@@ -3081,23 +3459,81 @@ function openDetail(s){
   $("detail-close").focus();
 }
 let closingDetail = false;
-function closeDetail(){
+function closeDetail(instant){
   const dlg = $("detail");
   if(!dlg.open || closingDetail) return;
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const finish = ()=>{
     closingDetail = false;
-    dlg.classList.remove("closing");
+    dlg.classList.remove("closing","swipe-back");
+    dlg.style.transform = ""; dlg.style.opacity = "";
+    dlg.style.transition = ""; dlg.style.animation = "";
     if(dlg.open) dlg.close();
     document.body.classList.remove("dialog-open");
     try{ history.replaceState(null, "", location.pathname + location.search); }catch(e){}
   };
-  if(reduce){ finish(); return; }
+  if(reduce || instant){ finish(); return; }
   closingDetail = true;
   dlg.classList.add("closing");
   setTimeout(finish, 185);
 }
 $("detail").addEventListener("cancel",e=>{ e.preventDefault(); closeDetail(); });
+/* 左緣右滑返回（iOS 邊緣手勢）：僅手機全屏詳情、觸控起始於左緣
+   24px 內、向右滑動。頁面跟隨手指右移＋淡出；水平分量須明顯大於
+   垂直分量才接管，避免與上下捲動衝突；放手未達門檻彈回，達門檻
+   滑出關閉。不做往左滑關閉，避免誤觸。桌面滑鼠不受影響。 */
+(function(){
+  const dlg = $("detail");
+  const EDGE = 24, THRESHOLD = 90;
+  let startX = 0, startY = 0, dx = 0, tracking = false, dragging = false;
+  const reduce = ()=>window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  dlg.addEventListener("touchstart",e=>{
+    if(!dlg.open || closingDetail || window.innerWidth > 760) return;
+    const t = e.touches[0];
+    if(t.clientX > EDGE) return;
+    startX = t.clientX; startY = t.clientY; dx = 0;
+    tracking = true; dragging = false;
+  },{passive:true});
+  dlg.addEventListener("touchmove",e=>{
+    if(!tracking) return;
+    const t = e.touches[0];
+    dx = t.clientX - startX;
+    const dy = t.clientY - startY;
+    if(!dragging){
+      if(Math.abs(dy) > 12 && Math.abs(dy) >= Math.abs(dx)){ tracking = false; return; }
+      if(dx > 10 && dx > Math.abs(dy) * 1.5){
+        dragging = true;
+        dlg.style.animation = "none"; /* 避免開啟動畫 fill 覆蓋位移 */
+        dlg.classList.add("swipe-back");
+      }else return;
+    }
+    e.preventDefault();
+    if(reduce()) return;
+    const move = Math.max(0, dx);
+    dlg.style.transition = "none";
+    dlg.style.transform = `translateX(${move}px)`;
+    dlg.style.opacity = String(1 - Math.min(move / window.innerWidth, 1) * 0.35);
+  },{passive:false});
+  const end = ()=>{
+    if(!tracking) return;
+    tracking = false;
+    if(!dragging) return;
+    dragging = false;
+    const pass = dx > THRESHOLD || dx > window.innerWidth * 0.28;
+    if(reduce()){ if(pass) closeDetail(true); else dlg.classList.remove("swipe-back"); return; }
+    dlg.style.transition = "transform .24s cubic-bezier(.2,.8,.25,1),opacity .24s ease";
+    if(pass){
+      dlg.style.transform = "translateX(100%)";
+      dlg.style.opacity = "0.4";
+      setTimeout(()=>closeDetail(true), 240);
+    }else{
+      dlg.style.transform = ""; dlg.style.opacity = "";
+      setTimeout(()=>{ dlg.classList.remove("swipe-back"); dlg.style.transition = ""; }, 250);
+    }
+  };
+  dlg.addEventListener("touchend",end);
+  dlg.addEventListener("touchcancel",end);
+})();
 function findStory(id){
   return shown.find(x=>x.id===id)
     || DATA.stories.find(x=>x.id===id)
