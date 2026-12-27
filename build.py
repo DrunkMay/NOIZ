@@ -4446,7 +4446,7 @@ def write_pwa_assets():
     # 離線閱讀：網路優先，成功載入就更新快取；離線時用最後一次
     # 成功載入的頁面（新聞資料內嵌於頁面），介面會標示資料時間。
     (DIST / "sw.js").write_text(
-        "const CACHE='noiz-v24';\n"
+        "const CACHE='noiz-v25';\n"
         "const CORE=['./','index.html','data.json','manifest.webmanifest',"
         "'icons/icon-192.png','icons/icon-512.png',"
         "'icons/apple-touch-icon.png'];\n"
@@ -5246,6 +5246,13 @@ body.garden-mode #list{display:block}
   border-radius:999px;background:#ffedb8;border:1px solid #f0cf8a;
   color:#7a5210;font-size:.74rem;font-weight:800;max-width:100%;
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:top}
+.garden-row-tags{display:flex;gap:6px;align-items:center;min-height:21px;
+  margin:0 0 3px;overflow:hidden}
+.garden-row-tags .book-tag{margin:0;min-width:0}
+.fav-tag{display:inline-block;flex:none;padding:1px 9px;border-radius:999px;
+  background:#f2b63c;border:1px solid #e0a52e;color:#5a3d10;
+  font-size:.74rem;font-weight:850;white-space:nowrap;vertical-align:top}
+.book-title .fav-tag,.garden-hit .fav-tag{margin-left:8px}
 .garden-row-title{display:-webkit-box;width:100%;text-align:left;background:none;
   border:0;padding:0;font:inherit;font-weight:750;line-height:1.45;
   color:var(--text);cursor:pointer;min-height:2.9em;
@@ -5878,7 +5885,7 @@ function openDetail(s){
       onload="this.classList.add('loaded')" onerror="this.remove()"></div>
       <div class="img-caption">圖片來源：${esc(s.image_outlet||s.lead_outlet)}</div>`:""}
     <div class="detail-top" style="margin-top:12px;--cat:${catColor(s)}">${badge(s.level)}<span class="meta">${metaLine(s)}</span></div>
-    ${s.garden && gardenBookTag(s)?`<span class="book-tag">${esc(gardenBookTag(s).label)}</span>`:""}
+    ${s.garden && gardenBookTag(s)?`<span class="book-tag">${esc(gardenBookTag(s).label)}</span>`:""}${s.garden?gardenFavBadge(gardenStoryFav(s)):""}
     <h3 class="detail-title">${esc(s.title)}</h3>
     ${s.translation_note?`<div class="meta">${esc(s.translation_note)}${s.translation_note.includes("機器翻譯")?"，譯文僅供參考，以原文為準":""}</div>`:""}
     ${s.original_title?`<div class="original">原文標題：${esc(s.original_title)}</div>`:""}
@@ -6015,6 +6022,45 @@ function updateMore(prefix, shownCount, total){
     prog.textContent = `已顯示 ${shownCount} / 共 ${total} 則`;
   }
 }
+// 豬包喜好優先：喜歡的作者/系列/出版社（名單以 GARDEN_FAVS 為準，
+// 與標籤按鈕同一份設定）。提到喜好的資訊在各區置頂並標「★ 喜歡」，
+// 書籍搜尋與 AI 整理也優先喜好相關。
+let _gardenFavTerms = null;
+function gardenFavTerms(){
+  if(_gardenFavTerms) return _gardenFavTerms;
+  const aliases = {"布蘭登・山德森":["山德森","Brandon Sanderson","Sanderson"]};
+  const terms = [];
+  for(const g of GARDEN_FAVS.authors)
+    for(const a of g.authors)
+      terms.push({label:a, needles:[a, ...(aliases[a]||[])]});
+  for(const p of GARDEN_FAVS.publishers)
+    terms.push({label:p.short, needles:[p.name, p.short]});
+  _gardenFavTerms = terms;
+  return terms;
+}
+function gardenFavMatches(text){
+  if(!text) return [];
+  const hay = String(text), low = hay.toLowerCase();
+  return gardenFavTerms().filter(t=>t.needles.some(n=>
+    // div 是英文短名，用詞界比對，避免誤中其他英文單字
+    n === "div" ? /(^|[^a-z])div([^a-z]|$)/i.test(hay)
+    : low.includes(n.toLowerCase())
+  )).map(t=>t.label);
+}
+function gardenStoryFav(s){
+  if(s._favMatches) return s._favMatches;
+  const excerpt = (s.timeline && s.timeline.length)
+    ? (s.timeline[s.timeline.length-1].excerpt || "") : "";
+  s._favMatches = gardenFavMatches(
+    [s.title, s.lead_outlet, (s.outlets||[]).join(" "), excerpt].join(" "));
+  return s._favMatches;
+}
+function gardenFavBadge(matches){
+  if(!matches || !matches.length) return "";
+  const names = matches.slice(0,2).join("、")
+    + (matches.length > 2 ? "等" : "");
+  return `<span class="fav-tag" title="豬包喜歡：${esc(matches.join("、"))}">★ 喜歡・${esc(names)}</span>`;
+}
 function gardenBookTag(s){
   const title = s.title || "";
   const excerpt = (s.timeline && s.timeline.length)
@@ -6067,7 +6113,7 @@ function gardenRowHtml(s){
     ? `<span class="garden-row-icon"><img src="${esc(s.image)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentElement.textContent='📖'"></span>`
     : `<span class="garden-row-icon" aria-hidden="true">${gardenSectionOf(s)==="new"?"📚":gardenSectionOf(s)==="review"?"📖":"🐝"}</span>`;
   return `<div class="garden-row">${icon}<div class="garden-row-main">
-    ${tag?`<span class="book-tag" title="${tag.kind}">${esc(tag.label)}</span>`:""}
+    <div class="garden-row-tags">${tag?`<span class="book-tag" title="${tag.kind}">${esc(tag.label)}</span>`:""}${gardenFavBadge(gardenStoryFav(s))}</div>
     <button type="button" class="garden-row-title" data-open="${idx}">${esc(s.title)}</button>
     <div class="garden-row-meta">${esc(s.lead_outlet)}・${esc(s.level)}・${fmt(s.latest)}</div>
     </div><a class="garden-go" href="${esc(s.lead_link)}" target="_blank" rel="noopener" aria-label="原文傳送到${esc(s.lead_outlet)}">原文傳送<span aria-hidden="true">↗</span></a></div>`;
@@ -6076,8 +6122,15 @@ function gardenSectionsHtml(stories){
   if(!stories.length)
     return "<p class='meta'>小花園目前沒有新內容，稍後再來看看，或點上方入口逛逛出版社專頁。</p>";
   return GARDEN_SECTIONS.map(([key,name,note])=>{
-    const items = stories.filter(s=>gardenSectionOf(s)===key);
-    const head = `<section class="garden-section"><h3>${name}（${items.length}）</h3><p class="sec-note">${note}</p>`;
+    // 喜好優先：提到喜歡的作者/系列/出版社的置頂（命中越多越前），
+    // 同級維持原本順序（新到舊）
+    const items = stories.filter(s=>gardenSectionOf(s)===key)
+      .map((s,i)=>[s,i])
+      .sort((a,b)=>gardenStoryFav(b[0]).length-gardenStoryFav(a[0]).length
+        || a[1]-b[1])
+      .map(x=>x[0]);
+    const favCount = items.filter(s=>gardenStoryFav(s).length).length;
+    const head = `<section class="garden-section"><h3>${name}（${items.length}）</h3><p class="sec-note">${note}${favCount?`・★ 喜歡 ${favCount} 則優先展示`:""}</p>`;
     if(!items.length)
       return head + `<p class="garden-empty">這一區目前還沒有新內容，種子發芽中 🌱</p></section>`;
     const first = items.slice(0,5).map(gardenRowHtml).join("");
@@ -6734,20 +6787,30 @@ function mergeBooks(lists, q){
     if(y >= now-9) return 4;
     return 0;                        // 舊作只作背景
   };
+  // 喜好優先：喜歡的作者/系列/出版社加權（不蓋過完全符合的書名）
+  const favBonus = b=>Math.min(24,
+    gardenFavMatches((b.authors||[]).join(" ")).length*18
+    + gardenFavMatches(b.publisher||"").length*10
+    + gardenFavMatches([b.title,b.subtitle||""].join(" ")).length*12);
   return [...seen.values()]
-    .sort((a,b)=>(bookScore(b,q)+recency(b))-(bookScore(a,q)+recency(a))
+    .sort((a,b)=>(bookScore(b,q)+recency(b)+favBonus(b))
+      -(bookScore(a,q)+recency(a)+favBonus(a))
       || String(b.date||"").localeCompare(String(a.date||""))
       || (b.desc?1:0)-(a.desc?1:0))
     .slice(0,8);
 }
 function gardenSiteHits(q){
   const k = q.toLowerCase();
+  // 喜好優先：相關貼文中提到喜歡的作者/出版社的排前面
   return DATA.stories.filter(s=>s.garden && (
     (s.lead_outlet||"").toLowerCase().includes(k)
     || (s.outlets||[]).some(o=>o.toLowerCase().includes(k))
     || s.title.toLowerCase().includes(k)
     || (s.timeline||[]).some(t=>(t.excerpt||"").toLowerCase().includes(k))
-  )).slice(0,6);
+  )).map((s,i)=>[s,i])
+    .sort((a,b)=>gardenStoryFav(b[0]).length-gardenStoryFav(a[0]).length
+      || a[1]-b[1])
+    .map(x=>x[0]).slice(0,6);
 }
 function bookCardHtml(b, dupCount){
   const di = bookDateInfo(b.date);
@@ -6768,7 +6831,7 @@ function bookCardHtml(b, dupCount){
       ? `<img class="book-cover" src="${esc(b.cover)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.outerHTML='<div class=\\'book-cover book-cover-ph\\'>NO COVER</div>'">`
       : `<div class="book-cover book-cover-ph">NO COVER</div>`}
     <div class="book-main">
-      <div class="book-title">${esc(b.title)}${dupCount>1?`<span class="book-dup">同名書籍・作者：${esc(b.authors.join("、")||"未知")}</span>`:""}</div>
+      <div class="book-title">${esc(b.title)}${gardenFavBadge(gardenFavMatches([b.title,b.subtitle||"",b.authors.join(" "),b.publisher||""].join(" ")))}${dupCount>1?`<span class="book-dup">同名書籍・作者：${esc(b.authors.join("、")||"未知")}</span>`:""}</div>
       ${b.subtitle?`<div class="book-sub">${esc(b.subtitle)}</div>`:""}
       <div class="book-meta">${rows.join("")}</div>
       ${desc?`<p class="book-desc">${esc(desc)}</p>`:""}
@@ -6816,7 +6879,7 @@ function gardenSearchHtml(q, books, wiki, hits, failures){
   }
   if(hits.length){
     html += `<h4>小花園裡的相關貼文（${hits.length} 則）</h4>`
-      + hits.map(s=>`<a class="garden-hit" href="${esc(s.lead_link)}" target="_blank" rel="noopener"><div class="t">${esc(s.title)}</div><div class="m">${esc(s.lead_outlet)}・${esc(s.level)}・${fmt(s.latest)}・原文傳送 ↗</div></a>`).join("");
+      + hits.map(s=>`<a class="garden-hit" href="${esc(s.lead_link)}" target="_blank" rel="noopener"><div class="t">${esc(s.title)} ${gardenFavBadge(gardenStoryFav(s))}</div><div class="m">${esc(s.lead_outlet)}・${esc(s.level)}・${fmt(s.latest)}・原文傳送 ↗</div></a>`).join("");
   }
   return html;
 }
@@ -6834,6 +6897,10 @@ async function gardenAiSummary(query, books, wiki, seq, kind){
         body:JSON.stringify({title:query,
           books:books.slice(0,6).map(b=>({title:b.title,
             authors:b.authors, publisher:b.publisher, date:b.date,
+            // 喜好相關的書目標記給 AI，整理時優先列前面
+            source:gardenFavMatches([b.title,b.authors.join(" "),
+              b.publisher||""].join(" ")).length
+              ? "★ 喜歡（讀者喜好相關，優先整理）" : "",
             desc:(b.desc||"").slice(0,200)})),
           wiki:wiki.map(w=>w.title+"："+w.extract).join("\n"),
           instruction:"預設輸入的是書籍相關名字（書名/作者/系列/出版社），"
@@ -6845,6 +6912,13 @@ async function gardenAiSummary(query, books, wiki, seq, kind){
             ? "這是出版社查詢：請整理這家出版社的恐怖/奇幻新書與代表書系；"
             : "書名可能打不完全，請列出可能的候選書（相似書名）；"
               +"同書名不同作者要全部列出並標作者區分；")
+            // 喜好優先：名單與標籤按鈕同一份設定，AI 整理先講喜好相關
+            +"讀者喜好優先：喜歡的作者/系列有"
+            + GARDEN_FAVS.authors.flatMap(g=>g.authors).join("、")
+            +"；喜歡的出版社有"
+            + GARDEN_FAVS.publishers.map(p=>p.short).join("、")
+            +"。候選書與相關推薦中有這些喜好相關者，優先列在重點區"
+            +"前面並標「★ 喜歡」；相關推薦也優先同喜好作者/出版社的書。"
             +"輸出先給【重點】（書名/作者/出版社/出版日期/最新進展），"
             +"再單獨一行 ===詳細===，之後才寫詳細整理。"
             +"只有明顯不是書籍時才說明。不確定就明說，不要編造出版日期或價格。"})});
@@ -6872,7 +6946,14 @@ async function gardenAiSummary(query, books, wiki, seq, kind){
     if(storeEl && (data.storeBooks||[]).length){
       storeEl.innerHTML = `<details class="garden-store">`
         + `<summary>🛒 書店即時查詢（讀冊生活，${data.storeBooks.length} 筆）</summary>`
-        + data.storeBooks.map(b=>`<div class="garden-hit"><div class="t">${esc(b.title)}</div>`
+        // 喜好優先：書店結果中喜好相關的排前面並標記，同級維持新到舊
+        + data.storeBooks.map((b,i)=>[b,i])
+          .sort((a,b)=>gardenFavMatches([b[0].title,b[0].author||"",
+              b[0].publisher||""].join(" ")).length
+            - gardenFavMatches([a[0].title,a[0].author||"",
+              a[0].publisher||""].join(" ")).length || a[1]-b[1])
+          .map(x=>x[0])
+          .map(b=>`<div class="garden-hit"><div class="t">${esc(b.title)} ${gardenFavBadge(gardenFavMatches([b.title,b.author||"",b.publisher||""].join(" ")))}</div>`
           + `<div class="m">${esc([b.author,b.publisher,b.date,b.price?("NT$"+b.price):""].filter(Boolean).join("・"))}`
           + `${b.link?`・<a href="${esc(b.link)}" target="_blank" rel="noopener">原文傳送 ↗</a>`:""}</div></div>`).join("")
         + `</details>`;
