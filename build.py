@@ -4446,7 +4446,7 @@ def write_pwa_assets():
     # 離線閱讀：網路優先，成功載入就更新快取；離線時用最後一次
     # 成功載入的頁面（新聞資料內嵌於頁面），介面會標示資料時間。
     (DIST / "sw.js").write_text(
-        "const CACHE='noiz-v29';\n"
+        "const CACHE='noiz-v30';\n"
         "const CORE=['./','index.html','data.json','manifest.webmanifest',"
         "'icons/icon-192.png','icons/icon-512.png',"
         "'icons/apple-touch-icon.png'];\n"
@@ -5329,7 +5329,13 @@ body.garden-mode #list{display:block}
   border-radius:18px;background:#fffaf0;color:#5a3d10;line-height:1.75;
   font-size:.93rem}
 .garden-ai h4{margin:0 0 8px;color:#7a5210}
-.garden-ai p{margin:0 0 10px;white-space:pre-wrap}
+.garden-ai p{margin:0 0 8px;white-space:pre-wrap}
+.garden-ai .ai-h{margin:14px 0 6px;font-weight:800;color:#7a5210}
+.garden-ai .ai-h:first-child{margin-top:0}
+.garden-ai .ai-kv{margin:0 0 4px}
+.garden-ai .ai-kv b{color:#7a5210}
+.garden-ai ul{margin:2px 0 10px;padding-left:20px}
+.garden-ai li{margin:0 0 4px}
 .garden-ai .ai-note{color:#8a7a5c;font-size:.8rem;margin:8px 0 0}
 .garden-ai-more{margin-top:4px;border-top:1px dashed #ecd9ac;padding-top:8px}
 .garden-ai-more summary{cursor:pointer;list-style:none;font-weight:800;
@@ -6994,11 +7000,8 @@ function gardenSearchHtml(q, books, wiki, hits, failures){
     + bookStoreLinks(q).map(([name,note,url])=>
       `<a href="${esc(url)}" target="_blank" rel="noopener"><span class="s">${esc(name)} ↗</span><span class="d">${esc(note)}</span></a>`).join("")
     + `</div><div class="garden-store-slot"></div>`;
-  const failNote = failures.length
-    ? failures.map(f=>f.status===429
-        ? `${f.source} 目前查詢限流（暫時查不了，不代表查無此書）`
-        : `${f.source} 查詢失敗（連線或服務問題）`).join("；") + "。"
-    : "";
+  // 書目查不到（含 API 限流/失敗）不顯示查無/限流警告：
+  // 直接靠 AI 整理＋書店即時＋各網站查詢呈現，避免每次跳同一段話。
   if(books.length){
     const titleCounts = {};
     for(const b of books)
@@ -7007,12 +7010,6 @@ function gardenSearchHtml(q, books, wiki, hits, failures){
     html += `<h4>書目資訊（${books.length} 筆）</h4>`
       + (dupTitles?`<p class="garden-status">有 ${dupTitles} 個書名出現同名不同作者的版本，已全部列出並標示作者區分。</p>`:"")
       + books.map(b=>bookCardHtml(b, titleCounts[normBookKey(b.title)])).join("");
-    if(failNote)
-      html += `<p class="garden-status">小提醒：${esc(failNote)}結果可能不完整，可以稍後再查一次。</p>`;
-  }else if(failures.length){
-    html += `<p class="garden-status">這次沒查到「${esc(q)}」的書目資訊，但${esc(failNote)}所以不能確定是真的查無此書；請稍後再試，或直接點下面各書店入口查詢。</p>`;
-  }else{
-    html += `<p class="garden-status">公開書目資料庫（Google Books、Open Library）目前查不到「${esc(q)}」的書目資訊。可能是新書尚未建檔，或書名用字不同；可以換個書名再查，或直接點下面各書店入口查詢。</p>`;
   }
   if(hits.length){
     html += `<h4>小花園裡的相關貼文（${hits.length} 則）</h4>`
@@ -7055,17 +7052,43 @@ async function gardenAiSummary(query, books, wiki, seq, kind, el, storeEl){
             + GARDEN_FAVS.publishers.map(p=>p.short).join("、")
             +"。候選書與相關推薦中有這些喜好相關者，優先列在重點區"
             +"前面並標「★」；相關推薦也優先同喜好作者/出版社的書。"
-            +"輸出先給【重點】（書名/作者/出版社/出版日期/最新進展），"
-            +"再單獨一行 ===詳細===，之後才寫詳細整理。"
+            +"輸出先給【重點】（書名/作者/出版社/出版日期/最新進展，逐行一項），"
+            +"再單獨一行 ===詳細===，之後詳細各段用【段落標題】獨立一行、"
+            +"段與段之間空一行，條列用「・」開頭，不要整段擠在一起。"
             +"只有明顯不是書籍時才說明。不確定就明說，不要編造出版日期或價格。"})});
       if(!r.ok) throw new Error("HTTP " + r.status);
       data = await r.json();
     }finally{ clearTimeout(timer); }
     if(seq !== gardenSearchSeq || !data || !data.text) throw new Error("no text");
-    const aiParas = s=>String(s).split(/\n{2,}/).map(t=>t.trim())
-      .filter(Boolean)
-      .map(t=>`<p>${esc(t).replace(/【([^】]+)】/g,"<strong>【$1】</strong>")}</p>`)
-      .join("");
+    // 分段渲染：【標題】獨立成段標、條列成 ul、「鍵：值」逐行、**粗體**
+    const aiInline = t=>esc(t).replace(/\*\*([^*]+)\*\*/g,"<strong>$1</strong>");
+    const aiParas = s=>{
+      let html = "", inList = false;
+      const closeList = ()=>{ if(inList){ html += "</ul>"; inList = false; } };
+      for(const raw of String(s).split(/\n/)){
+        const t = raw.trim();
+        if(!t){ closeList(); continue; }
+        const head = t.match(/^【([^】]+)】\s*(.*)$/);
+        if(head){
+          closeList();
+          html += `<p class="ai-h">【${esc(head[1])}】</p>`;
+          if(head[2]) html += `<p>${aiInline(head[2])}</p>`;
+          continue;
+        }
+        const bullet = t.match(/^(?:・|•|[-*]|\d+[.、)])\s*(.+)$/);
+        if(bullet){
+          if(!inList){ html += "<ul>"; inList = true; }
+          html += `<li>${aiInline(bullet[1])}</li>`;
+          continue;
+        }
+        closeList();
+        const kv = t.match(/^([^：:]{1,12})[：:]\s*(.+)$/);
+        if(kv) html += `<p class="ai-kv"><b>${esc(kv[1])}：</b>${aiInline(kv[2])}</p>`;
+        else html += `<p>${aiInline(t)}</p>`;
+      }
+      closeList();
+      return html;
+    };
     // 重點直接顯示，===詳細=== 之後收合點擊展開；解析不到標記退回全文
     const parts = String(data.text).split(/\n[ \t]*===[ \t]*詳細[ \t]*===[ \t]*(?:\n|$)/);
     let aiHtml;
