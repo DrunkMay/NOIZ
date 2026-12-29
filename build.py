@@ -1514,7 +1514,29 @@ FEEDS = [
     # 花園內容不進每日精選、快報與新聞主列表，驗證標示為來源性質
     # （社群分享／出版社資訊），不冒充新聞交叉確認。
     {"outlet": "PTT marvel 恐怖板", "family": "PTT_MARVEL", "authoritative": False, "origin": "社群分享", "category": "豬包小花園", "region": "台灣", "garden": True, "garden_level": "社群分享", "max_age_hours": 24 * 60, "limit": 25, "url": "https://www.ptt.cc/atom/marvel.xml"},
-    {"outlet": "PTT Book 書籍板", "family": "PTT_BOOK", "authoritative": False, "origin": "社群分享", "category": "豬包小花園", "region": "台灣", "garden": True, "garden_level": "社群分享", "max_age_hours": 24 * 90, "limit": 25, "filter_keywords": ["恐怖", "靈異", "怪談", "驚悚", "克蘇魯", "都市傳說", "殘穢", "鬼談", "笭菁", "星子", "路邊攤", "醉琉璃", "護玄", "御我", "小野不由美", "三津田信三", "背筋", "阿泉來堂", "恠", "凶宅", "鬼故事", "奇幻", "懸疑", "推理", "獨步", "尖端", "千魚", "台灣角川", "蓋亞", "山德森", "冰與火之歌", "夜城", "鋼鐵德魯伊", "墨水與符印"], "url": "https://www.ptt.cc/atom/Book.xml"},
+    # Book 板不全收（使用者決定）：擴大懸疑／驚悚／推理關鍵字，
+    # 只收相關心得，恐怖與喜好作者／出版社／系列在書評區排前面。
+    {"outlet": "PTT Book 書籍板", "family": "PTT_BOOK", "authoritative": False, "origin": "社群分享", "category": "豬包小花園", "region": "台灣", "garden": True, "garden_level": "社群分享", "max_age_hours": 24 * 90, "limit": 50,
+     "exclude_title_keywords": ["[公告]", "[徵求]", "[買賣]", "[交換]", "板規", "置底"],
+     "filter_keywords": [
+        # 恐怖／靈異
+        "恐怖", "靈異", "怪談", "克蘇魯", "都市傳說", "殘穢", "鬼談",
+        "恠", "凶宅", "鬼屋", "鬼故事", "幽靈", "詛咒", "血腥", "屍體",
+        # 懸疑／驚悚／推理／犯罪
+        "懸疑", "驚悚", "心理驚悚", "推理", "犯罪", "謀殺", "殺人",
+        "命案", "偵探", "密室", "謎團", "詭計", "綁架", "失蹤",
+        "連環殺手", "陰謀", "反轉結局",
+        # 奇幻
+        "奇幻", "魔幻", "異世界",
+        # 喜歡的作者（台灣／日本恐怖／英語奇幻）
+        "笭菁", "星子", "div", "路邊攤", "醉琉璃", "護玄", "御我",
+        "背筋", "三津田信三", "阿泉來堂", "小野不由美", "那那木悠志郎",
+        "布蘭登・山德森", "山德森", "Sanderson", "夜城", "鋼鐵德魯伊",
+        "墨水與符印", "冰與火之歌", "權力遊戲",
+        # 喜歡的出版社
+        "獨步文化", "獨步", "尖端出版", "尖端", "千魚出版", "千魚",
+        "台灣角川", "角川", "蓋亞文化", "蓋亞",
+     ], "url": "https://www.ptt.cc/atom/Book.xml"},
     {"outlet": "獨步文化", "family": "APEXPRESS", "authoritative": False, "origin": "出版社新書", "category": "豬包小花園", "region": "台灣", "garden": True, "garden_level": "出版社資訊", "max_age_hours": 24 * 365 * 3, "limit": 10, "url": "https://apexpress.blog66.fc2.com/?xml&category=58"},
 ]
 
@@ -2336,11 +2358,24 @@ def fetch_feed(feed):
                 "", excerpt)
             excerpt = excerpt.replace("＊點擊圖面可看大圖＊", " ")
             excerpt = re.sub(r"\s+", " ", excerpt).strip()
-            excerpt = excerpt[:420]
-            keywords = feed.get("filter_keywords")
-            if keywords and not any(
-                    k in raw_title or k in excerpt for k in keywords):
+            # 站務文（公告／徵求／買賣等）不進小花園
+            if any(k in raw_title
+                   for k in feed.get("exclude_title_keywords", [])):
                 continue
+            keywords = feed.get("filter_keywords")
+            if keywords:
+                # 用未截斷的全文比對：類型關鍵字常出現在心得後段，
+                # 只看前 420 字會把懸疑／驚悚心得誤擋掉。
+                haystack = raw_title + " " + excerpt
+                def _kw_hit(k):
+                    if k.isascii():
+                        return re.search(
+                            r"(?<![A-Za-z])" + re.escape(k) + r"(?![A-Za-z])",
+                            haystack, re.I) is not None
+                    return k in haystack
+                if not any(_kw_hit(k) for k in keywords):
+                    continue
+            excerpt = excerpt[:420]
         raw_articles.append({
             "title": title,
             "link": link,
@@ -4446,7 +4481,7 @@ def write_pwa_assets():
     # 離線閱讀：網路優先，成功載入就更新快取；離線時用最後一次
     # 成功載入的頁面（新聞資料內嵌於頁面），介面會標示資料時間。
     (DIST / "sw.js").write_text(
-        "const CACHE='noiz-v30';\n"
+        "const CACHE='noiz-v31';\n"
         "const CORE=['./','index.html','data.json','manifest.webmanifest',"
         "'icons/icon-192.png','icons/icon-512.png',"
         "'icons/apple-touch-icon.png'];\n"
@@ -6224,11 +6259,26 @@ function gardenBookTag(s){
   if(kw) return {label:"主題：" + kw, kind:"主題"};
   return null;
 }
+function gardenPriorityScore(s){
+  // 恐怖與喜好相關排前面：喜好命中權重最高，恐怖／懸疑驚悚關鍵字次之
+  if(s._gardenScore !== undefined) return s._gardenScore;
+  const excerpt = (s.timeline && s.timeline.length)
+    ? (s.timeline[s.timeline.length-1].excerpt || "") : "";
+  const text = (s.title || "") + " " + excerpt;
+  const horror = ["恐怖","靈異","怪談","驚悚","懸疑","推理","犯罪",
+    "克蘇魯","都市傳說","鬼談","凶宅","鬼屋","鬼故事","幽靈","詛咒"];
+  s._gardenScore = gardenStoryFav(s).length * 10
+    + horror.filter(k=>text.includes(k)).length * 3;
+  return s._gardenScore;
+}
 function gardenSectionOf(s){
   const t = s.title || "";
   const excerpt = (s.timeline && s.timeline.length)
     ? (s.timeline[s.timeline.length-1].excerpt || "") : "";
   const text = t + " " + excerpt;
+  // 心得／書評／推薦／討論類先歸書評區（標題提到出版社／出版也不跑去新書區）
+  if(/\[(心得|書評|推薦|討論|評價)\]|書評|讀後心得/.test(t))
+    return "review";
   if(s.level === "出版社資訊" || /新書上架|新書|出版|上市|預購|首刷|特裝版/.test(t))
     return "new";
   // 書評與心得放寬：心得/書評/推薦/讀後/評價/討論書籍/作者作品討論，
@@ -6265,11 +6315,11 @@ function gardenSectionsHtml(stories){
   if(!stories.length)
     return "<p class='meta'>小花園目前沒有新內容，稍後再來看看，或點上方入口逛逛出版社專頁。</p>";
   return GARDEN_SECTIONS.map(([key,name,note])=>{
-    // 喜好優先：提到喜歡的作者/系列/出版社的置頂（命中越多越前），
+    // 恐怖與喜好相關排前面（喜好命中 > 恐怖／懸疑驚悚關鍵字），
     // 同級維持原本順序（新到舊）
     const items = stories.filter(s=>gardenSectionOf(s)===key)
       .map((s,i)=>[s,i])
-      .sort((a,b)=>gardenStoryFav(b[0]).length-gardenStoryFav(a[0]).length
+      .sort((a,b)=>gardenPriorityScore(b[0])-gardenPriorityScore(a[0])
         || a[1]-b[1])
       .map(x=>x[0]);
     const favCount = items.filter(s=>gardenStoryFav(s).length).length;
