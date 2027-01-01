@@ -7543,6 +7543,10 @@ body.sources-mode #sources-wrap{display:block!important}
 
 .card{padding-bottom:52px!important}
 .card .meta{padding-right:118px}
+
+body:not(.garden-mode):not(.sources-mode) .noiz-cols.cat-view{display:block}
+.noiz-cols.cat-view #breaking-wrap{display:none!important}
+.noiz-cols.cat-view #list{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
 </style>
 </head>
 <body>
@@ -8268,6 +8272,8 @@ function render(){
   if(isGarden) initGardenRec();
   const isSources = category === "來源透明度";
   document.body.classList.toggle("sources-mode", isSources);
+  const cols=document.querySelector(".noiz-cols");
+  if(cols) cols.classList.toggle("cat-view", category!=="全部" && !isGarden);
   $("sources-wrap").hidden = !isSources;
   $("list-title").style.display = isSources ? "none" : "";
   $("list").style.display = isSources ? "none" : "";
