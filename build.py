@@ -7520,6 +7520,12 @@ html,body{overflow-x:clip;max-width:100%}
 .sticky-inner nav{min-width:0;flex:1 1 auto;overflow:hidden}
 .tabs{max-width:100%}
 main,header{max-width:var(--wrap)}
+
+#pending-wrap{display:none!important}
+.sticky-bar{top:0}
+@media(max-width:760px){.sticky-inner{flex-wrap:nowrap}.tools{flex:none}}
+
+.sticky-bar{background:var(--bg)!important;backdrop-filter:none}
 </style>
 </head>
 <body>
@@ -7812,6 +7818,11 @@ function nodesHtml(s){
 function reportLine(s){
   const parts = [...new Set(s.timeline.map(t=>`${esc(t.outlet)} ${fmt(t.time)}`))];
   return `<div class="report-line">報導來源：${parts.join("、")}</div>`;
+}
+function hiImg(u){
+  if(!u) return u;
+  if(u.includes("ichef.bbci.co.uk")) return u.replace(/\/standard\/\d+\//,"/standard/1024/");
+  return u;
 }
 function card(s, breaking, batchIndex){
   const delay = Math.min(batchIndex||0, 8) * 35;
