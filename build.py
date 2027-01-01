@@ -7480,6 +7480,19 @@ body:not(.garden-mode) h1{font-size:clamp(3.2rem,9vw,5.2rem);animation:noizIn .8
 .noiz-hero-dots button.active{background:#fff}
 @media(max-width:760px){.noiz-hero{aspect-ratio:16/10}}
 body.garden-mode .noiz-hero{display:none}
+
+/* 快報與最新並行：桌面左快報右最新，手機快報橫滑 */
+@media(min-width:1024px){
+  .noiz-cols{display:grid;grid-template-columns:340px 1fr;gap:28px;align-items:start}
+  .noiz-cols #breaking-wrap{position:sticky;top:76px}
+  .noiz-cols #breaking{display:flex;flex-direction:column;gap:12px}
+  .noiz-cols #list{grid-template-columns:repeat(2,1fr)}
+}
+@media(max-width:1023px){
+  #breaking{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px}
+  #breaking .card{min-width:78vw;scroll-snap-align:start}
+}
+.noiz-hero{touch-action:pan-y}
 </style>
 </head>
 <body>
@@ -9421,6 +9434,20 @@ render(); markLoadedImages();
 
 // 每日精選大圖輪播＋台北天氣
 (function(){
+  // 快報與最新並行排版
+  (function(){
+    const bw=document.getElementById("breaking-wrap"),
+          lt=document.getElementById("list-title"),
+          list=document.getElementById("list");
+    if(!bw||!lt||!list) return;
+    const cols=document.createElement("div"); cols.className="noiz-cols";
+    const right=document.createElement("div");
+    bw.parentNode.insertBefore(cols,bw);
+    cols.appendChild(bw); cols.appendChild(right);
+    right.appendChild(lt); right.appendChild(list);
+    const more=document.getElementById("main-more");
+    if(more) right.appendChild(more);
+  })();
   const items=(DATA.daily_top||[]).filter(s=>s.image).slice(0,5);
   const main=document.querySelector("main");
   if(items.length && main){
@@ -9444,7 +9471,17 @@ render(); markLoadedImages();
     }
     function restart(){ clearInterval(timer);
       timer=setInterval(()=>show((cur+1)%items.length),5200); }
-    hero.onclick=()=>{ const st=findStory(items[cur].id); if(st) openDetail(st); };
+    let touchX=null, swiped=false;
+    hero.addEventListener("touchstart",e=>{touchX=e.touches[0].clientX; swiped=false;},{passive:true});
+    hero.addEventListener("touchend",e=>{
+      if(touchX===null) return;
+      const dx=e.changedTouches[0].clientX-touchX;
+      if(Math.abs(dx)>42){ swiped=true;
+        show((cur+(dx<0?1:-1)+items.length)%items.length); restart(); }
+      touchX=null;
+    },{passive:true});
+    hero.onclick=()=>{ if(swiped) return;
+      const st=findStory(items[cur].id); if(st) openDetail(st); };
     show(0); restart();
   }
   function showWeather(lat,lon,label){
