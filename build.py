@@ -7504,6 +7504,9 @@ body.garden-mode .noiz-hero{display:none}
   .noiz-cols #breaking-wrap{max-height:calc(100dvh - 92px);overflow-y:auto;
     scrollbar-width:thin;padding-right:6px;overscroll-behavior:contain}
 }
+
+body.garden-mode .noiz-cols{display:block}
+body.garden-mode #breaking-wrap{display:none!important}
 </style>
 </head>
 <body>
