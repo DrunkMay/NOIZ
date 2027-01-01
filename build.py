@@ -6096,6 +6096,7 @@ TEMPLATE = r"""<!DOCTYPE html>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="NOIZ">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,700;6..72,900&display=swap" rel="stylesheet">
 <style>
 :root{
   --bg:#fafafa;--card:#fff;--text:#111113;--muted:#6f7278;--line:#e6e6e8;
@@ -7344,6 +7345,27 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:2px solid 
   .asst-chip{min-height:40px}
 }
 .meta,.card-meta,.garden-row-meta{font-size:max(.78rem,12.5px)}
+
+/* 編輯報紙風改版：極簡但有設計感（襯線標題＋等寬標籤＋髮絲線） */
+:root{--bg:#f6f4ef;--card:#fffdf8;--line:#ddd8cc;--radius:4px;
+  --shadow:none;--serif:"Newsreader","Noto Serif TC","Songti TC","PMingLiU",serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+html[data-theme="dark"]{--bg:#101010;--card:#171717;--line:#2b2b28}
+@media(prefers-color-scheme:dark){html:not([data-theme="light"]){--bg:#101010;--card:#171717;--line:#2b2b28}}
+body:not(.garden-mode) h1{font-family:var(--serif);font-weight:900;letter-spacing:.08em}
+body:not(.garden-mode) .tagline{font-family:var(--mono);font-size:.78rem;letter-spacing:.28em;text-transform:uppercase}
+body:not(.garden-mode) header{border-bottom:3px double var(--text);padding-bottom:14px}
+body:not(.garden-mode) .dateline{font-family:var(--mono);font-size:.76rem;letter-spacing:.04em;border-top:1px solid var(--text)}
+body:not(.garden-mode) h2{font-family:var(--serif);font-size:1.45rem;font-weight:900;letter-spacing:.04em;
+  border-bottom:2px solid var(--text);padding-bottom:8px}
+body:not(.garden-mode) .card{border:1px solid var(--line);border-radius:4px;box-shadow:none;
+  transition:border-color .2s ease,transform .2s ease}
+body:not(.garden-mode) .card:hover{border-color:var(--text);transform:translateY(-2px)}
+body:not(.garden-mode) .card h3,body:not(.garden-mode) .card-title{font-family:var(--serif);font-weight:700;letter-spacing:.01em}
+body:not(.garden-mode) .card-meta,body:not(.garden-mode) .meta{font-family:var(--mono);letter-spacing:.03em}
+body:not(.garden-mode) .tab-btn{font-family:var(--mono);letter-spacing:.06em}
+body:not(.garden-mode) .detail-title{font-family:var(--serif);font-weight:900}
+@media(max-width:760px){body:not(.garden-mode) h2{font-size:1.25rem}}
 </style>
 </head>
 <body>
