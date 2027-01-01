@@ -7403,6 +7403,13 @@ body:not(.garden-mode) .excerpt{font-family:var(--serif);line-height:1.7}
 body:not(.garden-mode) .card .meta,body:not(.garden-mode) .source-line{font-family:var(--mono);font-size:.74rem;letter-spacing:.05em;text-transform:uppercase}
 body:not(.garden-mode) .breaking .card{border-top:3px solid #b91c1c}
 body:not(.garden-mode) footer{border-top:3px double var(--text);font-family:var(--serif)}
+
+/* 主題色收斂：墨藍＋紙色＋一點磚紅，分類點改灰階 */
+:root{--accent:#1e3a5f;--accent-soft:rgba(30,58,95,.08)}
+html[data-theme="dark"]{--accent:#93b8e8;--accent-soft:rgba(147,184,232,.12)}
+@media(prefers-color-scheme:dark){html:not([data-theme="light"]){--accent:#93b8e8;--accent-soft:rgba(147,184,232,.12)}}
+body:not(.garden-mode) .cat-label::before{background:var(--muted)!important}
+body:not(.garden-mode) .breaking .card{border-top-color:#a63d2a}
 </style>
 </head>
 <body>
