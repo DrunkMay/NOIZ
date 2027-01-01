@@ -7547,6 +7547,8 @@ body.sources-mode #sources-wrap{display:block!important}
 body:not(.garden-mode):not(.sources-mode) .noiz-cols.cat-view{display:block}
 .noiz-cols.cat-view #breaking-wrap{display:none!important}
 .noiz-cols.cat-view #list{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+
+body.cat-mode .noiz-hero{display:none!important}
 </style>
 </head>
 <body>
@@ -8271,6 +8273,7 @@ function render(){
   document.body.classList.toggle("sources-mode", isSources);
   const cols=document.querySelector(".noiz-cols");
   if(cols) cols.classList.toggle("cat-view", category!=="全部" && !isGarden);
+  document.body.classList.toggle("cat-mode", category!=="全部");
   $("sources-wrap").hidden = !isSources;
   $("list-title").style.display = isSources ? "none" : "";
   $("list").style.display = isSources ? "none" : "";
