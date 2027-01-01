@@ -7366,6 +7366,24 @@ body:not(.garden-mode) .card-meta,body:not(.garden-mode) .meta{font-family:var(-
 body:not(.garden-mode) .tab-btn{font-family:var(--mono);letter-spacing:.06em}
 body:not(.garden-mode) .detail-title{font-family:var(--serif);font-weight:900}
 @media(max-width:760px){body:not(.garden-mode) h2{font-size:1.25rem}}
+
+/* 流暢動畫：一氣呵成（入場交錯、頁籤滑動、彈窗浮現） */
+@keyframes noizIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes noizPop{from{opacity:0;transform:translate(-50%,-46%) scale(.96)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+body:not(.garden-mode) .card{animation:noizIn .55s cubic-bezier(.22,1,.36,1) both}
+body:not(.garden-mode) #list .card:nth-child(2),body:not(.garden-mode) #daily .card:nth-child(2){animation-delay:.05s}
+body:not(.garden-mode) #list .card:nth-child(3),body:not(.garden-mode) #daily .card:nth-child(3){animation-delay:.1s}
+body:not(.garden-mode) #list .card:nth-child(4),body:not(.garden-mode) #daily .card:nth-child(4){animation-delay:.15s}
+body:not(.garden-mode) #list .card:nth-child(5),body:not(.garden-mode) #daily .card:nth-child(5){animation-delay:.2s}
+body:not(.garden-mode) #list .card:nth-child(6),body:not(.garden-mode) #daily .card:nth-child(6){animation-delay:.25s}
+body:not(.garden-mode) #list .card:nth-child(n+7),body:not(.garden-mode) #daily .card:nth-child(n+7){animation-delay:.3s}
+.tl-pop{animation:noizPop .32s cubic-bezier(.22,1,.36,1) both}
+.tab-btn{transition:color .25s ease}
+.tab-btn::after{transition:transform .35s cubic-bezier(.22,1,.36,1),opacity .25s ease}
+.card img{transition:transform .6s cubic-bezier(.22,1,.36,1)}
+.card:hover img{transform:scale(1.04)}
+dialog[open]{animation:noizIn .3s cubic-bezier(.22,1,.36,1) both}
+@media(prefers-reduced-motion:reduce){.card,.tl-pop,dialog[open]{animation:none}}
 </style>
 </head>
 <body>
