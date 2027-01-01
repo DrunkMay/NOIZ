@@ -5922,13 +5922,13 @@ TEMPLATE = r"""<!DOCTYPE html>
 <meta property="og:title" content="NOIZ｜沒有噪音，只有事實">
 <meta property="og:description" content="台灣與國際新聞：多來源交叉確認、據實描述、不帶主觀色彩的標題、重要新聞快報與事件發展脈絡。">
 <meta property="og:url" content="https://noiz.tw/">
-<meta property="og:image" content="https://noiz.tw/og.png">
+<meta property="og:image" content="https://noiz.tw/og.png?v=20270101">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="NOIZ｜沒有噪音，只有事實">
 <meta name="twitter:description" content="多來源交叉確認，只留事實。">
-<meta name="twitter:image" content="https://noiz.tw/og.png">
+<meta name="twitter:image" content="https://noiz.tw/og.png?v=20270101">
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#fafafa">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0a0a0b">
 <link rel="manifest" href="manifest.webmanifest">
