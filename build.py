@@ -4910,6 +4910,13 @@ def main():
         json.dumps(payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8"
     )
     (DIST / "index.html").write_text(render_html(payload), encoding="utf-8")
+    (DIST / "garden.html").write_text(
+        "<!DOCTYPE html><html lang=\"zh-Hant\"><head><meta charset=\"utf-8\">"
+        "<title>豬包小花園</title>"
+        "<meta http-equiv=\"refresh\" content=\"0;url=/#garden\">"
+        "<script>location.replace('/#garden')</script></head>"
+        "<body><a href=\"/#garden\">進入豬包小花園</a></body></html>",
+        encoding="utf-8")
     write_pwa_assets()
     import base64 as _b64
     (DIST / "assets").mkdir(exist_ok=True)
@@ -9199,8 +9206,9 @@ $("garden-chat-form").addEventListener("submit",e=>{
 $("garden-back").addEventListener("click",()=>{gardenChatToggle(false);setCategory("全部");});
 // == garden-book-search-end ==
 render(); markLoadedImages();
-// 分享連結：#story-<id> 自動打開該則詳情
+// 分享連結：#garden 直達小花園；#story-<id> 自動打開該則詳情
 (function(){
+  if(location.hash === "#garden"){ setCategory("豬包小花園"); return; }
   const m = location.hash.match(/^#story-([0-9a-f]+)$/);
   if(!m) return;
   const story = findStory(m[1]);
