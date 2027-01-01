@@ -1525,9 +1525,7 @@ FEEDS = [
     {"outlet": "半島電視台", "family": "ALJAZEERA", "authoritative": False, "category": "國際", "region": "國際", "lang": "en", "url": "https://www.aljazeera.com/xml/rss/all.xml"},
     {"outlet": "衛報", "family": "GUARDIAN", "authoritative": False, "category": "國際", "region": "國際", "lang": "en", "url": "https://www.theguardian.com/world/rss"},
     # 更多中國官方媒體（同 CN_STATE 家族，標示身分、不單獨構成多來源確認）
-    {"outlet": "新華社", "family": "CN_STATE", "authoritative": False, "origin": "中國官方媒體", "category": "國際", "region": "國際", "lang": "en", "limit": 20, "url": "http://www.xinhuanet.com/english/rss/worldrss.xml"},
-    {"outlet": "環球時報", "family": "CN_STATE", "authoritative": False, "origin": "中國官方媒體", "category": "兩岸", "region": "兩岸", "lang": "en", "limit": 20, "url": "https://www.globaltimes.cn/rss/outbrain.xml"},
-    {"outlet": "人民日報英文版", "family": "CN_STATE", "authoritative": False, "origin": "中國官方媒體", "category": "兩岸", "region": "兩岸", "lang": "en", "limit": 20, "url": "http://en.people.cn/rss/90777.xml"},
+    {"outlet": "第六聲", "family": "SIXTHTONE", "authoritative": False, "origin": "中國媒體", "category": "兩岸", "region": "兩岸", "lang": "en", "limit": 15, "url": "https://www.sixthtone.com/rss"},
     {"outlet": "南華早報", "family": "SCMP", "authoritative": False, "origin": "香港媒體", "category": "兩岸", "region": "兩岸", "lang": "en", "limit": 20, "url": "https://www.scmp.com/rss/91/feed"},
     # 更多外國媒體（英文，機器翻譯成繁體；不同國家視角交叉確認）
     {"outlet": "DW英文", "family": "DW", "authoritative": False, "category": "國際", "region": "國際", "lang": "en", "limit": 15, "url": "https://rss.dw.com/xml/rss-en-world"},
