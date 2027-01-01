@@ -1466,6 +1466,22 @@ FACT_CACHE_DIR = Path.home() / ".cache" / "noiz-articles-v5"
 # lang: zh-Hant 繁體（直接顯示）/ zh-Hans 簡體（OpenCC 轉繁體）/
 #       en 英文（機器翻譯為繁體中文，失敗時顯示原文並標示）。
 # authoritative=True 的單一來源會標示為「單一權威來源」。
+# 讀墨閱讀最前線（WordPress 公開 RSS）：書評／推薦／專欄文章，
+# 以類型與喜好關鍵字過濾後進小花園書評區。分享書 share.readmoo.com
+# 無公開 RSS，不硬爬，只在查書連結提供入口。
+READMOO_KEYWORDS = [
+    "恐怖", "靈異", "怪談", "驚悚", "懸疑", "推理", "克蘇魯",
+    "都市傳說", "鬼談", "凶宅", "鬼屋", "幽靈", "詛咒",
+    "奇幻", "魔幻", "異世界", "史詩奇幻",
+    "笭菁", "星子", "路邊攤", "醉琉璃", "護玄", "御我",
+    "背筋", "三津田信三", "阿泉來堂", "小野不由美",
+    "山德森", "Sanderson", "夜城", "鋼鐵德魯伊", "墨水與符印",
+    "冰與火之歌", "獨步文化", "尖端出版", "千魚", "台灣角川",
+    "蓋亞文化",
+]
+READMOO_EXCLUDE_TITLE = ["優惠", "折扣", "特價", "馬拉松", "抽獎",
+                         "贈書", "犢幣", "暢讀", "暢聽", "會員日",
+                         "一日限定", "限時免費", "免費領取"]
 FEEDS = [
     # 中央社 CNA（官方 RSS 服務頁列出的 feedburner 分類）
     {"outlet": "中央社", "family": "CNA", "authoritative": True, "category": "政治", "region": "台灣", "url": "https://feeds.feedburner.com/rsscna/politics"},
@@ -1565,6 +1581,21 @@ FEEDS = [
                         ["推薦", "書單", "必看", "心得", "書評", "入坑", "推坑", "必讀"]],
      "exclude_keywords": ["彩券", "星座", "運勢", "優惠", "折扣", "特價", "團購", "蝦皮", "momo", "PChome", "價目", "價格", "哪裡買", "評比", "電影", "影集", "電視劇", "遊戲", "動畫", "漫畫"],
      "url": "https://news.google.com/rss/search?q=%22%E5%A5%87%E5%B9%BB%E5%B0%8F%E8%AA%AA%22%20%28%E6%8E%A8%E8%96%A6%20OR%20%E6%9B%B8%E5%96%AE%20OR%20%E5%BF%85%E7%9C%8B%29%20when%3A60d&hl=zh-TW&gl=TW&ceid=TW:zh-Hant"},
+    # 讀墨閱讀最前線：主 feed＋專欄分類＋恐怖標籤三路公開 RSS，
+    # 關鍵字過濾恐怖／奇幻／懸疑驚悚與喜好作者出版社，擋促銷文，
+    # 標示「讀墨書評」進書評與心得區；同標題去重，每路最多 6 則。
+    {"outlet": "讀墨閱讀最前線", "family": "READMOO", "authoritative": False, "origin": "讀墨書評", "category": "豬包小花園", "region": "台灣", "garden": True, "garden_level": "讀墨書評", "max_age_hours": 24 * 90, "limit": 20, "keep_limit": 6,
+     "exclude_title_keywords": READMOO_EXCLUDE_TITLE,
+     "filter_keywords": READMOO_KEYWORDS,
+     "url": "https://news.readmoo.com/feed/"},
+    {"outlet": "讀墨閱讀最前線", "family": "READMOO", "authoritative": False, "origin": "讀墨書評", "category": "豬包小花園", "region": "台灣", "garden": True, "garden_level": "讀墨書評", "max_age_hours": 24 * 90, "limit": 20, "keep_limit": 6,
+     "exclude_title_keywords": READMOO_EXCLUDE_TITLE,
+     "filter_keywords": READMOO_KEYWORDS,
+     "url": "https://news.readmoo.com/category/columns/feed/"},
+    {"outlet": "讀墨閱讀最前線", "family": "READMOO", "authoritative": False, "origin": "讀墨書評", "category": "豬包小花園", "region": "台灣", "garden": True, "garden_level": "讀墨書評", "max_age_hours": 24 * 90, "limit": 20, "keep_limit": 6,
+     "exclude_title_keywords": READMOO_EXCLUDE_TITLE,
+     "filter_keywords": READMOO_KEYWORDS,
+     "url": "https://news.readmoo.com/tag/%E6%81%90%E6%80%96/feed/"},
 ]
 
 CATEGORIES = ["全部", "台灣", "國際", "兩岸", "政治", "經濟", "社會", "科技", "健康", "天氣災害", "體育", "文化", "娛樂", "豬包小花園"]
@@ -2395,6 +2426,9 @@ def fetch_feed(feed):
                 r"標題\s*[:：].*?時間\s*[:：]\S+(?:\s+\S+){0,4}\s*",
                 "", excerpt)
             excerpt = excerpt.replace("＊點擊圖面可看大圖＊", " ")
+            # WordPress feed 摘要尾巴的英文版式字樣不進卡片
+            excerpt = re.sub(r"The post .*? appeared first on .*?$", "",
+                             excerpt).strip()
             excerpt = re.sub(r"\s+", " ", excerpt).strip()
             # 站務文（公告／徵求／買賣等）不進小花園
             if any(k in raw_title
@@ -4316,7 +4350,7 @@ def main():
     garden_arts = [a for a in all_articles if a.get("garden")]
     stories = group_stories(news_articles) + garden_stories(garden_arts)
     stories.sort(key=lambda s: s["latest"] or "", reverse=True)
-    print(f"豬包小花園：{len(garden_arts)} 則（PTT／出版社／網路推薦公開來源）")
+    print(f"豬包小花園：{len(garden_arts)} 則（PTT／出版社／網路推薦／讀墨公開來源）")
 
     fact_report = enrich_stories(stories)
     print(f"事實摘要：主列表最近 {fact_report['target_stories']} 則中，"
@@ -5903,7 +5937,7 @@ h2{margin:18px 0 10px}
 <details class="garden-social garden-fold">
 <summary>🐝 社群入口<span class="garden-fold-hint">點擊展開</span></summary>
 <div class="garden-social-body">
-書訊與書評來自 PTT marvel 恐怖板、Book 書籍板、獨步文化官方部落格新書上架（近 180 天），以及每 30 分鐘關鍵字搜尋別人發的恐怖／奇幻書推薦文，每 30 分鐘自動更新，標示為社群分享／出版社資訊／網路推薦，不做新聞交叉確認。IG／FB 貼文無法在靜態網站合法自動抓取，想看出版社社群最新消息，點下面入口過去：
+書訊與書評來自 PTT marvel 恐怖板、Book 書籍板、獨步文化官方部落格新書上架（近 180 天）、讀墨閱讀最前線書評推薦，以及每 30 分鐘關鍵字搜尋別人發的恐怖／奇幻書推薦文，每 30 分鐘自動更新，標示為社群分享／出版社資訊／網路推薦／讀墨書評，不做新聞交叉確認。IG／FB 貼文無法在靜態網站合法自動抓取，想看出版社社群最新消息，點下面入口過去：
 <div class="garden-links">
 <a href="https://www.facebook.com/ffoundation" target="_blank" rel="noopener">奇幻基地 FB</a>
 <a href="https://www.instagram.com/ffoundation_book/" target="_blank" rel="noopener">奇幻基地 IG</a>
@@ -5934,7 +5968,7 @@ h2{margin:18px 0 10px}
 </details>
 <section id="sources-wrap" hidden>
 <h2>來源透明度</h2>
-<p class="meta">本輪每個來源的報導量與驗證參與情形。驗證方式：同一事件被兩個以上獨立媒體以不同報導刊出為「多來源確認」；標題完全相同（多為轉載同一通訊稿）為「多家刊載」，不算獨立交叉確認；僅中央社或 BBC 報導為「單一權威來源」；其他單一來源列入「待交叉確認」，不混入主列表。中國官方媒體（新華社、人民日報、央視/CGTN、環球時報、中國新聞網等）標示為「中國官方媒體」，一般中國媒體標示為「中國媒體」；同一官方媒體體系的多家視為同一個獨立來源，不單獨構成多來源確認，須與其他獨立媒體交叉報導才算；單一中國官方來源比照一般單一來源列入待交叉確認。「新進展」標記表示該多來源事件在最近 3 小時內有新報導加入。「每日精選」取最近 24 小時最重要的 10 則：以驗證等級評分（多來源確認最高，其次多家刊載、單一權威來源），快報級事件、影響公共利益（政策、災害、戰爭外交、重大經濟、公共衛生、交通中斷）與時效性加權；同一分類最多 3 則，台灣與國際新聞都有代表。彩券開獎、星座運勢、例行天氣預報、例行股市收盤數字、廣告式內容與發票開獎等例行資訊不列入精選；娛樂新聞原則上不列入，僅多來源確認且具重要性者（重大頒獎結果、票房紀錄、知名人物逝世、國際級成就）可入選且最多 1 則，八卦與宣傳排除。標題只描述最重要的事實：移除欄目標籤、來源式前綴、情緒詞與詮釋性副題，過長標題截取主句；原文標題保留在詳情頁可查。「豬包小花園」為專屬分類，收錄 PTT marvel 恐怖板、Book 書籍板（恐怖相關）、獨步文化官方部落格公開 RSS 的近 180 天新書上架資訊，以及 Google News 關鍵字搜尋的恐怖／奇幻書推薦文（近 60 天，標示網路推薦），標示來源性質（社群分享／出版社資訊／網路推薦），不做新聞交叉確認、不進每日精選與快報；IG／FB 貼文因需登入與 API 權限無法自動抓取，分類頁提供出版社專頁連結入口。</p>
+<p class="meta">本輪每個來源的報導量與驗證參與情形。驗證方式：同一事件被兩個以上獨立媒體以不同報導刊出為「多來源確認」；標題完全相同（多為轉載同一通訊稿）為「多家刊載」，不算獨立交叉確認；僅中央社或 BBC 報導為「單一權威來源」；其他單一來源列入「待交叉確認」，不混入主列表。中國官方媒體（新華社、人民日報、央視/CGTN、環球時報、中國新聞網等）標示為「中國官方媒體」，一般中國媒體標示為「中國媒體」；同一官方媒體體系的多家視為同一個獨立來源，不單獨構成多來源確認，須與其他獨立媒體交叉報導才算；單一中國官方來源比照一般單一來源列入待交叉確認。「新進展」標記表示該多來源事件在最近 3 小時內有新報導加入。「每日精選」取最近 24 小時最重要的 10 則：以驗證等級評分（多來源確認最高，其次多家刊載、單一權威來源），快報級事件、影響公共利益（政策、災害、戰爭外交、重大經濟、公共衛生、交通中斷）與時效性加權；同一分類最多 3 則，台灣與國際新聞都有代表。彩券開獎、星座運勢、例行天氣預報、例行股市收盤數字、廣告式內容與發票開獎等例行資訊不列入精選；娛樂新聞原則上不列入，僅多來源確認且具重要性者（重大頒獎結果、票房紀錄、知名人物逝世、國際級成就）可入選且最多 1 則，八卦與宣傳排除。標題只描述最重要的事實：移除欄目標籤、來源式前綴、情緒詞與詮釋性副題，過長標題截取主句；原文標題保留在詳情頁可查。「豬包小花園」為專屬分類，收錄 PTT marvel 恐怖板、Book 書籍板（恐怖相關）、獨步文化官方部落格公開 RSS 的近 180 天新書上架資訊，Google News 關鍵字搜尋的恐怖／奇幻書推薦文（近 60 天，標示網路推薦），以及讀墨閱讀最前線公開 RSS 的恐怖／奇幻書評推薦（標示讀墨書評），標示來源性質（社群分享／出版社資訊／網路推薦／讀墨書評），不做新聞交叉確認、不進每日精選與快報；IG／FB 貼文因需登入與 API 權限無法自動抓取，分類頁提供出版社專頁連結入口。</p>
 <div id="sources-table"></div>
 </section>
 </main>
@@ -6126,7 +6160,7 @@ function openDetail(s){
     ${s.original_title?`<div class="original">原文標題：${esc(s.original_title)}</div>`:""}
     ${summaryHtml}
     <div class="meta">來源：${(s.outlet_labels||s.outlets).map(esc).join("、")}</div>
-    <div class="meta verify-note">${s.garden?"來源性質":"驗證"}：${esc(s.level)}${s.has_new_progress?"・新進展（最近 3 小時內有新報導加入）":""} — ${esc({"多來源確認":"兩個以上獨立媒體以不同報導刊出同一事件","多家刊載":"多家媒體標題相同，多為轉載同一通訊稿，不算獨立交叉確認","單一權威來源":"僅中央社或 BBC 報導","待交叉確認":"目前僅單一來源，尚未有其他媒體報導同一事件","社群分享":"PTT 社群貼文，未經新聞交叉確認，內容以原文為準","出版社資訊":"出版社官方新書資訊，未經新聞交叉確認，內容以原文為準","網路推薦":"網路上別人發的推薦文（關鍵字搜尋收錄），未經交叉確認，內容以原文為準"}[s.level]||"")}</div>
+    <div class="meta verify-note">${s.garden?"來源性質":"驗證"}：${esc(s.level)}${s.has_new_progress?"・新進展（最近 3 小時內有新報導加入）":""} — ${esc({"多來源確認":"兩個以上獨立媒體以不同報導刊出同一事件","多家刊載":"多家媒體標題相同，多為轉載同一通訊稿，不算獨立交叉確認","單一權威來源":"僅中央社或 BBC 報導","待交叉確認":"目前僅單一來源，尚未有其他媒體報導同一事件","社群分享":"PTT 社群貼文，未經新聞交叉確認，內容以原文為準","出版社資訊":"出版社官方新書資訊，未經新聞交叉確認，內容以原文為準","網路推薦":"網路上別人發的推薦文（關鍵字搜尋收錄），未經交叉確認，內容以原文為準","讀墨書評":"讀墨閱讀最前線的書評與推薦文章，未經交叉確認，內容以原文為準"}[s.level]||"")}</div>
     ${timelineTitle(s)&&(s.timeline_nodes||[]).length?`<h2>${timelineTitle(s)}</h2>
     <div class="timeline">${nodesHtml(s)}</div>`:""}
     <div class="card-actions">
@@ -6333,7 +6367,7 @@ function gardenSectionOf(s){
     ? (s.timeline[s.timeline.length-1].excerpt || "") : "";
   const text = t + " " + excerpt;
   // 心得／書評／推薦／討論類先歸書評區（標題提到出版社／出版也不跑去新書區）
-  if(s.level === "網路推薦") return "review";
+  if(s.level === "網路推薦" || s.level === "讀墨書評") return "review";
   if(/\[(心得|書評|推薦|討論|評價)\]|書評|讀後心得/.test(t))
     return "review";
   if(s.level === "出版社資訊" || /新書上架|新書|出版|上市|預購|首刷|特裝版/.test(t)){
@@ -6862,6 +6896,8 @@ function bookStoreLinks(q){
      "https://www.eslite.com/Search?keyword=" + e],
     ["momo 購物", "查詢售價與庫存",
      "https://m.momoshop.com.tw/search.momo?searchKeyword=" + e + "&searchType=1"],
+    ["讀墨", "電子書與書評",
+     "https://readmoo.com/search/keyword?q=" + e + "&kw=" + e + "&page=1&st=true"],
     ["讀冊生活", "新書與二手書",
      "https://www.taaze.tw/rwd_searchResult.html?keyType%5B%5D=0&keyword%5B%5D=" + e],
     ["PTT marvel 恐怖板", "搜尋書評與討論",
