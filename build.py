@@ -7514,6 +7514,12 @@ body.garden-mode #breaking-wrap{display:none!important}
 .tabs::-webkit-scrollbar{display:none}
 .tabs button{white-space:nowrap;flex:none}
 .cat-panel{display:none!important}
+
+html,body{overflow-x:clip;max-width:100%}
+.sticky-inner{min-width:0}
+.sticky-inner nav{min-width:0;flex:1 1 auto;overflow:hidden}
+.tabs{max-width:100%}
+main,header{max-width:var(--wrap)}
 </style>
 </head>
 <body>
