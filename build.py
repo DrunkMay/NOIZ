@@ -7384,6 +7384,11 @@ body:not(.garden-mode) #list .card:nth-child(n+7),body:not(.garden-mode) #daily 
 .card:hover img{transform:scale(1.04)}
 dialog[open]{animation:noizIn .3s cubic-bezier(.22,1,.36,1) both}
 @media(prefers-reduced-motion:reduce){.card,.tl-pop,dialog[open]{animation:none}}
+
+/* 深色主題修正：覆寫層的淺色 muted 不可套到深色 */
+html[data-theme="dark"]{--bg:#0e0e0f;--card:#1a1a1c;--text:#f2f0ea;--muted:#b8b5ad;--line:#33322e;--accent:#7aa7ff}
+@media(prefers-color-scheme:dark){html:not([data-theme="light"]){--bg:#0e0e0f;--card:#1a1a1c;--text:#f2f0ea;--muted:#b8b5ad;--line:#33322e;--accent:#7aa7ff}}
+body.garden-mode{--muted:#7a6a55}
 </style>
 </head>
 <body>
