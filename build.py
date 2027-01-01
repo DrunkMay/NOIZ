@@ -4587,6 +4587,114 @@ def select_daily_top(scored, limit=10, per_category=3):
 # 獨步 feed 偶發 403 時的備援種子（2027-01-01 抓取，僅 feed 失敗才用）
 APEX_FALLBACK_ARTICLES = [{'title': '新書上架：《與偵探共度的聖誕節》', 'link': 'http://apexpress.blog66.fc2.com/blog-entry-2388.html', 'outlet': '獨步文化', 'family': 'APEXPRESS', 'authoritative': False, 'origin': '出版社新書', 'excerpt': '作者：伊坂幸太郎 繪者：曼紐爾·菲歐 譯者：談智涵 出版日期：2026/12/05 書號：1UF034 ISBN：9786267839676 定價：NT.400 「偵探先生，如果', 'published': '2026-11-26T02:28:30+00:00', 'image': '', 'lang': 'zh-Hant', 'original_title': '★新書上架：《與偵探共度的聖誕節》', 'translation_note': '', 'garden': True, 'garden_level': '出版社資訊', 'category': '豬包小花園', 'region': '台灣'}, {'title': '新書上架：《附身》', 'link': 'http://apexpress.blog66.fc2.com/blog-entry-2386.html', 'outlet': '獨步文化', 'family': 'APEXPRESS', 'authoritative': False, 'origin': '出版社新書', 'excerpt': '作者：宮部美幸 譯者：高詹燦 出版日期：2026/10/29 書號：1UA042X ISBN：9786267839690 定價：NT.380 走投無路的人呀，請小心和佔據欲望為巢', 'published': '2026-10-30T01:25:16+00:00', 'image': '', 'lang': 'zh-Hant', 'original_title': '★新書上架：《附身》', 'translation_note': '', 'garden': True, 'garden_level': '出版社資訊', 'category': '豬包小花園', 'region': '台灣'}, {'title': '新書上架：《和凶手單獨相處》', 'link': 'http://apexpress.blog66.fc2.com/blog-entry-2385.html', 'outlet': '獨步文化', 'family': 'APEXPRESS', 'authoritative': False, 'origin': '出版社新書', 'excerpt': '作者：高野和明 譯者：邱香凝 出版日期：2026/10/31 書號：1UR080 ISBN：9786267839652 定價：NT.480 死了不升天，要當鬼！鬼，才能曝光「凶', 'published': '2026-10-29T07:18:44+00:00', 'image': '', 'lang': 'zh-Hant', 'original_title': '★新書上架：《和凶手單獨相處》', 'translation_note': '', 'garden': True, 'garden_level': '出版社資訊', 'category': '豬包小花園', 'region': '台灣'}, {'title': '新書上架：《就算名偵探們告別了》', 'link': 'http://apexpress.blog66.fc2.com/blog-entry-2382.html', 'outlet': '獨步文化', 'family': 'APEXPRESS', 'authoritative': False, 'origin': '出版社新書', 'excerpt': '作者：藤つかさ 譯者：江主恩 繪者：廖珮蓉 出版日期：2026/09/26 書號：1UY052 ISBN：9786267839584 定價：NT.430 只要將適當的話語串聯起', 'published': '2026-10-06T02:59:17+00:00', 'image': '', 'lang': 'zh-Hant', 'original_title': '★新書上架：《就算名偵探們告別了》', 'translation_note': '', 'garden': True, 'garden_level': '出版社資訊', 'category': '豬包小花園', 'region': '台灣'}, {'title': '新書上架：《皇后之碧》', 'link': 'http://apexpress.blog66.fc2.com/blog-entry-2381.html', 'outlet': '獨步文化', 'family': 'APEXPRESS', 'authoritative': False, 'origin': '出版社新書', 'excerpt': '作者：阿部智里 譯者：王華懋 出版日期：2026/10/01 書號：1UR079 ISBN：9786267839614 定價：NT.420 暢銷突破260萬冊《八咫鳥系列》史上最年', 'published': '2026-10-05T04:54:30+00:00', 'image': '', 'lang': 'zh-Hant', 'original_title': '★新書上架：《皇后之碧》', 'translation_note': '', 'garden': True, 'garden_level': '出版社資訊', 'category': '豬包小花園', 'region': '台灣'}]
 
+REC_QUERIES_BUILD = [
+    ("日本恐怖小說", "喜歡日式恐怖氛圍"),
+    ("懸疑驚悚小說", "喜歡懸疑驚悚"),
+    ("靈異怪談小說", "喜歡靈異怪談"),
+    ("克蘇魯神話小說", "喜歡克蘇魯式未知恐懼"),
+    ("密室推理小說", "喜歡密室與詭計"),
+    ("史詩奇幻小說", "喜歡史詩奇幻"),
+    ("黑暗奇幻小說", "喜歡黑暗奇幻"),
+    ("都市傳說小說", "喜歡都市傳說"),
+]
+
+def _taaze_get(url):
+    req = urllib.request.Request(url, headers={
+        "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
+                      "AppleWebKit/605.1.15 (KHTML, like Gecko) "
+                      "Version/17.0 Safari/605.1.15",
+        "Accept-Language": "zh-TW,zh;q=0.9"})
+    with urllib.request.urlopen(req, timeout=20) as resp:
+        return resp.read().decode("utf-8", "ignore")
+
+def _strip_html_text(h):
+    h = re.sub(r"<script[\s\S]*?</script>", " ", h, flags=re.I)
+    h = re.sub(r"<style[\s\S]*?</style>", " ", h, flags=re.I)
+    h = re.sub(r"<[^>]+>", "\n", h)
+    h = html.unescape(h).replace("\xa0", " ")
+    return "\n".join(t.strip() for t in h.split("\n") if t.strip())
+
+def fetch_rec_pool():
+    """小花園推薦池：讀冊搜尋口味關鍵字，抓商品頁簡介/作者/書封。
+    真書保證；失敗回空，main 會沿用上一版。"""
+    fav_authors = ["笭菁", "星子", "div", "路邊攤", "醉琉璃", "護玄", "御我",
+                   "背筋", "三津田信三", "阿泉來堂", "山德森"]
+    def one_query(qw):
+        q, why = qw
+        out = []
+        try:
+            url = ("https://www.taaze.tw/rwd_searchResult.html?"
+                   "keyType%5B%5D=0&keyword%5B%5D="
+                   + urllib.parse.quote(q) + "&sort=1")
+            page = _taaze_get(url)
+        except Exception as exc:
+            print(f"推薦池搜尋失敗 {q}：{exc}", file=sys.stderr)
+            return out
+        cands = []
+        for b in page.split("data-TITLE_MAIN='")[1:]:
+            title = clean_text((b.split("'", 1)[0]))
+            m = re.search(r"showLargeImage\.html\?sc=(\d+)", b)
+            if not title or not m or "二手書" in title:
+                continue
+            if any(a in title for a in fav_authors):
+                continue
+            pub = clean_text((re.search(r"data-PUBNM_MAIN='([^']*)'", b)
+                              or [None, ""])[1])
+            cands.append({"title": title, "id": m.group(1),
+                          "publisher": pub, "why": why})
+            if len(cands) >= 14:
+                break
+        def enrich(c):
+            try:
+                text = _strip_html_text(_taaze_get(
+                    f"https://www.taaze.tw/products/{c['id']}.html"))
+            except Exception:
+                return None
+            parts = text.split("內容簡介")
+            seg = "內容簡介".join(parts[1:]) if len(parts) > 1 else ""
+            seg = re.sub(r"^[\s\S]{0,160}?文字字級", "", seg)
+            for cut in ("作者簡介", "章節試閱", "購物須知", "目錄", "推薦序"):
+                i = seg.find("\n" + cut)
+                if i > 200:
+                    seg = seg[:i]
+            desc = seg.strip()[:1800]
+            if len(desc) < 60:
+                return None
+            def pick(pat):
+                m = re.search(pat, text)
+                return m.group(1).strip() if m else ""
+            author = pick(r"作者[：:]\s*([^\n]+)")
+            if any(a in author for a in fav_authors):
+                return None
+            return {"title": c["title"],
+                    "authors": [author] if author else [],
+                    "publisher": c["publisher"] or pick(r"出版社[：:]\s*([^\n]+)"),
+                    "date": pick(r"出版日期[：:]\s*([\d-]+)"),
+                    "isbn": pick(r"ISBN[：:]?\s*([0-9Xx-]{10,17})"),
+                    "desc": desc,
+                    "cover": ("https://media.taaze.tw/showProdImage.html"
+                              f"?sc={c['id']}&width=300&height=424"),
+                    "link": f"https://www.taaze.tw/products/{c['id']}.html",
+                    "source": "讀冊生活", "why": c["why"]}
+        with ThreadPoolExecutor(max_workers=6) as ex:
+            for r in ex.map(enrich, cands):
+                if r:
+                    out.append(r)
+                if len(out) >= 8:
+                    break
+        return out
+    pool, seen = [], set()
+    with ThreadPoolExecutor(max_workers=4) as ex:
+        for books in ex.map(one_query, REC_QUERIES_BUILD):
+            for b in books:
+                key = re.sub(r"[\s（(].*$", "", b["title"])
+                if key not in seen:
+                    seen.add(key)
+                    pool.append(b)
+    print(f"小花園推薦池：{len(pool)} 本")
+    return pool
+
+
 def main():
     now = datetime.now(timezone.utc)
     cutoff = now - timedelta(hours=MAX_AGE_HOURS)
@@ -4741,6 +4849,20 @@ def main():
                 stat["authoritative_single"] += 1
             elif not story.get("garden"):
                 stat["pending"] += 1
+    rec_pool = fetch_rec_pool()
+    if len(rec_pool) < 8:
+        try:
+            req = urllib.request.Request(
+                "https://noiz.tw/data.json",
+                headers={"User-Agent": "NOIZ/1.0 (carry-over)"})
+            with urllib.request.urlopen(req, timeout=15) as resp:
+                prev_pool = json.loads(
+                    resp.read().decode("utf-8")).get("rec_pool") or []
+            have = {b["title"] for b in rec_pool}
+            rec_pool += [b for b in prev_pool if b["title"] not in have]
+            print(f"推薦池沿用上一版補至 {len(rec_pool)} 本")
+        except Exception as exc:
+            print(f"推薦池沿用失敗：{exc}", file=sys.stderr)
     payload = {
         "generated_at": now.astimezone(TAIPEI).isoformat(),
         "daily_top": daily_top,
@@ -4753,6 +4875,7 @@ def main():
         "stories": stories,
         "feeds": feed_report,
         "fact_summary_report": fact_report,
+        "rec_pool": rec_pool,
     }
     DIST.mkdir(exist_ok=True)
     (DIST / "data.json").write_text(
@@ -6854,6 +6977,18 @@ body.garden-mode #garden-panel{display:flex}
 .garden-rec-next{border:2px solid #e8b64c;background:#ffdf8e;color:#5a3d10}
 .garden-rec-detail{border:2px solid #f0cf8a;background:transparent;color:#8a5a10}
 .garden-rec-loading{color:#a07a35;padding:18px 4px}
+.rec-fields{margin:12px 0;border:1px solid var(--line);border-radius:14px;
+  padding:6px 16px;background:var(--bg)}
+.rec-fields>div{display:flex;gap:14px;padding:9px 0;line-height:1.55;
+  border-bottom:1px solid var(--line)}
+.rec-fields>div:last-child{border-bottom:none}
+.rec-fields span{flex:none;width:76px;color:var(--muted);font-weight:700}
+.rec-cover-btn{background:none;border:none;padding:0;cursor:zoom-in;width:100%}
+.cover-zoom{position:fixed;inset:0;z-index:120;background:rgba(0,0,0,.88);
+  display:flex;align-items:center;justify-content:center;cursor:zoom-out;
+  animation:fade-in .2s ease both}
+.cover-zoom img{max-width:min(92vw,560px);max-height:92dvh;border-radius:12px;
+  box-shadow:0 24px 70px rgba(0,0,0,.5)}
 @media(max-width:640px){.garden-rec-cover{width:76px;height:110px}
   .garden-rec{padding:14px}}
 .garden-open-chat{display:inline-flex;align-items:center;gap:7px;min-height:44px;
@@ -7212,7 +7347,7 @@ h2{margin:18px 0 10px}
 <img class="garden-hero-img" src="assets/garden-bear.webp" alt="抱著蜂蜜罐的可愛小熊坐在花園裡" width="800" height="600" loading="lazy" onerror="this.remove()">
 <div class="garden-hero-en">HONEY FOREST GARDEN</div>
 <h2>豬包小花園</h2>
-<p>這是豬包自己的蜂蜜小花園：恐怖小說的新書上架、書評和社群分享都種在這裡，慢慢逛，看到喜歡的書就查查看哪裡買得到。🍯</p>
+<p>這是豬包自己的蜂蜜小花園：<br>恐怖小說的新書上架、書評和社群分享都種在這裡</p>
 </div>
 <div class="garden-rec" id="garden-rec" aria-label="依喜好推薦一本書">
 <div class="garden-rec-head"><span>🌻 今天推薦一本</span><span class="garden-rec-why" id="garden-rec-why">依豬包的喜好挑的</span></div>
@@ -8772,7 +8907,12 @@ const REC_QUERIES = [
 ];
 let _recPool = [], _recIdx = 0, _recQueryIdx = Math.floor(Math.random()*REC_QUERIES.length);
 let _recStarted = false, _recCurrent = null;
-const _recSeen = new Set();
+const _recSeen = new Set(JSON.parse(localStorage.getItem("noiz-rec-seen")||"[]"));
+function recMarkSeen(t){
+  _recSeen.add(t);
+  try{ localStorage.setItem("noiz-rec-seen",
+    JSON.stringify([..._recSeen].slice(-200))); }catch(e){}
+}
 function recFallbackPool(){
   // 備援只用真的書：獨步新書，或有完整介紹且標題含書名號；
   // 影視改編新聞（影集/電影/演員）絕不進推薦
@@ -8787,6 +8927,21 @@ function recFallbackPool(){
     .filter(b=>b.desc.length>40);
 }
 async function recFetchPool(){
+  const built = (DATA.rec_pool||[])
+    .filter(b=>b.cover && b.desc && !_recSeen.has(b.title));
+  if(built.length){
+    for(let i=built.length-1;i>0;i--){
+      const j=Math.floor(Math.random()*(i+1));
+      [built[i],built[j]]=[built[j],built[i]];
+    }
+    return built;
+  }
+  // 全部看過一輪才重置，避免循環重複
+  if((DATA.rec_pool||[]).length){
+    _recSeen.clear();
+    try{ localStorage.removeItem("noiz-rec-seen"); }catch(e){}
+    return recFetchPool();
+  }
   const favAuthors = GARDEN_FAVS.authors.flatMap(g=>g.authors);
   for(let tries=0; tries<REC_QUERIES.length; tries++){
     const [q, why] = REC_QUERIES[_recQueryIdx % REC_QUERIES.length];
@@ -8828,9 +8983,41 @@ async function recFetchPool(){
   }
   return fb;
 }
+async function recEnrich(b){
+  if(!b || (b.authors && b.authors.length && b.publisher && b.date)) return b;
+  try{
+    const r = await fetch("https://noiz-book-ai.laogongyang.workers.dev/", {
+      method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({recommend: b.title})});
+    const d = await r.json();
+    const hit = (d.books||[]).find(x=>x.title.includes(b.title.slice(0,6))
+      || b.title.includes(x.title.slice(0,6)));
+    if(hit){
+      if(!b.authors?.length) b.authors = hit.authors;
+      if(!b.publisher) b.publisher = hit.publisher;
+      if(!b.date) b.date = hit.date;
+      if(!b.isbn) b.isbn = hit.isbn;
+      if(!b.desc || b.desc.length<60) b.desc = hit.desc;
+    }
+  }catch(e){}
+  // 讀冊查不到再用 Google Books 補
+  if(!b.authors?.length){
+    try{
+      const data = await fetchJsonTimeout(
+        "https://www.googleapis.com/books/v1/volumes?maxResults=5&q="
+        + encodeURIComponent("intitle:" + b.title));
+      const hit = parseGoogleBooks(data)[0];
+      if(hit){
+        b.authors = hit.authors; b.publisher = b.publisher || hit.publisher;
+        b.date = b.date || hit.date; b.isbn = b.isbn || hit.isbn;
+      }
+    }catch(e){}
+  }
+  return b;
+}
 function recRender(b){
   _recCurrent = b;
-  if(b) _recSeen.add(b.title);
+  if(b) recMarkSeen(b.title);
   $("garden-rec-why").textContent = b ? b.why : "依豬包的喜好挑的";
   $("garden-rec-body").innerHTML = b ? `
     <button type="button" class="garden-rec-card" id="garden-rec-card"
@@ -8864,25 +9051,31 @@ async function recNext(){
     _recPool = await recFetchPool();
     _recIdx = 0;
   }
-  recRender(_recPool[_recIdx] || null);
+  recRender(await recEnrich(_recPool[_recIdx] || null));
 }
 async function initGardenRec(){
   if(_recStarted) return;
   _recStarted = true;
   _recPool = await recFetchPool();
   _recIdx = 0;
-  recRender(_recPool[0] || null);
+  recRender(await recEnrich(_recPool[0] || null));
 }
 function recOpenDetail(b){
   if(!b) return;
   const q = encodeURIComponent(b.title);
   $("detail-body").innerHTML = `
     <button class="detail-close" id="detail-close" aria-label="關閉詳情"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg></button>
-    ${b.cover?`<div class="detail-img-wrap garden-cover"><img class="detail-img" src="${esc(b.cover)}" alt="《${esc(b.title)}》封面" referrerpolicy="no-referrer" onerror="this.remove()"></div>
-    <div class="img-caption">書封來源：${esc(b.source||"Google Books")}</div>`:""}
+    ${b.cover?`<div class="detail-img-wrap garden-cover"><button type="button" class="rec-cover-btn" id="rec-cover-btn" aria-label="放大書封"><img class="detail-img" src="${esc(b.cover)}" alt="《${esc(b.title)}》封面" referrerpolicy="no-referrer" onerror="this.remove()"></button></div>
+    <div class="img-caption">書封來源：${esc(b.source||"讀冊生活")}・點封面可放大</div>`:""}
     <div class="detail-top" style="margin-top:8px"><span class="meta">🌻 ${esc(b.why||"依喜好推薦")}</span></div>
     <h3 class="detail-title">《${esc(b.title)}》</h3>
-    <div class="meta">作者：${esc(b.authors.join("、")||"未標示")}${b.publisher?"・出版社："+esc(b.publisher):""}${b.date?"・出版："+esc(b.date):""}${b.isbn?"・ISBN："+esc(b.isbn):""}</div>
+    <div class="rec-fields">
+      <div><span>作者</span>${esc(b.authors.join("、")||"查詢中…")}</div>
+      ${b.publisher?`<div><span>出版社</span>${esc(b.publisher)}</div>`:""}
+      ${b.date?`<div><span>出版日期</span>${esc(b.date)}</div>`:""}
+      ${b.isbn?`<div><span>ISBN</span>${esc(b.isbn)}</div>`:""}
+      <div><span>推薦原因</span>${esc(b.why||"依喜好推薦")}</div>
+    </div>
     <section class="fact-summary"><h2>內容介紹</h2>
       ${b.desc.split(/\n+/).filter(Boolean).map(p=>`<p class="detail-excerpt">${esc(p)}</p>`).join("")}
       <div class="fact-note">介紹整理自${esc(b.source||"Google Books")}，版權屬原作者／出版社所有。</div>
@@ -8901,6 +9094,18 @@ function recOpenDetail(b){
   }
   const close = $("detail-close");
   if(close) close.addEventListener("click", closeDetail);
+  const coverBtn = $("rec-cover-btn");
+  if(coverBtn) coverBtn.addEventListener("click", ()=>{
+    const ov = document.createElement("div");
+    ov.className = "cover-zoom";
+    ov.innerHTML = `<img src="${esc(b.cover)}" alt="《${esc(b.title)}》封面大圖" referrerpolicy="no-referrer">`;
+    ov.addEventListener("click", ()=>ov.remove());
+    document.body.appendChild(ov);
+  });
+  // 缺資訊時自行搜尋補上，再重繪詳細
+  if(!b.authors?.length || !b.publisher || !b.date){
+    recEnrich(b).then(()=>{ if($("detail").open) recOpenDetail(b); });
+  }
 }
 $("garden-author-chips").innerHTML = GARDEN_FAVS.authors.map(g=>
   `<div class="garden-chip-group"><span class="garden-chip-label">${esc(g.group)}</span>`
