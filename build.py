@@ -7493,6 +7493,17 @@ body.garden-mode .noiz-hero{display:none}
   #breaking .card{min-width:78vw;scroll-snap-align:start}
 }
 .noiz-hero{touch-action:pan-y}
+
+.noiz-hero-arrow{position:absolute;top:50%;translate:0 -50%;z-index:3;width:44px;height:44px;
+  border-radius:50%;border:1px solid rgba(255,255,255,.5);background:rgba(0,0,0,.38);
+  color:#fff;font-size:1.35rem;line-height:1;cursor:pointer;backdrop-filter:blur(4px);
+  transition:background .25s ease,transform .25s ease}
+.noiz-hero-arrow:hover{background:rgba(0,0,0,.62);transform:scale(1.08)}
+.noiz-hero-prev{left:14px}.noiz-hero-next{right:14px}
+@media(min-width:1024px){
+  .noiz-cols #breaking-wrap{max-height:calc(100dvh - 92px);overflow-y:auto;
+    scrollbar-width:thin;padding-right:6px;overscroll-behavior:contain}
+}
 </style>
 </head>
 <body>
@@ -9452,7 +9463,7 @@ render(); markLoadedImages();
   const main=document.querySelector("main");
   if(items.length && main){
     const hero=document.createElement("div"); hero.className="noiz-hero";
-    hero.innerHTML='<img alt=""><div class="noiz-hero-cap"><div class="k">每日精選 · Daily Top</div><h3></h3></div><div class="noiz-hero-dots"></div>';
+    hero.innerHTML='<img alt=""><button type="button" class="noiz-hero-arrow noiz-hero-prev" aria-label="上一則">‹</button><button type="button" class="noiz-hero-arrow noiz-hero-next" aria-label="下一則">›</button><div class="noiz-hero-cap"><div class="k">每日精選 · Daily Top</div><h3></h3></div><div class="noiz-hero-dots"></div>';
     main.prepend(hero);
     const img=hero.querySelector("img"), h3=hero.querySelector("h3"),
           dots=hero.querySelector(".noiz-hero-dots");
@@ -9480,6 +9491,10 @@ render(); markLoadedImages();
         show((cur+(dx<0?1:-1)+items.length)%items.length); restart(); }
       touchX=null;
     },{passive:true});
+    hero.querySelector(".noiz-hero-prev").onclick=e=>{e.stopPropagation();
+      show((cur-1+items.length)%items.length); restart();};
+    hero.querySelector(".noiz-hero-next").onclick=e=>{e.stopPropagation();
+      show((cur+1)%items.length); restart();};
     hero.onclick=()=>{ if(swiped) return;
       const st=findStory(items[cur].id); if(st) openDetail(st); };
     show(0); restart();
