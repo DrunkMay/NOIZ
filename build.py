@@ -1582,18 +1582,31 @@ FEEDS = [
     # Google News 可能混入 SEO 購物文／聚合廣告，靠 require_groups
     # （標題須同時有類型＋書＋推薦詞）與排除詞擋，標示「網路推薦」，
     # 不冒充書評或新聞確認。原始 feed 約 100 則，過濾後每路取 12 則。
-    {"outlet": "網路推薦・恐怖", "family": "GNEWS_HORROR", "authoritative": False, "origin": "網路推薦", "category": "豬包小花園", "region": "台灣", "garden": True, "garden_level": "網路推薦", "google_news": True, "max_age_hours": 24 * 90, "limit": 100, "keep_limit": 12,
+    {"outlet": "網路推薦・恐怖", "family": "GNEWS_HORROR", "authoritative": False, "origin": "網路推薦", "category": "豬包小花園", "region": "台灣", "garden": True, "garden_level": "網路推薦", "google_news": True, "max_age_hours": 24 * 90, "limit": 100, "keep_limit": 16,
      "require_groups": [["恐怖", "靈異", "怪談", "驚悚", "懸疑", "克蘇魯", "都市傳說"],
                         ["小說", "書單", "好書", "作品", "書籍"],
                         ["推薦", "書單", "必看", "心得", "書評", "入坑", "推坑", "必讀"]],
      "exclude_keywords": ["彩券", "星座", "運勢", "優惠", "折扣", "特價", "團購", "蝦皮", "momo", "PChome", "價目", "價格", "哪裡買", "評比", "電影", "影集", "電視劇", "遊戲", "動畫", "漫畫"],
      "url": "https://news.google.com/rss/search?q=%28%E6%81%90%E6%80%96%E5%B0%8F%E8%AA%AA%20OR%20%E9%9D%88%E7%95%B0%E5%B0%8F%E8%AA%AA%20OR%20%E9%A9%9A%E6%82%9A%E5%B0%8F%E8%AA%AA%29%20%28%E6%8E%A8%E8%96%A6%20OR%20%E6%9B%B8%E5%96%AE%20OR%20%E5%BF%85%E7%9C%8B%20OR%20%E5%BF%83%E5%BE%97%29%20when%3A90d&hl=zh-TW&gl=TW&ceid=TW:zh-Hant"},
-    {"outlet": "網路推薦・奇幻", "family": "GNEWS_FANTASY", "authoritative": False, "origin": "網路推薦", "category": "豬包小花園", "region": "台灣", "garden": True, "garden_level": "網路推薦", "google_news": True, "max_age_hours": 24 * 90, "limit": 100, "keep_limit": 12,
+    {"outlet": "網路推薦・奇幻", "family": "GNEWS_FANTASY", "authoritative": False, "origin": "網路推薦", "category": "豬包小花園", "region": "台灣", "garden": True, "garden_level": "網路推薦", "google_news": True, "max_age_hours": 24 * 90, "limit": 100, "keep_limit": 16,
      "require_groups": [["奇幻", "魔幻", "異世界", "史詩奇幻"],
                         ["小說", "書單", "好書", "作品", "書籍"],
                         ["推薦", "書單", "必看", "心得", "書評", "入坑", "推坑", "必讀"]],
      "exclude_keywords": ["彩券", "星座", "運勢", "優惠", "折扣", "特價", "團購", "蝦皮", "momo", "PChome", "價目", "價格", "哪裡買", "評比", "電影", "影集", "電視劇", "遊戲", "動畫", "漫畫"],
      "url": "https://news.google.com/rss/search?q=%28%E5%A5%87%E5%B9%BB%E5%B0%8F%E8%AA%AA%20OR%20%E9%AD%94%E5%B9%BB%E5%B0%8F%E8%AA%AA%20OR%20%E7%95%B0%E4%B8%96%E7%95%8C%E5%B0%8F%E8%AA%AA%29%20%28%E6%8E%A8%E8%96%A6%20OR%20%E6%9B%B8%E5%96%AE%20OR%20%E5%BF%85%E7%9C%8B%20OR%20%E5%BF%83%E5%BE%97%29%20when%3A90d&hl=zh-TW&gl=TW&ceid=TW:zh-Hant"},
+
+    {"outlet": "網路書評・懸疑", "family": "GNEWS_REVIEW", "authoritative": False, "origin": "網路推薦", "category": "豬包小花園", "region": "台灣", "garden": True, "garden_level": "網路推薦", "google_news": True, "max_age_hours": 24 * 120, "limit": 100, "keep_limit": 10,
+     "require_groups": [["懸疑", "推理", "驚悚", "恐怖", "靈異"],
+                        ["小說", "書", "作品"],
+                        ["書評", "心得", "讀後感", "推薦"]],
+     "exclude_keywords": ["彩券", "星座", "優惠", "折扣", "蝦皮", "momo", "電影", "影集", "遊戲", "動畫", "漫畫"],
+     "url": "https://news.google.com/rss/search?q=%28%E6%87%B8%E7%96%91%E5%B0%8F%E8%AA%AA%20OR%20%E6%8E%A8%E7%90%86%E5%B0%8F%E8%AA%AA%20OR%20%E9%A9%9A%E6%82%9A%E5%B0%8F%E8%AA%AA%29%20%28%E6%9B%B8%E8%A9%95%20OR%20%E8%AE%80%E5%BE%8C%E6%84%9F%20OR%20%E5%BF%83%E5%BE%97%29%20when%3A120d&hl=zh-TW&gl=TW&ceid=TW:zh-Hant"},
+    {"outlet": "網路書評・奇幻", "family": "GNEWS_REVIEW2", "authoritative": False, "origin": "網路推薦", "category": "豬包小花園", "region": "台灣", "garden": True, "garden_level": "網路推薦", "google_news": True, "max_age_hours": 24 * 120, "limit": 100, "keep_limit": 10,
+     "require_groups": [["奇幻", "魔幻", "史詩"],
+                        ["小說", "書", "作品"],
+                        ["書評", "心得", "讀後感", "推薦"]],
+     "exclude_keywords": ["彩券", "星座", "優惠", "折扣", "蝦皮", "momo", "電影", "影集", "遊戲", "動畫", "漫畫"],
+     "url": "https://news.google.com/rss/search?q=%28%E5%A5%87%E5%B9%BB%E5%B0%8F%E8%AA%AA%20OR%20%E5%8F%B2%E8%A9%A9%E5%A5%87%E5%B9%BB%29%20%28%E6%9B%B8%E8%A9%95%20OR%20%E8%AE%80%E5%BE%8C%E6%84%9F%20OR%20%E5%BF%83%E5%BE%97%29%20when%3A120d&hl=zh-TW&gl=TW&ceid=TW:zh-Hant"},
     # 讀墨閱讀最前線：主 feed＋專欄分類＋恐怖標籤三路公開 RSS，
     # 關鍵字過濾恐怖／奇幻／懸疑驚悚與喜好作者出版社，擋促銷文，
     # 標示「讀墨書評」進書評與心得區；同標題去重，每路最多 6 則。
@@ -2893,6 +2906,8 @@ _GENERIC_TOKENS = {
     "發生", "影響", "造成", "導致", "宣布", "決定", "表示說", "說道",
     "上午", "下午", "晚上", "清晨", "凌晨", "中午", "傍晚", "深夜",
     "今年", "去年", "明年", "本月", "上月", "本週", "上週", "時間",
+    "警方", "消防", "醫院", "調查", "人員", "現場", "民眾", "單位",
+    "政府", "台灣", "台北", "公司", "表示將", "進一步", "了解",
     "the", "and", "for", "with", "from", "that", "this", "will", "has",
     "have", "was", "were", "are", "been", "after", "before", "over",
     "said", "says", "new", "more", "than", "into", "out", "its", "his",
@@ -2902,6 +2917,8 @@ _RECOMMEND_HEADINGS = (
     "熱門新聞", "推薦新聞", "推薦閱讀", "為您推薦", "編輯推薦", "更多新聞",
     "相關新聞", "相關報導", "延伸閱讀", "猜你喜歡", "大家都在看",
     "熱門話題", "熱門文章", "最新新聞", "熱門影音", "你可能也想看",
+    "即時新聞", "焦點新聞", "熱門排行", "點閱排行", "網友都在看",
+    "更多即時", "生活新聞", "社會新聞", "地方新聞",
     "recommended", "related stories", "more stories", "most popular",
     "trending now", "you may also like",
 )
@@ -2970,7 +2987,10 @@ def _relevance_filter(candidates, title_texts, excerpt_texts=()):
     kept = []
     seed_ids = {id(c) for c in seeds}
     for cand, st, t_ov, e_ov in scored:
-        if id(cand) in seed_ids or len(st & seed_tokens) >= 4:
+        # 非種子句須與種子高度連貫，且至少沾到一個標題/摘要錨點，
+        # 避免推薦新聞靠通用詞彙（警方/醫院/調查）混入
+        if id(cand) in seed_ids or (len(st & seed_tokens) >= 6
+                                    and (t_ov >= 1 or e_ov >= 2)):
             kept.append(cand)
     return kept
 
@@ -4596,6 +4616,14 @@ REC_QUERIES_BUILD = [
     ("史詩奇幻小說", "喜歡史詩奇幻"),
     ("黑暗奇幻小說", "喜歡黑暗奇幻"),
     ("都市傳說小說", "喜歡都市傳說"),
+    ("日本推理小說", "喜歡日式推理"),
+    ("心理驚悚小說", "喜歡心理驚悚"),
+    ("台灣恐怖小說", "喜歡台灣在地恐怖"),
+    ("奇幻小說 獨步", "喜歡獨步的選書"),
+    ("恐怖小說 奇幻基地", "喜歡奇幻基地的恐怖選書"),
+    ("靈異小說 千魚", "喜歡千魚的靈異選書"),
+    ("輕小說 恐怖", "喜歡恐怖輕小說"),
+    ("哥德小說", "喜歡哥德式陰森氛圍"),
 ]
 
 def _taaze_get(url):
@@ -4642,7 +4670,7 @@ def fetch_rec_pool():
                               or [None, ""])[1])
             cands.append({"title": title, "id": m.group(1),
                           "publisher": pub, "why": why})
-            if len(cands) >= 14:
+            if len(cands) >= 20:
                 break
         def enrich(c):
             try:
@@ -4680,7 +4708,7 @@ def fetch_rec_pool():
             for r in ex.map(enrich, cands):
                 if r:
                     out.append(r)
-                if len(out) >= 8:
+                if len(out) >= 12:
                     break
         return out
     pool, seen = [], set()
@@ -4879,7 +4907,7 @@ def main():
     }
     DIST.mkdir(exist_ok=True)
     (DIST / "data.json").write_text(
-        json.dumps(payload, ensure_ascii=False, indent=1), encoding="utf-8"
+        json.dumps(payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8"
     )
     (DIST / "index.html").write_text(render_html(payload), encoding="utf-8")
     write_pwa_assets()
@@ -6249,6 +6277,9 @@ main{padding-bottom:56px}
   flex-direction:column;gap:10px;overscroll-behavior:contain}
 .asst-msg{max-width:90%;padding:10px 13px;border-radius:16px;
   font-size:.92rem;line-height:1.55;overflow-wrap:anywhere}
+.asst-ai{border-bottom:1px solid var(--line);padding-bottom:9px;margin-bottom:9px;
+  line-height:1.65}
+.asst-ai-note{color:var(--muted);font-size:.72rem;margin-top:6px}
 .asst-msg.bot{align-self:flex-start;background:var(--bg);
   border:1px solid var(--line);border-bottom-left-radius:6px}
 .asst-msg.user{align-self:flex-end;background:var(--accent);color:#fff;
@@ -8237,7 +8268,30 @@ function asstAsk(q){
       + "我只查 NOIZ 已收錄並驗證的報導，不會編造答案。"
       + "可以換個關鍵字試試，例如人名、地名或事件名稱。";
   const hits = ans.hits.length ? ans.hits : (ans.fallback||[]);
-  asstAdd(intro + hits.map((s,i)=>asstHitHtml(s, i===0)).join(""), "bot");
+  const msg = asstAdd(intro + hits.map((s,i)=>asstHitHtml(s, i===0)).join(""), "bot");
+  // 真 AI：只用上面已驗證新聞整理回答，失敗就保留本地結果
+  if(hits.length){
+    const slot = document.createElement("div");
+    slot.className = "asst-ai";
+    slot.textContent = "AI 整理中…";
+    msg.prepend(slot);
+    fetch("https://noiz-book-ai.laogongyang.workers.dev/", {
+      method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({news_q: question, stories: hits.map(s=>({
+        title:s.title, outlets:(s.outlet_labels||s.outlets||[]),
+        level:s.level, time:fmt(s.latest||""),
+        facts:(s.fact_summary||[]).map(f=>f.text+"（"+f.outlet+"）"),
+      }))})})
+      .then(r=>r.json())
+      .then(d=>{
+        if(d.ok && d.text){
+          slot.innerHTML = esc(d.text).replace(/\n/g,"<br>")
+            + `<div class="asst-ai-note">AI 依站內已驗證新聞整理，原文為準</div>`;
+        }else slot.remove();
+        $("asst-msgs").scrollTop = $("asst-msgs").scrollHeight;
+      })
+      .catch(()=>slot.remove());
+  }
 }
 let asstGreeted = false;
 function asstToggle(open){
