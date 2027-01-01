@@ -6083,7 +6083,7 @@ html[data-font="medium"]{font-size:16.5px}
 html[data-font="large"]{font-size:18.5px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{-webkit-text-size-adjust:100%;scroll-behavior:smooth;
-  scrollbar-gutter:stable;scroll-padding-top:72px;
+  scroll-padding-top:72px;overflow-x:clip;max-width:100%}
   transition:font-size .2s ease}
 body{margin:0;background:var(--bg);color:var(--text);line-height:1.6;
   overflow-x:clip;transition:background-color .25s ease,color .25s ease;
@@ -7196,7 +7196,7 @@ h1::after{margin-top:7px}
 .tagline{font-size:.9rem}
 .dateline{margin-top:12px;padding:7px 0;font-size:.8rem;gap:4px 8px}
 h2{margin:18px 0 10px}
-  :root{--wrap:calc(100% - 28px);--radius:14px}
+  :root{--wrap:calc(100% - 32px);--radius:14px}
   /* 手機緊湊清單卡：左 92px 方形縮圖、右標題 2 行＋徽章/來源各一行，
      摘要省略（詳情看完整），時間線展開縮成右下小字連結。
      目標一屏約 5-6 則，卡片觸控高度約 112px。 */
