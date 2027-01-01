@@ -9464,7 +9464,10 @@ render(); markLoadedImages();
     const gp=document.getElementById("garden-page");
     if(gp) cols.parentNode.insertBefore(gp,cols);
   })();
-  const items=(DATA.daily_top||[]).filter(s=>s.image).slice(0,5);
+  const sharp=s=>/1024|1200|1350|ichef\.bbci/.test(s.image)?2:
+    /800|ettoday/.test(s.image)?1:0;
+  const items=(DATA.daily_top||[]).filter(s=>s.image)
+    .sort((a,b)=>sharp(b)-sharp(a)).slice(0,5);
   const main=document.querySelector("main");
   if(items.length && main){
     const hero=document.createElement("div"); hero.className="noiz-hero";
@@ -9482,7 +9485,11 @@ render(); markLoadedImages();
     function show(i){
       cur=i; const s=items[i];
       img.style.opacity=0;
-      setTimeout(()=>{ img.src=s.image; h3.textContent=s.title; img.style.opacity=.92; },180);
+      setTimeout(()=>{
+        let src=s.image;
+        if(src.includes("ichef.bbci.co.uk")) src=src.replace(/\/standard\/\d+\//,"/standard/1024/");
+        img.onerror=()=>{ img.onerror=null; img.src=s.image; };
+        img.src=src; h3.textContent=s.title; img.style.opacity=.92; },180);
       [...dots.children].forEach((b,j)=>b.classList.toggle("active",j===i));
     }
     function restart(){ clearInterval(timer);
