@@ -7538,6 +7538,8 @@ body.sources-mode #sources-wrap{display:block!important}
 .card{position:relative}
 .tl-toggle{position:absolute;right:12px;bottom:12px;z-index:2;
   background:var(--card);box-shadow:0 2px 10px rgba(0,0,0,.10)}
+
+.card .tl-toggle{position:absolute!important;right:12px;bottom:12px;left:auto;z-index:2}
 </style>
 </head>
 <body>
@@ -7548,7 +7550,6 @@ body.sources-mode #sources-wrap{display:block!important}
 <span>新聞 <strong>__STORY_COUNT__</strong> 則</span><span class="sep" aria-hidden="true">·</span>
 <span class="multi">多來源確認 <strong>__MULTI_COUNT__</strong> 則</span><span class="sep" aria-hidden="true">·</span>
 <span>更新於 __UPDATED_TIME__</span>
-<button type="button" class="method" id="goto-sources" aria-expanded="false">驗證方法<span class="arrow" aria-hidden="true">→</span></button>
 </div>
 </header>
 <div class="sticky-bar"><div class="sticky-inner">
@@ -8659,8 +8660,8 @@ function syncTabs(){
   $("cat-btn").style.setProperty("--cat", CAT_COLORS[category] || "#245bff");
   $("cat-btn-label").textContent = inDrop ? "分類：" + category : "分類";
   const gs = $("goto-sources");
-  gs.textContent = category === "來源透明度" ? "收回驗證方法" : "驗證方法";
-  gs.setAttribute("aria-expanded", category === "來源透明度" ? "true" : "false");
+  if(gs) gs.textContent = category === "來源透明度" ? "收回驗證方法" : "驗證方法";
+  if(gs) gs.setAttribute("aria-expanded", category === "來源透明度" ? "true" : "false");
 }
 let gardenLeaving = false;
 function setCategory(c){
@@ -8711,7 +8712,7 @@ document.addEventListener("keydown",e=>{
   if(e.key === "Escape") closeCatPanel();
 });
 syncTabs();
-$("goto-sources").addEventListener("click",e=>{
+$("goto-sources")?.addEventListener("click",e=>{
   const opening = category !== "來源透明度";
   category = opening ? "來源透明度" : "全部";
   syncTabs();
