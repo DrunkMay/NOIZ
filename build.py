@@ -9320,11 +9320,16 @@ async function recFetchPool(){
   const built = (DATA.rec_pool||[])
     .filter(b=>b.cover && b.desc && !_recSeen.has(b.title));
   if(built.length){
-    for(let i=built.length-1;i>0;i--){
-      const j=Math.floor(Math.random()*(i+1));
-      [built[i],built[j]]=[built[j],built[i]];
-    }
-    return built;
+    const favs=[...GARDEN_FAVS.authors.flatMap(g=>g.authors),
+      ...GARDEN_FAVS.publishers];
+    const score=b=>{
+      const yr=parseInt((b.date||"").slice(0,4))||2000;
+      const recency=Math.max(0,30-(2027-yr)*2);
+      const fav=favs.some(f=>(b.title+b.publisher+(b.authors||[]).join()).includes(f))?25:0;
+      const whyHit=/恐怖|靈異|怪談|懸疑|驚悚/.test(b.why||"")?10:0;
+      return recency+fav+whyHit+Math.random()*8;
+    };
+    return built.sort((a,b)=>score(b)-score(a));
   }
   // 全部看過一輪才重置，避免循環重複
   if((DATA.rec_pool||[]).length){
