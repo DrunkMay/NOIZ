@@ -7464,6 +7464,22 @@ body:not(.garden-mode) h1{font-size:clamp(3.2rem,9vw,5.2rem);animation:noizIn .8
 #noiz-progress{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:200;transition:width .1s linear}
 .card{transition:transform .35s cubic-bezier(.22,1,.36,1),border-color .25s ease,box-shadow .35s ease}
 .card:hover{box-shadow:0 14px 34px rgba(0,0,0,.10)}
+
+/* 每日精選大圖輪播 */
+.noiz-hero{position:relative;border-radius:6px;overflow:hidden;margin:14px 0 6px;
+  aspect-ratio:16/7;background:#111;cursor:pointer}
+.noiz-hero img{width:100%;height:100%;object-fit:cover;display:block;opacity:.92;
+  transition:opacity .6s ease,transform 6s ease}
+.noiz-hero:hover img{transform:scale(1.03)}
+.noiz-hero-cap{position:absolute;inset:auto 0 0 0;padding:38px 20px 16px;color:#fff;
+  background:linear-gradient(transparent,rgba(0,0,0,.82))}
+.noiz-hero-cap .k{font-family:var(--mono);font-size:.72rem;letter-spacing:.22em;text-transform:uppercase;opacity:.85}
+.noiz-hero-cap h3{font-family:var(--serif);font-size:clamp(1.25rem,3.4vw,2rem);line-height:1.35;margin:6px 0 0;font-weight:900}
+.noiz-hero-dots{position:absolute;right:14px;bottom:14px;display:flex;gap:6px}
+.noiz-hero-dots button{width:26px;height:4px;border:0;border-radius:2px;background:rgba(255,255,255,.4);cursor:pointer;padding:0}
+.noiz-hero-dots button.active{background:#fff}
+@media(max-width:760px){.noiz-hero{aspect-ratio:16/10}}
+body.garden-mode .noiz-hero{display:none}
 </style>
 </head>
 <body>
@@ -9402,6 +9418,45 @@ $("garden-back").addEventListener("click",()=>{gardenChatToggle(false);setCatego
 render(); markLoadedImages();
 
 
+
+// 每日精選大圖輪播＋台北天氣
+(function(){
+  const items=(DATA.daily_top||[]).filter(s=>s.image).slice(0,5);
+  const main=document.querySelector("main");
+  if(items.length && main){
+    const hero=document.createElement("div"); hero.className="noiz-hero";
+    hero.innerHTML='<img alt=""><div class="noiz-hero-cap"><div class="k">每日精選 · Daily Top</div><h3></h3></div><div class="noiz-hero-dots"></div>';
+    main.prepend(hero);
+    const img=hero.querySelector("img"), h3=hero.querySelector("h3"),
+          dots=hero.querySelector(".noiz-hero-dots");
+    let cur=0, timer;
+    items.forEach((_,i)=>{
+      const b=document.createElement("button"); b.type="button";
+      b.setAttribute("aria-label","精選第 "+(i+1)+" 則");
+      b.onclick=e=>{e.stopPropagation(); show(i); restart();};
+      dots.appendChild(b);
+    });
+    function show(i){
+      cur=i; const s=items[i];
+      img.style.opacity=0;
+      setTimeout(()=>{ img.src=s.image; h3.textContent=s.title; img.style.opacity=.92; },180);
+      [...dots.children].forEach((b,j)=>b.classList.toggle("active",j===i));
+    }
+    function restart(){ clearInterval(timer);
+      timer=setInterval(()=>show((cur+1)%items.length),5200); }
+    hero.onclick=()=>{ const st=findStory(items[cur].id); if(st) openDetail(st); };
+    show(0); restart();
+  }
+  fetch("https://api.open-meteo.com/v1/forecast?latitude=25.03&longitude=121.56&current=temperature_2m,weather_code&timezone=Asia%2FTaipei")
+    .then(r=>r.json()).then(d=>{
+      const c=d.current; if(!c) return;
+      const desc={0:"晴",1:"多雲",2:"多雲",3:"陰",45:"霧",48:"霧",51:"毛毛雨",53:"毛毛雨",55:"毛毛雨",61:"雨",63:"雨",65:"大雨",80:"陣雨",81:"陣雨",82:"大雨",95:"雷雨"}[c.weather_code]||"";
+      const el=document.querySelector(".dateline");
+      if(el){ const sp=document.createElement("span");
+        sp.textContent="台北 "+Math.round(c.temperature_2m)+"°C "+desc;
+        el.appendChild(sp); }
+    }).catch(()=>{});
+})();
 // 閱讀進度條
 (function(){
   const bar=document.createElement("div"); bar.id="noiz-progress";
