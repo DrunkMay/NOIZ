@@ -6308,27 +6308,27 @@ details[open]>summary .chev{transform:rotate(225deg)}
 /* 事件脈絡展開：簡約膠囊圖標按鈕（時間線 SVG＋節點數＋小箭頭），
    取代整行文字；完整說明保留在 aria-label/title。展開時箭頭旋轉、
    圖示翻轉、按鈕轉品牌藍。::after 擴大觸控區但不佔版面。 */
-.card details>summary.tl-toggle{position:relative;display:inline-flex;
+.card .tl-toggle{position:relative;cursor:pointer;font:inherit;display:inline-flex;
   align-items:center;gap:5px;width:fit-content;min-width:48px;min-height:36px;
   padding:4px 11px 4px 9px;border:1px solid var(--line);border-radius:999px;
   background:transparent;color:var(--muted);font-size:.78rem;font-weight:700;
   line-height:1;-webkit-tap-highlight-color:transparent;
   transition:color .15s ease,border-color .15s ease,background-color .15s ease,
   transform .15s ease}
-.card details>summary.tl-toggle::after{content:"";position:absolute;
+.card .tl-toggle::after{content:"";position:absolute;
   inset:-6px -4px}
 .tl-icon{width:15px;height:15px;flex:none;display:block;
   transition:transform .25s ease}
 .tl-count{font-variant-numeric:tabular-nums;letter-spacing:.02em}
-.card details>summary.tl-toggle .chev{width:6px;height:6px;margin-left:1px;
+.card .tl-toggle .chev{width:6px;height:6px;margin-left:1px;
   border-right-width:1.6px;border-bottom-width:1.6px}
 @media(hover:hover){
-  .card details>summary.tl-toggle:hover{color:var(--accent);
+  .card .tl-toggle:hover{color:var(--accent);
     border-color:color-mix(in srgb,var(--accent) 45%,var(--line));
     background:var(--accent-soft)}
 }
-.card details>summary.tl-toggle:active{transform:scale(.94)}
-.card details>summary.tl-toggle:focus-visible{outline:2px solid var(--accent);
+.card .tl-toggle:active{transform:scale(.94)}
+.card .tl-toggle:focus-visible{outline:2px solid var(--accent);
   outline-offset:2px}
 .card details[open]>summary.tl-toggle{color:var(--accent);
   border-color:color-mix(in srgb,var(--accent) 45%,var(--line));
@@ -6911,6 +6911,16 @@ dialog#detail::backdrop{background:rgba(0,0,0,.55);backdrop-filter:blur(4px);
 dialog#detail.closing::backdrop{animation:dialog-out .18s ease both}
 dialog#detail.swipe-back{box-shadow:-18px 0 44px rgba(0,0,0,.30);will-change:transform}
 .detail-inner{padding:24px 28px 30px}
+dialog#tl-dialog{border:1px solid var(--line);border-radius:20px;background:var(--card);
+  color:var(--text);width:min(560px,92vw);max-width:560px;max-height:82dvh;
+  padding:0;overflow:auto;box-shadow:0 24px 70px rgba(0,0,0,.28);
+  overscroll-behavior:contain}
+dialog#tl-dialog[open]{animation:dialog-in .22s cubic-bezier(.2,.8,.25,1) both}
+dialog#tl-dialog::backdrop{background:rgba(0,0,0,.5);backdrop-filter:blur(3px);
+  animation:fade-in .22s ease both}
+.tl-dialog-inner{padding:18px 22px 22px}
+.tl-dialog-title{font-size:1.05rem;font-weight:800;line-height:1.45;margin:0 36px 2px 0}
+.tl-dialog-sub{color:var(--accent);font-weight:750;font-size:.82rem;margin:0 0 4px}
 /* 關閉鈕獨佔圖片上方一列（正常流排版、右對齊），不浮動壓在圖片上，
    也不會超出畫面；捲動時 sticky 停在頂部內側，隨時可按。 */
 .detail-close{position:sticky;top:10px;display:flex;align-items:center;
@@ -7037,7 +7047,7 @@ h2{margin:18px 0 10px}
   .card .title a{min-height:0;line-height:1.38}
   .card .meta-src{grid-column:2/-1;grid-row:3;line-height:1.35;min-width:0;
     align-self:center;padding-right:122px}
-  .card:not(:has(details)) .meta-src{padding-right:0}
+  .card:not(:has(.tl-toggle)) .meta-src{padding-right:0}
   .card .excerpt{display:none}
   .card .card-spacer{display:none}
   /* details 展開前後固定佔同一位置：跨滿整列、橫跨第 3-4 列，
@@ -7045,18 +7055,11 @@ h2{margin:18px 0 10px}
      下方整列顯示，按鈕不位移。第 3 列固定 32px，展開多出的
      高度全進第 4 列，來源行也不會被推走。details 本身不攔截
      點擊（透明區蓋住來源行），只有按鈕與展開內容可點。 */
-  .card details{grid-column:1/-1;grid-row:3/span 2;align-self:start;
-    display:flex;flex-direction:column;align-items:flex-end;
-    margin:0;padding:0;min-width:0;pointer-events:none}
-  .card details>summary.tl-toggle{pointer-events:auto}
-  .card details>.timeline-note,.card details>.timeline{
-    align-self:stretch;pointer-events:auto}
-  .card details:not([open])>.timeline-note,
-  .card details:not([open])>.timeline{display:none}
-  .card details>summary.tl-toggle{min-height:32px;font-size:.74rem;
+  .card .tl-toggle{grid-column:1/-1;grid-row:3/span 2;align-self:start;
+    justify-self:end;min-height:32px;font-size:.74rem;
     gap:4px;padding:3px 9px 3px 7px;white-space:nowrap;
     background:var(--card);z-index:1}
-  .card details>summary.tl-toggle .chev{margin-left:0}
+  .card .tl-toggle .chev{margin-left:0}
   /* 小縮圖內的佔位封面縮放：隱藏英文欄目列，分類大字縮小 */
   .thumb-ph-frame{inset:5px;border-radius:5px}
   .thumb-ph-top{top:8px;left:10px;right:10px}
@@ -7261,6 +7264,7 @@ h2{margin:18px 0 10px}
 <p>本站為新聞整理與事實查核，內容版權屬原媒體所有。如有內容需更正或下架，請聯絡 <a href="mailto:hello@noiz.tw">hello@noiz.tw</a>，我們會儘速處理。</p>
 </footer>
 <dialog id="detail" aria-label="新聞詳情"><div class="detail-inner" id="detail-body"></div></dialog>
+<dialog id="tl-dialog" aria-label="事件脈絡"><div class="tl-dialog-inner" id="tl-body"></div></dialog>
 <script>
 const DATA = __DATA_JSON__;
 const $ = id => document.getElementById(id);
@@ -7387,7 +7391,7 @@ function card(s, breaking, batchIndex){
     <div class="meta meta-src">來源：${(s.outlet_labels||s.outlets).map(esc).join("、")}${s.translation_note?"・"+esc(s.translation_note):""}</div>
     <div class="excerpt">${esc(lead.excerpt||"")}</div>
     ${s.garden?`<a class="garden-go" href="${esc(s.lead_link)}" target="_blank" rel="noopener" aria-label="原文傳送到${esc(s.lead_outlet)}">原文傳送<span aria-hidden="true">↗</span></a>`:""}
-    ${timelineTitle(s)&&(s.timeline_nodes||[]).length?`<details><summary class="tl-toggle" aria-expanded="false" aria-label="展開${timelineTitle(s)}（${s.timeline_nodes.length} 個節點）" title="展開${timelineTitle(s)}（${s.timeline_nodes.length} 個節點）" data-aria-closed="展開${timelineTitle(s)}（${s.timeline_nodes.length} 個節點）" data-aria-open="收合${timelineTitle(s)}"><svg class="tl-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4.5 2v12"/><circle cx="4.5" cy="3.2" r="1.7" fill="currentColor" stroke="none"/><circle cx="4.5" cy="8" r="1.45"/><circle cx="4.5" cy="12.8" r="1.7" fill="currentColor" stroke="none"/><path d="M8.5 3.2h5M8.5 8h3.6M8.5 12.8h5"/></svg><span class="tl-count" aria-hidden="true">${s.timeline_nodes.length}</span><span class="chev" aria-hidden="true"></span></summary><div class="timeline">${nodesHtml(s)}</div></details>`:`<div class="card-spacer" aria-hidden="true"></div>`}
+    ${timelineTitle(s)&&(s.timeline_nodes||[]).length?`<button type="button" class="tl-toggle" data-tl="${idx}" aria-haspopup="dialog" aria-label="查看${timelineTitle(s)}（${s.timeline_nodes.length} 個節點）" title="查看${timelineTitle(s)}（${s.timeline_nodes.length} 個節點）"><svg class="tl-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4.5 2v12"/><circle cx="4.5" cy="3.2" r="1.7" fill="currentColor" stroke="none"/><circle cx="4.5" cy="8" r="1.45"/><circle cx="4.5" cy="12.8" r="1.7" fill="currentColor" stroke="none"/><path d="M8.5 3.2h5M8.5 8h3.6M8.5 12.8h5"/></svg><span class="tl-count" aria-hidden="true">${s.timeline_nodes.length}</span><span class="chev" aria-hidden="true"></span></button>`:`<div class="card-spacer" aria-hidden="true"></div>`}
     </div>${thumb}
   </article>`;
 }
@@ -7535,11 +7539,26 @@ function findStory(id){
     || (DATA.daily_top||[]).find(x=>x.id===id)
     || null;
 }
+function openTimeline(s){
+  if(!s) return;
+  $("tl-body").innerHTML = `
+    <button class="detail-close" id="tl-close" aria-label="關閉脈絡"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg></button>
+    <p class="tl-dialog-sub">${timelineTitle(s)}・${s.timeline_nodes.length} 個節點</p>
+    <h3 class="tl-dialog-title">${esc(s.title)}</h3>
+    <div class="timeline">${nodesHtml(s)}</div>`;
+  const dlg = $("tl-dialog");
+  if(!dlg.open){ dlg.showModal(); dlg.scrollTop = 0; }
+  $("tl-close").addEventListener("click",()=>dlg.close());
+}
 document.addEventListener("click",e=>{
+  const tl = e.target.closest("[data-tl]");
+  if(tl){ openTimeline(shown[Number(tl.dataset.tl)]); return; }
   const btn = e.target.closest("[data-open]");
   if(btn){ openDetail(shown[Number(btn.dataset.open)]); return; }
   const dlg = $("detail");
   if(e.target === dlg) closeDetail();
+  const tld = $("tl-dialog");
+  if(e.target === tld) tld.close();
 });
 function updateMore(prefix, shownCount, total){
   const btn = $(prefix+"-more-btn"), prog = $(prefix+"-progress");
