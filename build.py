@@ -7438,6 +7438,14 @@ body:not(.garden-mode) .breaking .card{border-top-color:#a63d2a}
 html[data-theme="dark"]{color-scheme:dark;--bg:#0e0e0f;--card:#1a1a1c;--text:#f2f0ea;--muted:#b8b5ad;--line:#33322e}
 @media(prefers-color-scheme:dark){html:not([data-theme="light"]){color-scheme:dark;--bg:#0e0e0f;--card:#1a1a1c;--text:#f2f0ea;--muted:#b8b5ad;--line:#33322e}}
 body{background-color:var(--bg);color:var(--text)}
+
+/* 背景層次：紙紋＋頂部墨藍暈染＋細欄線，極簡不花 */
+body:not(.garden-mode){
+  background-image:
+    radial-gradient(1100px 420px at 85% -120px, color-mix(in srgb,var(--accent) 10%,transparent), transparent 65%),
+    radial-gradient(800px 360px at -10% 0%, color-mix(in srgb,#a63d2a 6%,transparent), transparent 60%),
+    radial-gradient(color-mix(in srgb,var(--text) 5%,transparent) 1px,transparent 1px);
+  background-size:auto,auto,22px 22px;background-attachment:fixed,fixed,scroll}
 </style>
 </head>
 <body>
