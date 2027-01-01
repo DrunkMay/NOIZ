@@ -1542,10 +1542,10 @@ FEEDS = [
     # 穩定抓取（需登入／API 權限），改在分類頁放專頁連結入口。
     # 花園內容不進每日精選、快報與新聞主列表，驗證標示為來源性質
     # （社群分享／出版社資訊），不冒充新聞交叉確認。
-    {"outlet": "PTT marvel 恐怖板", "family": "PTT_MARVEL", "authoritative": False, "origin": "社群分享", "category": "豬包小花園", "region": "台灣", "garden": True, "garden_level": "社群分享", "max_age_hours": 24 * 60, "limit": 25, "url": "https://www.ptt.cc/atom/marvel.xml"},
+    {"outlet": "PTT marvel 恐怖板", "family": "PTT_MARVEL", "authoritative": False, "origin": "社群分享", "category": "豬包小花園", "region": "台灣", "garden": True, "garden_level": "社群分享", "max_age_hours": 24 * 120, "limit": 60, "url": "https://www.ptt.cc/atom/marvel.xml"},
     # Book 板不全收（使用者決定）：擴大懸疑／驚悚／推理關鍵字，
     # 只收相關心得，恐怖與喜好作者／出版社／系列在書評區排前面。
-    {"outlet": "PTT Book 書籍板", "family": "PTT_BOOK", "authoritative": False, "origin": "社群分享", "category": "豬包小花園", "region": "台灣", "garden": True, "garden_level": "社群分享", "max_age_hours": 24 * 90, "limit": 50,
+    {"outlet": "PTT Book 書籍板", "family": "PTT_BOOK", "authoritative": False, "origin": "社群分享", "category": "豬包小花園", "region": "台灣", "garden": True, "garden_level": "社群分享", "max_age_hours": 24 * 180, "limit": 80,
      "exclude_title_keywords": ["[公告]", "[徵求]", "[買賣]", "[交換]", "板規", "置底"],
      "filter_keywords": [
         # 恐怖／靈異
@@ -1582,31 +1582,43 @@ FEEDS = [
     # Google News 可能混入 SEO 購物文／聚合廣告，靠 require_groups
     # （標題須同時有類型＋書＋推薦詞）與排除詞擋，標示「網路推薦」，
     # 不冒充書評或新聞確認。原始 feed 約 100 則，過濾後每路取 12 則。
-    {"outlet": "網路推薦・恐怖", "family": "GNEWS_HORROR", "authoritative": False, "origin": "網路推薦", "category": "豬包小花園", "region": "台灣", "garden": True, "garden_level": "網路推薦", "google_news": True, "max_age_hours": 24 * 90, "limit": 100, "keep_limit": 16,
+    {"outlet": "網路推薦・恐怖", "family": "GNEWS_HORROR", "authoritative": False, "origin": "網路推薦", "category": "豬包小花園", "region": "台灣", "garden": True, "garden_level": "網路推薦", "google_news": True, "max_age_hours": 24 * 90, "limit": 100, "keep_limit": 30,
      "require_groups": [["恐怖", "靈異", "怪談", "驚悚", "懸疑", "克蘇魯", "都市傳說"],
                         ["小說", "書單", "好書", "作品", "書籍"],
                         ["推薦", "書單", "必看", "心得", "書評", "入坑", "推坑", "必讀"]],
-     "exclude_keywords": ["彩券", "星座", "運勢", "優惠", "折扣", "特價", "團購", "蝦皮", "momo", "PChome", "價目", "價格", "哪裡買", "評比", "電影", "影集", "電視劇", "遊戲", "動畫", "漫畫"],
+     "exclude_keywords": ["彩券", "星座", "運勢", "優惠", "折扣", "特價", "團購", "蝦皮", "momo", "PChome", "價目", "價格", "哪裡買", "評比", "電影", "影集", "改編", "影評", "上映", "票房", "真人版", "劇集", "演員", "導演", "預告片", "電視劇", "遊戲", "動畫", "漫畫"],
      "url": "https://news.google.com/rss/search?q=%28%E6%81%90%E6%80%96%E5%B0%8F%E8%AA%AA%20OR%20%E9%9D%88%E7%95%B0%E5%B0%8F%E8%AA%AA%20OR%20%E9%A9%9A%E6%82%9A%E5%B0%8F%E8%AA%AA%29%20%28%E6%8E%A8%E8%96%A6%20OR%20%E6%9B%B8%E5%96%AE%20OR%20%E5%BF%85%E7%9C%8B%20OR%20%E5%BF%83%E5%BE%97%29%20when%3A90d&hl=zh-TW&gl=TW&ceid=TW:zh-Hant"},
-    {"outlet": "網路推薦・奇幻", "family": "GNEWS_FANTASY", "authoritative": False, "origin": "網路推薦", "category": "豬包小花園", "region": "台灣", "garden": True, "garden_level": "網路推薦", "google_news": True, "max_age_hours": 24 * 90, "limit": 100, "keep_limit": 16,
+    {"outlet": "網路推薦・奇幻", "family": "GNEWS_FANTASY", "authoritative": False, "origin": "網路推薦", "category": "豬包小花園", "region": "台灣", "garden": True, "garden_level": "網路推薦", "google_news": True, "max_age_hours": 24 * 90, "limit": 100, "keep_limit": 30,
      "require_groups": [["奇幻", "魔幻", "異世界", "史詩奇幻"],
                         ["小說", "書單", "好書", "作品", "書籍"],
                         ["推薦", "書單", "必看", "心得", "書評", "入坑", "推坑", "必讀"]],
-     "exclude_keywords": ["彩券", "星座", "運勢", "優惠", "折扣", "特價", "團購", "蝦皮", "momo", "PChome", "價目", "價格", "哪裡買", "評比", "電影", "影集", "電視劇", "遊戲", "動畫", "漫畫"],
+     "exclude_keywords": ["彩券", "星座", "運勢", "優惠", "折扣", "特價", "團購", "蝦皮", "momo", "PChome", "價目", "價格", "哪裡買", "評比", "電影", "影集", "改編", "影評", "上映", "票房", "真人版", "劇集", "演員", "導演", "預告片", "電視劇", "遊戲", "動畫", "漫畫"],
      "url": "https://news.google.com/rss/search?q=%28%E5%A5%87%E5%B9%BB%E5%B0%8F%E8%AA%AA%20OR%20%E9%AD%94%E5%B9%BB%E5%B0%8F%E8%AA%AA%20OR%20%E7%95%B0%E4%B8%96%E7%95%8C%E5%B0%8F%E8%AA%AA%29%20%28%E6%8E%A8%E8%96%A6%20OR%20%E6%9B%B8%E5%96%AE%20OR%20%E5%BF%85%E7%9C%8B%20OR%20%E5%BF%83%E5%BE%97%29%20when%3A90d&hl=zh-TW&gl=TW&ceid=TW:zh-Hant"},
 
-    {"outlet": "網路書評・懸疑", "family": "GNEWS_REVIEW", "authoritative": False, "origin": "網路推薦", "category": "豬包小花園", "region": "台灣", "garden": True, "garden_level": "網路推薦", "google_news": True, "max_age_hours": 24 * 120, "limit": 100, "keep_limit": 10,
+    {"outlet": "網路書評・懸疑", "family": "GNEWS_REVIEW", "authoritative": False, "origin": "網路推薦", "category": "豬包小花園", "region": "台灣", "garden": True, "garden_level": "網路推薦", "google_news": True, "max_age_hours": 24 * 120, "limit": 100, "keep_limit": 20,
      "require_groups": [["懸疑", "推理", "驚悚", "恐怖", "靈異"],
                         ["小說", "書", "作品"],
                         ["書評", "心得", "讀後感", "推薦"]],
-     "exclude_keywords": ["彩券", "星座", "優惠", "折扣", "蝦皮", "momo", "電影", "影集", "遊戲", "動畫", "漫畫"],
+     "exclude_keywords": ["彩券", "星座", "優惠", "折扣", "蝦皮", "momo", "電影", "影集", "改編", "影評", "上映", "票房", "真人版", "劇集", "演員", "導演", "預告片", "遊戲", "動畫", "漫畫"],
      "url": "https://news.google.com/rss/search?q=%28%E6%87%B8%E7%96%91%E5%B0%8F%E8%AA%AA%20OR%20%E6%8E%A8%E7%90%86%E5%B0%8F%E8%AA%AA%20OR%20%E9%A9%9A%E6%82%9A%E5%B0%8F%E8%AA%AA%29%20%28%E6%9B%B8%E8%A9%95%20OR%20%E8%AE%80%E5%BE%8C%E6%84%9F%20OR%20%E5%BF%83%E5%BE%97%29%20when%3A120d&hl=zh-TW&gl=TW&ceid=TW:zh-Hant"},
-    {"outlet": "網路書評・奇幻", "family": "GNEWS_REVIEW2", "authoritative": False, "origin": "網路推薦", "category": "豬包小花園", "region": "台灣", "garden": True, "garden_level": "網路推薦", "google_news": True, "max_age_hours": 24 * 120, "limit": 100, "keep_limit": 10,
+    {"outlet": "網路書評・奇幻", "family": "GNEWS_REVIEW2", "authoritative": False, "origin": "網路推薦", "category": "豬包小花園", "region": "台灣", "garden": True, "garden_level": "網路推薦", "google_news": True, "max_age_hours": 24 * 120, "limit": 100, "keep_limit": 20,
      "require_groups": [["奇幻", "魔幻", "史詩"],
                         ["小說", "書", "作品"],
                         ["書評", "心得", "讀後感", "推薦"]],
-     "exclude_keywords": ["彩券", "星座", "優惠", "折扣", "蝦皮", "momo", "電影", "影集", "遊戲", "動畫", "漫畫"],
+     "exclude_keywords": ["彩券", "星座", "優惠", "折扣", "蝦皮", "momo", "電影", "影集", "改編", "影評", "上映", "票房", "真人版", "劇集", "演員", "導演", "預告片", "遊戲", "動畫", "漫畫"],
      "url": "https://news.google.com/rss/search?q=%28%E5%A5%87%E5%B9%BB%E5%B0%8F%E8%AA%AA%20OR%20%E5%8F%B2%E8%A9%A9%E5%A5%87%E5%B9%BB%29%20%28%E6%9B%B8%E8%A9%95%20OR%20%E8%AE%80%E5%BE%8C%E6%84%9F%20OR%20%E5%BF%83%E5%BE%97%29%20when%3A120d&hl=zh-TW&gl=TW&ceid=TW:zh-Hant"},
+    {"outlet": "網路推薦・日本恐怖", "family": "GNEWS_JP", "authoritative": False, "origin": "網路推薦", "category": "豬包小花園", "region": "台灣", "garden": True, "garden_level": "網路推薦", "google_news": True, "max_age_hours": 24 * 180, "limit": 100, "keep_limit": 20,
+     "require_groups": [["日本"],["恐怖","推理","驚悚","懸疑"],["推薦","書單","心得","書評","必看"]],
+     "exclude_keywords": ["彩券", "星座", "優惠", "折扣", "蝦皮", "momo", "電影", "影集", "改編", "影評", "上映", "票房", "真人版", "劇集", "遊戲", "動畫", "漫畫"],
+     "url": "https://news.google.com/rss/search?q=%28%E6%97%A5%E6%9C%AC%E6%81%90%E6%80%96%E5%B0%8F%E8%AA%AA%20OR%20%E6%97%A5%E6%9C%AC%E6%8E%A8%E7%90%86%E5%B0%8F%E8%AA%AA%20OR%20%E6%97%A5%E6%9C%AC%E9%A9%9A%E6%82%9A%E5%B0%8F%E8%AA%AA%29%20%28%E6%8E%A8%E8%96%A6%20OR%20%E6%9B%B8%E5%96%AE%20OR%20%E5%BF%83%E5%BE%97%20OR%20%E6%9B%B8%E8%A9%95%29%20when%3A180d&hl=zh-TW&gl=TW&ceid=TW:zh-Hant"},
+    {"outlet": "網路推薦・台灣恐怖", "family": "GNEWS_TW", "authoritative": False, "origin": "網路推薦", "category": "豬包小花園", "region": "台灣", "garden": True, "garden_level": "網路推薦", "google_news": True, "max_age_hours": 24 * 180, "limit": 100, "keep_limit": 20,
+     "require_groups": [["台灣"],["恐怖","靈異","驚悚","懸疑"],["推薦","書單","心得","書評","必看"]],
+     "exclude_keywords": ["彩券", "星座", "優惠", "折扣", "蝦皮", "momo", "電影", "影集", "改編", "影評", "上映", "票房", "真人版", "劇集", "遊戲", "動畫", "漫畫"],
+     "url": "https://news.google.com/rss/search?q=%28%E5%8F%B0%E7%81%A3%E6%81%90%E6%80%96%E5%B0%8F%E8%AA%AA%20OR%20%E5%8F%B0%E7%81%A3%E9%9D%88%E7%95%B0%E5%B0%8F%E8%AA%AA%20OR%20%E5%8F%B0%E7%81%A3%E9%A9%9A%E6%82%9A%E5%B0%8F%E8%AA%AA%29%20%28%E6%8E%A8%E8%96%A6%20OR%20%E6%9B%B8%E5%96%AE%20OR%20%E5%BF%83%E5%BE%97%20OR%20%E6%9B%B8%E8%A9%95%29%20when%3A180d&hl=zh-TW&gl=TW&ceid=TW:zh-Hant"},
+    {"outlet": "網路推薦・怪談", "family": "GNEWS_KAIDAN", "authoritative": False, "origin": "網路推薦", "category": "豬包小花園", "region": "台灣", "garden": True, "garden_level": "網路推薦", "google_news": True, "max_age_hours": 24 * 180, "limit": 100, "keep_limit": 20,
+     "require_groups": [["怪談","都市傳說","克蘇魯"],["小說","書"],["推薦","心得","書評","書單"]],
+     "exclude_keywords": ["彩券", "星座", "優惠", "折扣", "蝦皮", "momo", "電影", "影集", "改編", "影評", "上映", "票房", "真人版", "劇集", "遊戲", "動畫", "漫畫"],
+     "url": "https://news.google.com/rss/search?q=%28%E6%80%AA%E8%AB%87%20OR%20%E9%83%BD%E5%B8%82%E5%82%B3%E8%AA%AA%20OR%20%E5%85%8B%E8%98%87%E9%AD%AF%29%20%28%E5%B0%8F%E8%AA%AA%20OR%20%E6%9B%B8%29%20%28%E6%8E%A8%E8%96%A6%20OR%20%E5%BF%83%E5%BE%97%20OR%20%E6%9B%B8%E8%A9%95%20OR%20%E6%9B%B8%E5%96%AE%29%20when%3A180d&hl=zh-TW&gl=TW&ceid=TW:zh-Hant"},
     # 讀墨閱讀最前線：主 feed＋專欄分類＋恐怖標籤三路公開 RSS，
     # 關鍵字過濾恐怖／奇幻／懸疑驚悚與喜好作者出版社，擋促銷文，
     # 標示「讀墨書評」進書評與心得區；同標題去重，每路最多 6 則。
