@@ -7334,6 +7334,16 @@ h2{margin:18px 0 10px}
     scroll-behavior:auto!important}
   .thumb,.detail-img{opacity:1!important}
 }
+
+/* UI/UX 健檢修正：觸控目標、對比、焦點、小字下限 */
+:root{--muted:#5b5f66}
+button:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent,#2563eb);outline-offset:2px;border-radius:6px}
+@media (max-width:760px){
+  .tab-btn,.cat-chip,.garden-more,.load-more button{min-height:44px}
+  .garden-row .garden-go{min-height:36px;padding:6px 12px}
+  .asst-chip{min-height:40px}
+}
+.meta,.card-meta,.garden-row-meta{font-size:max(.78rem,12.5px)}
 </style>
 </head>
 <body>
