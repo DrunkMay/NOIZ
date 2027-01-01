@@ -4903,6 +4903,9 @@ def main():
             print(f"推薦池沿用上一版補至 {len(rec_pool)} 本")
         except Exception as exc:
             print(f"推薦池沿用失敗：{exc}", file=sys.stderr)
+    _film_words = ("改編", "影評", "上映", "票房", "真人版", "預告片")
+    stories = [st for st in stories if not (
+        st.get("garden") and any(w in st.get("title", "") for w in _film_words))]
     payload = {
         "generated_at": now.astimezone(TAIPEI).isoformat(),
         "daily_top": daily_top,
