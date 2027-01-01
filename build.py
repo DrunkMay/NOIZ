@@ -8774,7 +8774,12 @@ let _recPool = [], _recIdx = 0, _recQueryIdx = Math.floor(Math.random()*REC_QUER
 let _recStarted = false, _recCurrent = null;
 const _recSeen = new Set();
 function recFallbackPool(){
-  return (DATA.stories||[]).filter(s=>s.garden && s.image)
+  // 備援只用真的書：獨步新書，或有完整介紹且標題含書名號；
+  // 影視改編新聞（影集/電影/演員）絕不進推薦
+  return (DATA.stories||[]).filter(s=>s.garden && s.image
+      && (s.lead_outlet==="獨步文化"
+          || ((s.garden_full||[]).length && /《[^》]+》/.test(s.title)))
+      && !/影集|電影|改編|Disney|演員|導演|上線|播出|劇集|票房/.test(s.title))
     .map(s=>({title:(s.title.match(/《([^》]+)》/)||[])[1]||s.title,
       authors:[], publisher:s.lead_outlet||"", date:"",
       desc:(s.garden_full||[]).join("\n")||s.timeline?.[0]?.excerpt||"",
@@ -8788,16 +8793,25 @@ async function recFetchPool(){
     const [q, why] = REC_QUERIES[_recQueryIdx % REC_QUERIES.length];
     _recQueryIdx++;
     try{
-      const url = "https://www.googleapis.com/books/v1/volumes?maxResults=40"
-        + "&printType=books&langRestrict=zh&q=" + encodeURIComponent(q);
-      const data = await fetchJsonTimeout(url);
-      const pool = parseGoogleBooks(data)
-        .filter(b=>b.cover && b.desc && b.desc.length>80)
+      const urls = [
+        "https://www.googleapis.com/books/v1/volumes?maxResults=40"
+          + "&printType=books&q=" + encodeURIComponent(q),
+        "https://www.googleapis.com/books/v1/volumes?maxResults=40"
+          + "&printType=books&orderBy=newest&q=" + encodeURIComponent(q),
+      ];
+      const settled = await Promise.allSettled(urls.map(u=>fetchJsonTimeout(u)));
+      const books = settled.filter(r=>r.status==="fulfilled")
+        .flatMap(r=>parseGoogleBooks(r.value));
+      if(!books.length) throw new Error("no books");
+      const pool = books
+        .filter(b=>b.cover && b.desc && b.desc.length>40)
+        .filter(b=>/[\u4e00-\u9fff]/.test(b.title + b.desc))
         .filter(b=>!favAuthors.some(a=>b.authors.join(" ").includes(a)
           || b.title.includes(a)))
         .filter(b=>!/漫畫|畫冊|食譜|考試|攻略/.test(b.title))
         .filter(b=>!_recSeen.has(b.title))
-        .map(b=>({...b, why}));
+        .map(b=>({...b, why}))
+        .filter((b,i,arr)=>arr.findIndex(x=>x.title===b.title)===i);
       if(pool.length){
         // 洗牌，避免每次都同一批順序
         for(let i=pool.length-1;i>0;i--){
