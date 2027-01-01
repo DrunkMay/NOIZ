@@ -6087,6 +6087,7 @@ TEMPLATE = r"""<!DOCTYPE html>
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
+<meta name="color-scheme" content="light dark">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>NOIZ｜沒有噪音，只有事實</title>
 <meta name="description" content="台灣與國際新聞：多來源交叉確認、據實描述、不帶主觀色彩的標題、重要新聞快報與事件發展脈絡。">
@@ -7431,6 +7432,12 @@ body:not(.garden-mode) .breaking .card{border-top-color:#a63d2a}
   border:1.5px solid #e8c87a;background:#fffdf4;color:#6b5320;cursor:pointer;font:inherit;font-weight:650}
 .garden-pager button.active{background:#f2b63c;color:#fff;border-color:#f2b63c}
 .garden-pager button:disabled{opacity:.4;cursor:default}
+
+/* 深色模式統一：宣告 color-scheme 避免瀏覽器強制反色混雜 */
+:root{color-scheme:light}
+html[data-theme="dark"]{color-scheme:dark;--bg:#0e0e0f;--card:#1a1a1c;--text:#f2f0ea;--muted:#b8b5ad;--line:#33322e}
+@media(prefers-color-scheme:dark){html:not([data-theme="light"]){color-scheme:dark;--bg:#0e0e0f;--card:#1a1a1c;--text:#f2f0ea;--muted:#b8b5ad;--line:#33322e}}
+body{background-color:var(--bg);color:var(--text)}
 </style>
 </head>
 <body>
