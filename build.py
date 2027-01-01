@@ -9460,7 +9460,15 @@ render(); markLoadedImages();
   }
   if(navigator.geolocation){
     navigator.geolocation.getCurrentPosition(
-      pos=>showWeather(pos.coords.latitude.toFixed(3),pos.coords.longitude.toFixed(3),"你那邊"),
+      pos=>{
+        const la=pos.coords.latitude.toFixed(3), lo=pos.coords.longitude.toFixed(3);
+        fetch("https://nominatim.openstreetmap.org/reverse?lat="+la+"&lon="+lo+"&format=json&zoom=10&accept-language=zh-TW")
+          .then(r=>r.json()).then(d=>{
+            const a=d.address||{};
+            const city=(a.city||a.town||a.county||a.state||"你那邊").replace("臺","台");
+            showWeather(la,lo,city);
+          }).catch(()=>showWeather(la,lo,"你那邊"));
+      },
       ()=>showWeather(25.03,121.56,"台北"),
       {timeout:6000,maximumAge:1800000});
   } else showWeather(25.03,121.56,"台北");
