@@ -7807,7 +7807,7 @@ function card(s, breaking, batchIndex){
   const lead = s.timeline[s.timeline.length-1];
   const placeholder = placeholderHtml(s);
   const thumb = `<button class="thumb-btn" data-open="${idx}" aria-label="查看詳情：${esc(s.title)}">
-    ${placeholder}${s.image ? `<img class="thumb" data-fade width="1600" height="900" src="${esc(s.image)}" alt="" loading="lazy" referrerpolicy="no-referrer"
+    ${placeholder}${s.image ? `<img class="thumb" data-fade width="1600" height="900" src="${esc(hiImg(s.image))}" alt="" loading="lazy" referrerpolicy="no-referrer"
       onload="this.classList.add('loaded')" onerror="this.remove()">` : ""}</button>`;
   return `<article class="card${s.garden?" garden-card":""}${breaking?" breaking":""}" data-card-id="${esc(s.id)}" style="--cat:${catColor(s)};animation-delay:${delay}ms">
     <div class="card-body">
@@ -7840,7 +7840,7 @@ function openDetail(s){
     </section>`);
   $("detail-body").innerHTML = `
     <button class="detail-close" id="detail-close" aria-label="關閉詳情"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg></button>
-    ${s.image?`<div class="detail-img-wrap${s.garden?" garden-cover":""}"><img class="detail-img" width="1600" height="900" src="${esc(s.image)}" alt="" referrerpolicy="no-referrer"
+    ${s.image?`<div class="detail-img-wrap${s.garden?" garden-cover":""}"><img class="detail-img" width="1600" height="900" src="${esc(hiImg(s.image))}" alt="" referrerpolicy="no-referrer"
       onload="this.classList.add('loaded')" onerror="this.remove()"></div>
       <div class="img-caption">${s.garden?"書封／圖片來源":"圖片來源"}：${esc(s.image_outlet||s.lead_outlet)}</div>`:""}
     <div class="detail-top" style="margin-top:8px;--cat:${catColor(s)}">${badge(s.level)}<span class="meta">${metaLine(s)}</span></div>
@@ -8138,7 +8138,7 @@ function gardenRowHtml(s){
   const idx = shown.push(s) - 1;
   const tag = gardenBookTag(s);
   const icon = s.image
-    ? `<span class="garden-row-icon"><img src="${esc(s.image)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentElement.textContent='📖'"></span>`
+    ? `<span class="garden-row-icon"><img src="${esc(hiImg(s.image))}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentElement.textContent='📖'"></span>`
     : `<span class="garden-row-icon" aria-hidden="true">${gardenSectionOf(s)==="new"?"📚":gardenSectionOf(s)==="review"?"📖":"🐝"}</span>`;
   return `<div class="garden-row">${icon}<div class="garden-row-main">
     <div class="garden-row-tags">${tag?`<span class="book-tag" title="${tag.kind}">${esc(tag.label)}</span>`:""}${gardenFavBadge(gardenStoryFav(s))}</div>
