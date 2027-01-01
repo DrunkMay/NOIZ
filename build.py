@@ -7572,6 +7572,9 @@ body.cat-mode .noiz-hero{display:none!important}
 body.garden-mode{--card:#fffaf0!important;--text:#4a3517!important;--muted:#8a6d3b!important;--line:#ecd9ae!important;color-scheme:light}
 body.garden-mode .garden-rec,body.garden-mode .garden-search-card,
 body.garden-mode .garden-section{background:#fffaf0!important;color:#4a3517!important}
+
+.sticky-bar{margin-inline:calc(50% - 50vw);width:100vw}
+.sticky-inner{width:100%;padding-inline:16px;box-sizing:border-box}
 </style>
 </head>
 <body>
