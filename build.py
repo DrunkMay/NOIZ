@@ -6921,6 +6921,17 @@ dialog#tl-dialog::backdrop{background:rgba(0,0,0,.5);backdrop-filter:blur(3px);
 .tl-dialog-inner{padding:18px 22px 22px}
 .tl-dialog-title{font-size:1.05rem;font-weight:800;line-height:1.45;margin:0 36px 2px 0}
 .tl-dialog-sub{color:var(--accent);font-weight:750;font-size:.82rem;margin:0 0 4px}
+/* 時間節點彈窗：從按鈕位置浮出，浮在首頁上，不推擠卡片 */
+.tl-pop{position:fixed;z-index:90;width:min(430px,calc(100vw - 16px));
+  max-height:min(70dvh,560px);overflow:auto;overscroll-behavior:contain;
+  background:var(--card);color:var(--text);border:1px solid var(--line);
+  border-radius:18px;box-shadow:0 22px 60px rgba(0,0,0,.30);
+  padding:16px 20px 18px;transform-origin:top right;
+  animation:tl-pop-in .18s cubic-bezier(.2,.8,.25,1) both}
+.tl-pop.above{transform-origin:bottom right}
+@keyframes tl-pop-in{from{opacity:0;transform:translateY(6px) scale(.96)}
+  to{opacity:1;transform:none}}
+.tl-pop .detail-close{position:sticky;top:0}
 /* 關閉鈕獨佔圖片上方一列（正常流排版、右對齊），不浮動壓在圖片上，
    也不會超出畫面；捲動時 sticky 停在頂部內側，隨時可按。 */
 .detail-close{position:sticky;top:10px;display:flex;align-items:center;
@@ -7539,26 +7550,54 @@ function findStory(id){
     || (DATA.daily_top||[]).find(x=>x.id===id)
     || null;
 }
-function openTimeline(s){
+let _tlPop = null;
+function closeTimeline(){
+  if(_tlPop){ _tlPop.remove(); _tlPop = null; }
+}
+function openTimeline(s, btn){
   if(!s) return;
-  $("tl-body").innerHTML = `
-    <button class="detail-close" id="tl-close" aria-label="關閉脈絡"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg></button>
+  const wasOpen = _tlPop && _tlPop.dataset.storyId === s.id;
+  closeTimeline();
+  if(wasOpen) return;
+  const pop = document.createElement("div");
+  pop.className = "tl-pop";
+  pop.dataset.storyId = s.id;
+  pop.setAttribute("role","dialog");
+  pop.setAttribute("aria-label", timelineTitle(s));
+  pop.innerHTML = `
+    <button class="detail-close" aria-label="關閉脈絡"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg></button>
     <p class="tl-dialog-sub">${timelineTitle(s)}・${s.timeline_nodes.length} 個節點</p>
     <h3 class="tl-dialog-title">${esc(s.title)}</h3>
     <div class="timeline">${nodesHtml(s)}</div>`;
-  const dlg = $("tl-dialog");
-  if(!dlg.open){ dlg.showModal(); dlg.scrollTop = 0; }
-  $("tl-close").addEventListener("click",()=>dlg.close());
+  document.body.appendChild(pop);
+  _tlPop = pop;
+  pop.querySelector(".detail-close").addEventListener("click",closeTimeline);
+  // 從按鈕位置彈開：優先下方、右緣對齊按鈕，空間不足翻到上方
+  const r = btn.getBoundingClientRect();
+  const w = pop.offsetWidth, h = pop.offsetHeight;
+  let left = Math.min(Math.max(8, r.right - w), window.innerWidth - w - 8);
+  let top = r.bottom + 8;
+  if(top + h > window.innerHeight - 8 && r.top - h - 8 > 8){
+    top = r.top - h - 8;
+    pop.classList.add("above");
+  }else if(top + h > window.innerHeight - 8){
+    top = Math.max(8, window.innerHeight - h - 8);
+  }
+  pop.style.left = left + "px";
+  pop.style.top = top + "px";
 }
+document.addEventListener("keydown",e=>{
+  if(e.key === "Escape") closeTimeline();
+});
+window.addEventListener("resize",closeTimeline);
 document.addEventListener("click",e=>{
   const tl = e.target.closest("[data-tl]");
-  if(tl){ openTimeline(shown[Number(tl.dataset.tl)]); return; }
+  if(tl){ openTimeline(shown[Number(tl.dataset.tl)], tl); return; }
+  if(_tlPop && !e.target.closest(".tl-pop")) closeTimeline();
   const btn = e.target.closest("[data-open]");
   if(btn){ openDetail(shown[Number(btn.dataset.open)]); return; }
   const dlg = $("detail");
   if(e.target === dlg) closeDetail();
-  const tld = $("tl-dialog");
-  if(e.target === tld) tld.close();
 });
 function updateMore(prefix, shownCount, total){
   const btn = $(prefix+"-more-btn"), prog = $(prefix+"-progress");
