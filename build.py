@@ -6834,6 +6834,28 @@ body.garden-mode #garden-panel{display:flex}
   font-weight:850;cursor:pointer;box-shadow:0 3px 0 #c98a1e}
 #garden-chat-form button:active{transform:translateY(2px);box-shadow:0 1px 0 #c98a1e}
 #garden-chat-form button:disabled{opacity:.55;cursor:wait}
+.garden-rec{margin:16px 0;padding:16px 18px;border:2px solid #f0cf8a;
+  border-radius:24px;background:color-mix(in srgb,var(--card) 88%,#fff3d6)}
+.garden-rec-head{display:flex;justify-content:space-between;align-items:baseline;
+  gap:10px;font-weight:850;color:#8a5a10;margin-bottom:12px}
+.garden-rec-why{font-size:.78rem;font-weight:650;color:#a07a35;text-align:right}
+.garden-rec-card{display:flex;gap:16px;align-items:flex-start;cursor:pointer;
+  text-align:left;width:100%;background:none;border:none;padding:0;color:inherit;font:inherit}
+.garden-rec-cover{width:92px;height:132px;object-fit:cover;border-radius:10px;
+  flex:none;box-shadow:0 8px 20px rgba(90,61,16,.25);background:#f3e5c3}
+.garden-rec-info{min-width:0;flex:1}
+.garden-rec-title{font-size:1.12rem;font-weight:850;line-height:1.4;margin:2px 0 4px}
+.garden-rec-author{color:var(--muted);font-size:.86rem;margin-bottom:8px}
+.garden-rec-desc{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;
+  overflow:hidden;line-height:1.65;font-size:.92rem;color:var(--text)}
+.garden-rec-actions{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+.garden-rec-next,.garden-rec-detail{min-height:42px;padding:8px 18px;border-radius:999px;
+  font-weight:800;cursor:pointer;font:inherit}
+.garden-rec-next{border:2px solid #e8b64c;background:#ffdf8e;color:#5a3d10}
+.garden-rec-detail{border:2px solid #f0cf8a;background:transparent;color:#8a5a10}
+.garden-rec-loading{color:#a07a35;padding:18px 4px}
+@media(max-width:640px){.garden-rec-cover{width:76px;height:110px}
+  .garden-rec{padding:14px}}
 .garden-open-chat{display:inline-flex;align-items:center;gap:7px;min-height:44px;
   padding:8px 18px;border:0;border-radius:999px;background:#f2b63c;color:#5a3d10;
   font-size:.94rem;font-weight:850;cursor:pointer;box-shadow:0 4px 0 #c98a1e}
@@ -7191,6 +7213,12 @@ h2{margin:18px 0 10px}
 <div class="garden-hero-en">HONEY FOREST GARDEN</div>
 <h2>豬包小花園</h2>
 <p>這是豬包自己的蜂蜜小花園：恐怖小說的新書上架、書評和社群分享都種在這裡，慢慢逛，看到喜歡的書就查查看哪裡買得到。🍯</p>
+</div>
+<div class="garden-rec" id="garden-rec" aria-label="依喜好推薦一本書">
+<div class="garden-rec-head"><span>🌻 今天推薦一本</span><span class="garden-rec-why" id="garden-rec-why">依豬包的喜好挑的</span></div>
+<div class="garden-rec-body" id="garden-rec-body">
+<div class="garden-rec-loading">正在花園裡挑書…🍯</div>
+</div>
 </div>
 <div class="garden-search">
 <h3>查一本書</h3>
@@ -7778,6 +7806,7 @@ function render(){
     && matchSearch(s);
   $("garden-page").hidden = !isGarden;
   document.body.classList.toggle("garden-mode", isGarden);
+  if(isGarden) initGardenRec();
   const isSources = category === "來源透明度";
   $("sources-wrap").hidden = !isSources;
   $("list-title").style.display = isSources ? "none" : "";
@@ -8727,6 +8756,133 @@ async function gardenBookSearch(q, kind){
     botMsg.querySelector(".garden-ai"),
     botMsg.querySelector(".garden-store-slot"),
     botMsg.querySelector(".garden-reviews-slot"));
+}
+
+// ---- 今天推薦一本：依喜好口味輪替查詢，排除已喜歡作者（多半看過），
+// 換一本即換下一本；Google Books 失敗時退回小花園站內書訊池 ----
+const REC_QUERIES = [
+  ["日本恐怖小說", "喜歡日式恐怖氛圍"],
+  ["懸疑驚悚小說", "喜歡懸疑驚悚"],
+  ["靈異怪談小說", "喜歡靈異怪談"],
+  ["克蘇魯 神話 小說", "喜歡克蘇魯式未知恐懼"],
+  ["密室 推理小說", "喜歡密室與詭計"],
+  ["史詩奇幻小說", "喜歡史詩奇幻"],
+  ["黑暗奇幻小說", "喜歡黑暗奇幻"],
+  ["都市傳說 小說", "喜歡都市傳說"],
+];
+let _recPool = [], _recIdx = 0, _recQueryIdx = Math.floor(Math.random()*REC_QUERIES.length);
+let _recStarted = false, _recCurrent = null;
+const _recSeen = new Set();
+function recFallbackPool(){
+  return (DATA.stories||[]).filter(s=>s.garden && s.image)
+    .map(s=>({title:(s.title.match(/《([^》]+)》/)||[])[1]||s.title,
+      authors:[], publisher:s.lead_outlet||"", date:"",
+      desc:(s.garden_full||[]).join("\n")||s.timeline?.[0]?.excerpt||"",
+      cover:s.image, isbn:"", link:s.lead_link||"", source:s.lead_outlet||"小花園",
+      why:"小花園裡的新書與書訊"}))
+    .filter(b=>b.desc.length>40);
+}
+async function recFetchPool(){
+  const favAuthors = GARDEN_FAVS.authors.flatMap(g=>g.authors);
+  for(let tries=0; tries<REC_QUERIES.length; tries++){
+    const [q, why] = REC_QUERIES[_recQueryIdx % REC_QUERIES.length];
+    _recQueryIdx++;
+    try{
+      const url = "https://www.googleapis.com/books/v1/volumes?maxResults=40"
+        + "&printType=books&langRestrict=zh&q=" + encodeURIComponent(q);
+      const data = await fetchJsonTimeout(url);
+      const pool = parseGoogleBooks(data)
+        .filter(b=>b.cover && b.desc && b.desc.length>80)
+        .filter(b=>!favAuthors.some(a=>b.authors.join(" ").includes(a)
+          || b.title.includes(a)))
+        .filter(b=>!/漫畫|畫冊|食譜|考試|攻略/.test(b.title))
+        .filter(b=>!_recSeen.has(b.title))
+        .map(b=>({...b, why}));
+      if(pool.length){
+        // 洗牌，避免每次都同一批順序
+        for(let i=pool.length-1;i>0;i--){
+          const j=Math.floor(Math.random()*(i+1));
+          [pool[i],pool[j]]=[pool[j],pool[i]];
+        }
+        return pool;
+      }
+    }catch(e){ /* 換下一個口味再試 */ }
+  }
+  return recFallbackPool();
+}
+function recRender(b){
+  _recCurrent = b;
+  if(b) _recSeen.add(b.title);
+  $("garden-rec-why").textContent = b ? b.why : "依豬包的喜好挑的";
+  $("garden-rec-body").innerHTML = b ? `
+    <button type="button" class="garden-rec-card" id="garden-rec-card"
+      aria-label="看《${esc(b.title)}》詳細資料">
+      <img class="garden-rec-cover" src="${esc(b.cover)}" alt="《${esc(b.title)}》封面"
+        loading="lazy" referrerpolicy="no-referrer" onerror="this.style.visibility='hidden'">
+      <span class="garden-rec-info">
+        <span class="garden-rec-title">《${esc(b.title)}》</span>
+        <span class="garden-rec-author" style="display:block">${esc(b.authors.join("、")||"作者未標示")}${b.publisher?"・"+esc(b.publisher):""}${b.date?"・"+esc(String(b.date).slice(0,4)):""}</span>
+        <span class="garden-rec-desc">${esc(b.desc)}</span>
+      </span>
+    </button>
+    <div class="garden-rec-actions">
+      <button type="button" class="garden-rec-next" id="garden-rec-next">🔀 換一本</button>
+      <button type="button" class="garden-rec-detail" id="garden-rec-detail">看詳細資料</button>
+    </div>`
+    : `<div class="garden-rec-loading">暫時挑不到書，點換一本再試試。</div>
+       <div class="garden-rec-actions"><button type="button" class="garden-rec-next" id="garden-rec-next">🔀 換一本</button></div>`;
+  const next = $("garden-rec-next");
+  if(next) next.addEventListener("click", recNext);
+  const card = $("garden-rec-card");
+  if(card) card.addEventListener("click", ()=>recOpenDetail(b));
+  const det = $("garden-rec-detail");
+  if(det) det.addEventListener("click", ()=>recOpenDetail(b));
+}
+async function recNext(){
+  _recIdx++;
+  if(_recIdx >= _recPool.length){
+    $("garden-rec-body").innerHTML =
+      `<div class="garden-rec-loading">再挑一本…🍯</div>`;
+    _recPool = await recFetchPool();
+    _recIdx = 0;
+  }
+  recRender(_recPool[_recIdx] || null);
+}
+async function initGardenRec(){
+  if(_recStarted) return;
+  _recStarted = true;
+  _recPool = await recFetchPool();
+  _recIdx = 0;
+  recRender(_recPool[0] || null);
+}
+function recOpenDetail(b){
+  if(!b) return;
+  const q = encodeURIComponent(b.title);
+  $("detail-body").innerHTML = `
+    <button class="detail-close" id="detail-close" aria-label="關閉詳情"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg></button>
+    ${b.cover?`<div class="detail-img-wrap garden-cover"><img class="detail-img" src="${esc(b.cover)}" alt="《${esc(b.title)}》封面" referrerpolicy="no-referrer" onerror="this.remove()"></div>
+    <div class="img-caption">書封來源：${esc(b.source||"Google Books")}</div>`:""}
+    <div class="detail-top" style="margin-top:8px"><span class="meta">🌻 ${esc(b.why||"依喜好推薦")}</span></div>
+    <h3 class="detail-title">《${esc(b.title)}》</h3>
+    <div class="meta">作者：${esc(b.authors.join("、")||"未標示")}${b.publisher?"・出版社："+esc(b.publisher):""}${b.date?"・出版："+esc(b.date):""}${b.isbn?"・ISBN："+esc(b.isbn):""}</div>
+    <section class="fact-summary"><h2>內容介紹</h2>
+      ${b.desc.split(/\n+/).filter(Boolean).map(p=>`<p class="detail-excerpt">${esc(p)}</p>`).join("")}
+      <div class="fact-note">介紹整理自${esc(b.source||"Google Books")}，版權屬原作者／出版社所有。</div>
+    </section>
+    <div class="card-actions">
+      <a class="mini-btn" href="https://search.books.com.tw/search/query/key/${q}" target="_blank" rel="noopener">博客來找這本</a>
+      <a class="mini-btn" href="https://www.taaze.tw/rwd_searchResult.html?keyType%5B%5D=0&keyword%5B%5D=${q}" target="_blank" rel="noopener">讀冊找這本</a>
+      ${b.link?`<a class="mini-btn" href="${esc(b.link)}" target="_blank" rel="noopener">原文頁面</a>`:""}
+    </div>`;
+  const dlg = $("detail");
+  if(!dlg.open){
+    document.body.classList.add("dialog-open");
+    dlg.classList.remove("closing");
+    dlg.showModal();
+    dlg.scrollTop = 0;
+  }
+  const close = $("detail-close");
+  if(close) close.addEventListener("click", closeDetail);
 }
 $("garden-author-chips").innerHTML = GARDEN_FAVS.authors.map(g=>
   `<div class="garden-chip-group"><span class="garden-chip-label">${esc(g.group)}</span>`
