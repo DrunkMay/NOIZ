@@ -22,6 +22,7 @@ import sys
 import time
 import zlib
 import urllib.parse
+import urllib.error
 import urllib.request
 import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -1569,18 +1570,18 @@ FEEDS = [
     # Google News 可能混入 SEO 購物文／聚合廣告，靠 require_groups
     # （標題須同時有類型＋書＋推薦詞）與排除詞擋，標示「網路推薦」，
     # 不冒充書評或新聞確認。原始 feed 約 100 則，過濾後每路取 12 則。
-    {"outlet": "網路推薦・恐怖", "family": "GNEWS_HORROR", "authoritative": False, "origin": "網路推薦", "category": "豬包小花園", "region": "台灣", "garden": True, "garden_level": "網路推薦", "google_news": True, "max_age_hours": 24 * 60, "limit": 100, "keep_limit": 12,
+    {"outlet": "網路推薦・恐怖", "family": "GNEWS_HORROR", "authoritative": False, "origin": "網路推薦", "category": "豬包小花園", "region": "台灣", "garden": True, "garden_level": "網路推薦", "google_news": True, "max_age_hours": 24 * 90, "limit": 100, "keep_limit": 12,
      "require_groups": [["恐怖", "靈異", "怪談", "驚悚", "懸疑", "克蘇魯", "都市傳說"],
                         ["小說", "書單", "好書", "作品", "書籍"],
                         ["推薦", "書單", "必看", "心得", "書評", "入坑", "推坑", "必讀"]],
      "exclude_keywords": ["彩券", "星座", "運勢", "優惠", "折扣", "特價", "團購", "蝦皮", "momo", "PChome", "價目", "價格", "哪裡買", "評比", "電影", "影集", "電視劇", "遊戲", "動畫", "漫畫"],
-     "url": "https://news.google.com/rss/search?q=%22%E6%81%90%E6%80%96%E5%B0%8F%E8%AA%AA%22%20%28%E6%8E%A8%E8%96%A6%20OR%20%E6%9B%B8%E5%96%AE%20OR%20%E5%BF%85%E7%9C%8B%29%20when%3A60d&hl=zh-TW&gl=TW&ceid=TW:zh-Hant"},
-    {"outlet": "網路推薦・奇幻", "family": "GNEWS_FANTASY", "authoritative": False, "origin": "網路推薦", "category": "豬包小花園", "region": "台灣", "garden": True, "garden_level": "網路推薦", "google_news": True, "max_age_hours": 24 * 60, "limit": 100, "keep_limit": 12,
+     "url": "https://news.google.com/rss/search?q=%28%E6%81%90%E6%80%96%E5%B0%8F%E8%AA%AA%20OR%20%E9%9D%88%E7%95%B0%E5%B0%8F%E8%AA%AA%20OR%20%E9%A9%9A%E6%82%9A%E5%B0%8F%E8%AA%AA%29%20%28%E6%8E%A8%E8%96%A6%20OR%20%E6%9B%B8%E5%96%AE%20OR%20%E5%BF%85%E7%9C%8B%20OR%20%E5%BF%83%E5%BE%97%29%20when%3A90d&hl=zh-TW&gl=TW&ceid=TW:zh-Hant"},
+    {"outlet": "網路推薦・奇幻", "family": "GNEWS_FANTASY", "authoritative": False, "origin": "網路推薦", "category": "豬包小花園", "region": "台灣", "garden": True, "garden_level": "網路推薦", "google_news": True, "max_age_hours": 24 * 90, "limit": 100, "keep_limit": 12,
      "require_groups": [["奇幻", "魔幻", "異世界", "史詩奇幻"],
                         ["小說", "書單", "好書", "作品", "書籍"],
                         ["推薦", "書單", "必看", "心得", "書評", "入坑", "推坑", "必讀"]],
      "exclude_keywords": ["彩券", "星座", "運勢", "優惠", "折扣", "特價", "團購", "蝦皮", "momo", "PChome", "價目", "價格", "哪裡買", "評比", "電影", "影集", "電視劇", "遊戲", "動畫", "漫畫"],
-     "url": "https://news.google.com/rss/search?q=%22%E5%A5%87%E5%B9%BB%E5%B0%8F%E8%AA%AA%22%20%28%E6%8E%A8%E8%96%A6%20OR%20%E6%9B%B8%E5%96%AE%20OR%20%E5%BF%85%E7%9C%8B%29%20when%3A60d&hl=zh-TW&gl=TW&ceid=TW:zh-Hant"},
+     "url": "https://news.google.com/rss/search?q=%28%E5%A5%87%E5%B9%BB%E5%B0%8F%E8%AA%AA%20OR%20%E9%AD%94%E5%B9%BB%E5%B0%8F%E8%AA%AA%20OR%20%E7%95%B0%E4%B8%96%E7%95%8C%E5%B0%8F%E8%AA%AA%29%20%28%E6%8E%A8%E8%96%A6%20OR%20%E6%9B%B8%E5%96%AE%20OR%20%E5%BF%85%E7%9C%8B%20OR%20%E5%BF%83%E5%BE%97%29%20when%3A90d&hl=zh-TW&gl=TW&ceid=TW:zh-Hant"},
     # 讀墨閱讀最前線：主 feed＋專欄分類＋恐怖標籤三路公開 RSS，
     # 關鍵字過濾恐怖／奇幻／懸疑驚悚與喜好作者出版社，擋促銷文，
     # 標示「讀墨書評」進書評與心得區；同標題去重，每路最多 6 則。
@@ -2380,16 +2381,71 @@ def item_image(item):
     return ""
 
 
+def parse_feed_bytes(data):
+    """容錯解析 RSS/Atom：WordPress 等 feed 常混入控制字元、裸 &、
+    未跳脫的 HTML entity 或錯誤編碼宣告，嚴格解析會整條失敗。
+    先原樣試，失敗再依序清理重試。"""
+    try:
+        return ET.fromstring(data)
+    except ET.ParseError:
+        pass
+    text = data.decode("utf-8", errors="replace").lstrip("\ufeff")
+    # 移除 XML 不允許的控制字元（保留 tab/換行/CR）
+    text = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]", "", text)
+    # 裸 &（非 entity）跳脫；已跳脫的 &amp; &#123; 等不動
+    text = re.sub(r"&(?!(?:amp|lt|gt|quot|apos|#\d+|#x[0-9a-fA-F]+);)",
+                  "&amp;", text)
+    # 編碼宣告與實際內容不符時拿掉宣告，避免誤解碼
+    text = re.sub(r"^\s*<\?xml[^>]*\?>", "", text, count=1)
+    try:
+        return ET.fromstring(text.encode("utf-8"))
+    except ET.ParseError:
+        # 最後手段：截到最後一個完整 item/entry 結尾再補關閉標籤
+        for end_tag in ("</item>", "</entry>"):
+            idx = text.rfind(end_tag)
+            if idx > 0:
+                frag = text[:idx + len(end_tag)]
+                # 補上未關閉的 channel/rss/feed
+                for close in ("</channel></rss>", "</feed>", "</rss>"):
+                    try:
+                        return ET.fromstring((frag + close).encode("utf-8"))
+                    except ET.ParseError:
+                        continue
+        raise
+
+
 def fetch_feed(feed):
     # PTT 官方 Atom 對非瀏覽器 UA 較嚴格，花園來源用瀏覽器 UA 抓公開 feed
     ua = ("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
           "AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15"
           if feed.get("garden")
           else "NOIZ/1.0 (RSS reader; +https://github.com)")
-    req = urllib.request.Request(feed["url"], headers={"User-Agent": ua})
-    with urllib.request.urlopen(req, timeout=20) as resp:
-        data = resp.read()
-    root = ET.fromstring(data)
+    headers = {"User-Agent": ua,
+               "Accept": "application/rss+xml, application/atom+xml, "
+                         "application/xml, text/xml, */*",
+               "Accept-Language": "zh-TW,zh;q=0.9"}
+    # 暫時性 5xx（如 PTT Atom 偶發 500）重試兩次，間隔拉長；
+    # 仍失敗只影響這個來源，下一輪 build 自動再試。
+    data, last_exc = None, None
+    for attempt in range(3):
+        try:
+            req = urllib.request.Request(feed["url"], headers=headers)
+            with urllib.request.urlopen(req, timeout=20) as resp:
+                data = resp.read()
+            break
+        except urllib.error.HTTPError as exc:
+            last_exc = exc
+            if exc.code < 500 or attempt == 2:
+                raise
+            time.sleep(3 * (attempt + 1))
+        except Exception as exc:
+            last_exc = exc
+            if attempt == 2:
+                raise
+            time.sleep(3 * (attempt + 1))
+    if data is None:
+        raise last_exc or RuntimeError("feed 抓取失敗")
+    root = parse_feed_bytes(data)
     items = [el for el in root.iter() if local_name(el.tag) in ("item", "entry")]
     raw_articles = []
     for item in items[:feed.get("limit", PER_FEED_LIMIT)]:
@@ -2437,9 +2493,12 @@ def fetch_feed(feed):
             # 網路推薦過濾：標題須同時命中每組關鍵字（類型＋書＋
             # 推薦詞），排除購物／SEO／影視遊戲等雜訊與廣告來源。
             groups = feed.get("require_groups")
-            if groups and not all(
-                    any(k in raw_title for k in group) for group in groups):
-                continue
+            if groups:
+                # 類型詞必備；書/推薦詞擇一即可（標題常只有「恐怖小說
+                # 必看」或「靈異書單推薦」，三組全中太嚴會整路 0 則）
+                hits = [any(k in raw_title for k in group) for group in groups]
+                if not hits[0] or not any(hits[1:]):
+                    continue
             if any(k in raw_title or k in outlet
                    for k in feed.get("exclude_keywords", [])):
                 continue
