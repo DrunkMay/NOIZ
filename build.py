@@ -7425,6 +7425,12 @@ html[data-theme="dark"]{--accent:#93b8e8;--accent-soft:rgba(147,184,232,.12)}
 @media(prefers-color-scheme:dark){html:not([data-theme="light"]){--accent:#93b8e8;--accent-soft:rgba(147,184,232,.12)}}
 body:not(.garden-mode) .cat-label::before{background:var(--muted)!important}
 body:not(.garden-mode) .breaking .card{border-top-color:#a63d2a}
+
+.garden-pager{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:14px 0 4px}
+.garden-pager button{min-width:40px;min-height:40px;padding:6px 12px;border-radius:999px;
+  border:1.5px solid #e8c87a;background:#fffdf4;color:#6b5320;cursor:pointer;font:inherit;font-weight:650}
+.garden-pager button.active{background:#f2b63c;color:#fff;border-color:#f2b63c}
+.garden-pager button:disabled{opacity:.4;cursor:default}
 </style>
 </head>
 <body>
@@ -8079,36 +8085,46 @@ function gardenSectionsHtml(stories){
     const head = `<section class="garden-section"><h3>${name}（${items.length}）</h3><p class="sec-note">${note}${favCount?`・★ 優先展示`:""}</p>`;
     if(!items.length)
       return head + `<p class="garden-empty">這一區目前還沒有新內容，種子發芽中 🌱</p></section>`;
-    // 分頁：每頁 10 則，依推薦程度＋時間排序，逐頁載入
+    // 分頁：每頁 10 則，頁碼切換（不累積變長）
     const PAGE = 10;
     const pages = Math.ceil(items.length / PAGE);
-    let body = items.slice(0,PAGE).map(gardenRowHtml).join("");
-    for(let pg=1; pg<pages; pg++){
-      body += `<div class="garden-rest" hidden data-page="${pg+1}">`
+    let body = "";
+    for(let pg=0; pg<pages; pg++){
+      body += `<div class="garden-page" data-page="${pg+1}"${pg?" hidden":""}>`
         + items.slice(pg*PAGE,(pg+1)*PAGE).map(gardenRowHtml).join("")
         + "</div>";
     }
-    const more = pages > 1
-      ? `<button type="button" class="garden-more" data-garden-more data-total="${items.length}" data-pages="${pages}">載入更多（第 1/${pages} 頁，還有 ${items.length-PAGE} 則）</button>`
-      : "";
-    return head + body + more + "</section>";
+    let pager = "";
+    if(pages > 1){
+      pager = `<nav class="garden-pager" aria-label="分頁">`
+        + `<button type="button" data-garden-page="prev" disabled>上一頁</button>`;
+      for(let pg=1; pg<=pages; pg++)
+        pager += `<button type="button" data-garden-page="${pg}"${pg===1?' class="active" aria-current="page"':""}>${pg}</button>`;
+      pager += `<button type="button" data-garden-page="next">下一頁</button></nav>`;
+    }
+    return head + body + pager + "</section>";
   }).join("");
 }
 document.addEventListener("click",e=>{
-  const btn = e.target.closest("[data-garden-more]");
-  if(!btn) return;
-  const next = btn.parentElement.querySelector(".garden-rest[hidden]");
-  if(!next){ btn.remove(); return; }
-  next.hidden = false;
-  const pages = Number(btn.dataset.pages), total = Number(btn.dataset.total);
-  const shownPages = Number(next.dataset.page);
-  const remaining = total - shownPages * 10;
-  if(remaining > 0)
-    btn.textContent = `載入更多（第 ${shownPages}/${pages} 頁，還有 ${remaining} 則）`;
-  else
-    btn.textContent = `已顯示全部 ${total} 則（共 ${pages} 頁）`;
-  if(!btn.parentElement.querySelector(".garden-rest[hidden]"))
-    setTimeout(()=>btn.remove(), 1200);
+  const btn = e.target.closest("[data-garden-page]");
+  if(!btn || btn.disabled) return;
+  const sec = btn.closest(".garden-section");
+  const pageEls = [...sec.querySelectorAll(".garden-page")];
+  const cur = pageEls.findIndex(el=>!el.hidden) + 1;
+  let target = btn.dataset.gardenPage === "prev" ? cur-1
+    : btn.dataset.gardenPage === "next" ? cur+1
+    : Number(btn.dataset.gardenPage);
+  target = Math.max(1, Math.min(pageEls.length, target));
+  pageEls.forEach((el,i)=>{ el.hidden = i !== target-1; });
+  sec.querySelectorAll("[data-garden-page]").forEach(b=>{
+    const v = b.dataset.gardenPage;
+    if(v === "prev") b.disabled = target === 1;
+    else if(v === "next") b.disabled = target === pageEls.length;
+    else { b.classList.toggle("active", Number(v) === target);
+      if(Number(v) === target) b.setAttribute("aria-current","page");
+      else b.removeAttribute("aria-current"); }
+  });
+  sec.scrollIntoView({behavior:"smooth", block:"start"});
 });
 function render(){
   shown = [];
