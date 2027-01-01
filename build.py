@@ -7568,6 +7568,10 @@ body.cat-mode .noiz-hero{display:none!important}
 #noiz-progress{display:none!important}
 .sticky-bar{background:var(--bg)!important;z-index:60!important;
   box-shadow:0 1px 0 var(--line),0 8px 18px rgba(0,0,0,.06)}
+
+body.garden-mode{--card:#fffaf0!important;--text:#4a3517!important;--muted:#8a6d3b!important;--line:#ecd9ae!important;color-scheme:light}
+body.garden-mode .garden-rec,body.garden-mode .garden-search-card,
+body.garden-mode .garden-section{background:#fffaf0!important;color:#4a3517!important}
 </style>
 </head>
 <body>
