@@ -3271,6 +3271,49 @@ def fetch_article_candidates(entry):
     return candidates, "fetched", image
 
 
+def fetch_garden_full(entry):
+    """小花園專用：抓原文完整介紹段落（新書介紹/書評/貼文），站內直接看。
+    回傳段落 list（總長上限 6000 字），失敗回空 list。"""
+    try:
+        req = urllib.request.Request(
+            entry["link"],
+            headers={
+                "User-Agent": "Mozilla/5.0 (compatible; NOIZ/1.0; +https://noiz.tw/)",
+                "Accept": "text/html,application/xhtml+xml",
+                "Accept-Language": "zh-TW,zh;q=0.9,en;q=0.6",
+                "Cookie": "over18=1",
+            },
+        )
+        with urllib.request.urlopen(req, timeout=FACT_FETCH_TIMEOUT) as resp:
+            if resp.headers.get_content_type() not in ("text/html", "application/xhtml+xml"):
+                return []
+            raw = resp.read(2_500_000)
+            charset = resp.headers.get_content_charset() or "utf-8"
+        try:
+            html_text = raw.decode(charset, errors="ignore")
+        except (LookupError, UnicodeDecodeError):
+            html_text = raw.decode("utf-8", errors="ignore")
+        text = extract_main_text(html_text, entry["link"])
+    except Exception:
+        return []
+    paras, total = [], 0
+    for para in re.split(r"\n+", text or ""):
+        para = clean_text(para)
+        if len(para) < 8:
+            continue
+        if re.match(r"^(作者|看板|標題|時間|※|--|推 |噓 |→ )", para):
+            continue
+        if any(m.lower() in para.lower() for m in BOILERPLATE_MARKERS):
+            continue
+        if paras and para == paras[-1]:
+            continue
+        paras.append(para)
+        total += len(para)
+        if total >= 6000:
+            break
+    return paras if total >= 120 else []
+
+
 # ---------- 事件發生時間抽取 ----------
 # 原則：每個脈絡節點都要有事件發生時間。相對時間（昨天、今天中午、昨晚）
 # 以該報導的發布日期（台北時間）換算成絕對日期顯示；完全沒有時間資訊
@@ -3977,6 +4020,26 @@ def enrich_stories(stories):
                 outlet_stat["success"] += 1
             else:
                 outlet_stat["failed"] += 1
+
+    # 小花園完整介紹：新書/書評/貼文點開直接看完整段落，不只摘要
+    if garden_stories:
+        with ThreadPoolExecutor(max_workers=FACT_FETCH_CONCURRENCY) as pool_exec:
+            fut_map = {}
+            for story in garden_stories:
+                lead = next(
+                    (t for t in story["timeline"] if t["link"] == story["lead_link"]),
+                    story["timeline"][0],
+                )
+                fut_map[pool_exec.submit(fetch_garden_full, lead)] = (story, lead)
+            for future in as_completed(fut_map):
+                story, lead = fut_map[future]
+                try:
+                    paras = future.result(timeout=FACT_FETCH_TIMEOUT + 5)
+                except Exception:
+                    paras = []
+                if paras:
+                    story["garden_full"] = paras
+                    story["garden_full_outlet"] = lead["outlet"]
 
     # 補圖：沒有 RSS 圖片的新聞，用抓原文時取得的 og:image 等主圖
     for story in targets:
@@ -6223,7 +6286,12 @@ function openDetail(s){
   try{ history.replaceState(null, "", "#story-" + s.id); }catch(e){}
   const facts = s.fact_summary || [];
   const excerpts = [...new Set(s.timeline.map(t=>t.excerpt).filter(Boolean))].slice(0,2);
-  const summaryHtml = facts.length ? `
+  const gardenFull = (s.garden && (s.garden_full||[]).length) ? `
+    <section class="fact-summary"><h2>完整介紹</h2>
+      ${s.garden_full.map(p=>`<p class="detail-excerpt">${esc(p)}</p>`).join("")}
+      <div class="fact-note">介紹內容整理自${esc(s.garden_full_outlet||s.lead_outlet)}，版權屬原作者／出版社所有。</div>
+    </section>` : "";
+  const summaryHtml = gardenFull || (facts.length ? `
     <section class="fact-summary"><h2>${s.garden?"內容摘要":"完整事實摘要"}</h2>
       <ul>${facts.map(f=>`<li>${esc(f.text)}<span class="node-outlets">（${esc(f.outlet)}）</span></li>`).join("")}</ul>
       <div class="fact-note">${s.garden?"以上為站內整理的內容摘要，完整貼文／書訊請見原文。":"事實摘要由系統整理自下列來源，完整報導請見原文。"}</div>
@@ -6231,7 +6299,7 @@ function openDetail(s){
     <section class="fact-summary"><h2>${s.garden?"內容摘要":"新聞摘要"}</h2>
       ${excerpts.map(e=>`<p class="detail-excerpt">${esc(e)}</p>`).join("")}
       <div class="fact-note">${s.garden?"以上為站內整理的內容摘要，完整貼文／書訊請見原文。":"目前僅能取得來源提供的摘要，完整報導請見原文。"}</div>
-    </section>`;
+    </section>`);
   $("detail-body").innerHTML = `
     <button class="detail-close" id="detail-close" aria-label="關閉詳情"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg></button>
     ${s.image?`<div class="detail-img-wrap"><img class="detail-img" width="1600" height="900" src="${esc(s.image)}" alt="" referrerpolicy="no-referrer"
