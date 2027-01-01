@@ -5802,11 +5802,20 @@ dialog#detail.swipe-back{box-shadow:-18px 0 44px rgba(0,0,0,.30);will-change:tra
   #breaking{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(min-width:700px){
-  .excerpt{min-height:calc(1.6em*3)}
+  .excerpt{-webkit-line-clamp:2;min-height:calc(1.6em*2)}
 }
-@media(min-width:1120px){
+@media(min-width:1024px){
+  :root{--wrap:min(1440px,100% - 48px)}
+  #list,#pending,#breaking{gap:12px}
   #list,#pending{grid-template-columns:repeat(3,minmax(0,1fr))}
-  .card{padding:20px}
+  .card{padding:14px;gap:6px}
+  .title{font-size:1rem}
+  .excerpt{font-size:.88rem}
+  .card-spacer{min-height:30px}
+}
+@media(min-width:1400px){
+  #list,#pending{grid-template-columns:repeat(4,minmax(0,1fr))}
+  #breaking{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 @media(max-width:640px){
 header{padding:20px 0 0}
