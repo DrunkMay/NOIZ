@@ -7534,6 +7534,10 @@ body.sources-mode .noiz-hero,body.sources-mode .noiz-cols,
 body.sources-mode #list-title,body.sources-mode #pending-wrap{display:none!important}
 body.sources-mode #sources-wrap{display:block!important}
 #sources-wrap{max-width:820px;margin:0 auto;padding:10px 0 40px}
+
+.card{position:relative}
+.tl-toggle{position:absolute;right:12px;bottom:12px;z-index:2;
+  background:var(--card);box-shadow:0 2px 10px rgba(0,0,0,.10)}
 </style>
 </head>
 <body>
