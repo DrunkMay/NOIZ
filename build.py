@@ -1528,6 +1528,9 @@ FEEDS = [
         "連環殺手", "陰謀", "反轉結局",
         # 奇幻
         "奇幻", "魔幻", "異世界",
+        # 別人發的推薦文（片語比對，避免「推薦」單詞誤收無關貼文）
+        "恐怖小說推薦", "奇幻小說推薦", "恐怖書單", "奇幻書單",
+        "必看恐怖", "必看奇幻", "推薦書單", "書單推薦",
         # 喜歡的作者（台灣／日本恐怖／英語奇幻）
         "笭菁", "星子", "div", "路邊攤", "醉琉璃", "護玄", "御我",
         "背筋", "三津田信三", "阿泉來堂", "小野不由美", "那那木悠志郎",
@@ -1543,6 +1546,25 @@ FEEDS = [
     {"outlet": "獨步文化", "family": "APEXPRESS", "authoritative": False, "origin": "出版社新書", "category": "豬包小花園", "region": "台灣", "garden": True, "garden_level": "出版社資訊", "max_age_hours": 24 * 180, "limit": 30,
      "exclude_title_keywords": ["試讀"], "filter_keywords": ["新書上架"],
      "url": "https://apexpress.blog66.fc2.com/?xml"},
+    # 網路推薦：定時（每 30 分鐘 build）用 Google News 關鍵字 RSS
+    # 搜尋別人發的恐怖／奇幻書推薦文（台灣繁中版，近 60 天）。
+    # Dcard 條款禁自動蒐集、巴哈無官方 API、Reddit RSS 已於
+    # 2026-11 停用，都不硬爬；PTT 推薦文走上面 Book 板片語關鍵字。
+    # Google News 可能混入 SEO 購物文／聚合廣告，靠 require_groups
+    # （標題須同時有類型＋書＋推薦詞）與排除詞擋，標示「網路推薦」，
+    # 不冒充書評或新聞確認。原始 feed 約 100 則，過濾後每路取 12 則。
+    {"outlet": "網路推薦・恐怖", "family": "GNEWS_HORROR", "authoritative": False, "origin": "網路推薦", "category": "豬包小花園", "region": "台灣", "garden": True, "garden_level": "網路推薦", "google_news": True, "max_age_hours": 24 * 60, "limit": 100, "keep_limit": 12,
+     "require_groups": [["恐怖", "靈異", "怪談", "驚悚", "懸疑", "克蘇魯", "都市傳說"],
+                        ["小說", "書單", "好書", "作品", "書籍"],
+                        ["推薦", "書單", "必看", "心得", "書評", "入坑", "推坑", "必讀"]],
+     "exclude_keywords": ["彩券", "星座", "運勢", "優惠", "折扣", "特價", "團購", "蝦皮", "momo", "PChome", "價目", "價格", "哪裡買", "評比", "電影", "影集", "電視劇", "遊戲", "動畫", "漫畫"],
+     "url": "https://news.google.com/rss/search?q=%22%E6%81%90%E6%80%96%E5%B0%8F%E8%AA%AA%22%20%28%E6%8E%A8%E8%96%A6%20OR%20%E6%9B%B8%E5%96%AE%20OR%20%E5%BF%85%E7%9C%8B%29%20when%3A60d&hl=zh-TW&gl=TW&ceid=TW:zh-Hant"},
+    {"outlet": "網路推薦・奇幻", "family": "GNEWS_FANTASY", "authoritative": False, "origin": "網路推薦", "category": "豬包小花園", "region": "台灣", "garden": True, "garden_level": "網路推薦", "google_news": True, "max_age_hours": 24 * 60, "limit": 100, "keep_limit": 12,
+     "require_groups": [["奇幻", "魔幻", "異世界", "史詩奇幻"],
+                        ["小說", "書單", "好書", "作品", "書籍"],
+                        ["推薦", "書單", "必看", "心得", "書評", "入坑", "推坑", "必讀"]],
+     "exclude_keywords": ["彩券", "星座", "運勢", "優惠", "折扣", "特價", "團購", "蝦皮", "momo", "PChome", "價目", "價格", "哪裡買", "評比", "電影", "影集", "電視劇", "遊戲", "動畫", "漫畫"],
+     "url": "https://news.google.com/rss/search?q=%22%E5%A5%87%E5%B9%BB%E5%B0%8F%E8%AA%AA%22%20%28%E6%8E%A8%E8%96%A6%20OR%20%E6%9B%B8%E5%96%AE%20OR%20%E5%BF%85%E7%9C%8B%29%20when%3A60d&hl=zh-TW&gl=TW&ceid=TW:zh-Hant"},
 ]
 
 CATEGORIES = ["全部", "台灣", "國際", "兩岸", "政治", "經濟", "社會", "科技", "健康", "天氣災害", "體育", "文化", "娛樂", "豬包小花園"]
@@ -2351,6 +2373,17 @@ def fetch_feed(feed):
         excerpt = clean_text(
             child_text(item, {"description", "summary", "encoded", "content"})
         )
+        outlet = feed["outlet"]
+        if feed.get("google_news"):
+            # Google News 標題尾巴是「 - 來源名」，來源在 <source>；
+            # 顯示真實來源，性質標「網路推薦」。摘要多為連結清單，
+            # 只留標題與來源，不重製聚合內容。
+            source_name = clean_text(child_text(item, {"source"}))
+            if source_name:
+                outlet = source_name
+                if title.endswith(" - " + source_name):
+                    title = title[: -len(source_name) - 3].strip()
+            excerpt = ""
         if feed.get("garden"):
             # 社群/出版社原文只留短摘要，不重製全文；截掉 PTT 站務尾巴
             for marker in ("※ 發信站", "※ 文章網址", "※ 編輯"):
@@ -2366,6 +2399,15 @@ def fetch_feed(feed):
             # 站務文（公告／徵求／買賣等）不進小花園
             if any(k in raw_title
                    for k in feed.get("exclude_title_keywords", [])):
+                continue
+            # 網路推薦過濾：標題須同時命中每組關鍵字（類型＋書＋
+            # 推薦詞），排除購物／SEO／影視遊戲等雜訊與廣告來源。
+            groups = feed.get("require_groups")
+            if groups and not all(
+                    any(k in raw_title for k in group) for group in groups):
+                continue
+            if any(k in raw_title or k in outlet
+                   for k in feed.get("exclude_keywords", [])):
                 continue
             keywords = feed.get("filter_keywords")
             if keywords:
@@ -2384,7 +2426,7 @@ def fetch_feed(feed):
         raw_articles.append({
             "title": title,
             "link": link,
-            "outlet": feed["outlet"],
+            "outlet": outlet,
             "family": feed["family"],
             "authoritative": feed["authoritative"],
             "origin": feed.get("origin", ""),
@@ -2398,6 +2440,8 @@ def fetch_feed(feed):
             "garden_level": feed.get("garden_level", ""),
             "_feed": feed,
         })
+    if feed.get("keep_limit"):
+        raw_articles = raw_articles[:feed["keep_limit"]]
     translate_articles(raw_articles)
     articles = []
     for art in raw_articles:
@@ -4237,6 +4281,7 @@ def main():
     now = datetime.now(timezone.utc)
     cutoff = now - timedelta(hours=MAX_AGE_HOURS)
     all_articles, seen_links, feed_report = [], set(), []
+    seen_garden_titles = set()
     for feed in FEEDS:
         try:
             arts = fetch_feed(feed)
@@ -4249,6 +4294,11 @@ def main():
                     continue
                 if a["link"] in seen_links:
                     continue
+                if a.get("garden"):
+                    title_key = re.sub(r"\s+", "", a["title"]).lower()
+                    if title_key in seen_garden_titles:
+                        continue
+                    seen_garden_titles.add(title_key)
                 seen_links.add(a["link"])
                 all_articles.append(a)
                 kept += 1
@@ -4266,7 +4316,7 @@ def main():
     garden_arts = [a for a in all_articles if a.get("garden")]
     stories = group_stories(news_articles) + garden_stories(garden_arts)
     stories.sort(key=lambda s: s["latest"] or "", reverse=True)
-    print(f"豬包小花園：{len(garden_arts)} 則（PTT／出版社公開來源）")
+    print(f"豬包小花園：{len(garden_arts)} 則（PTT／出版社／網路推薦公開來源）")
 
     fact_report = enrich_stories(stories)
     print(f"事實摘要：主列表最近 {fact_report['target_stories']} 則中，"
@@ -5853,7 +5903,7 @@ h2{margin:18px 0 10px}
 <details class="garden-social garden-fold">
 <summary>🐝 社群入口<span class="garden-fold-hint">點擊展開</span></summary>
 <div class="garden-social-body">
-書訊與書評來自 PTT marvel 恐怖板、Book 書籍板與獨步文化官方部落格新書上架（近 180 天）的公開來源，每 30 分鐘自動更新，標示為社群分享／出版社資訊，不做新聞交叉確認。IG／FB 貼文無法在靜態網站合法自動抓取，想看出版社社群最新消息，點下面入口過去：
+書訊與書評來自 PTT marvel 恐怖板、Book 書籍板、獨步文化官方部落格新書上架（近 180 天），以及每 30 分鐘關鍵字搜尋別人發的恐怖／奇幻書推薦文，每 30 分鐘自動更新，標示為社群分享／出版社資訊／網路推薦，不做新聞交叉確認。IG／FB 貼文無法在靜態網站合法自動抓取，想看出版社社群最新消息，點下面入口過去：
 <div class="garden-links">
 <a href="https://www.facebook.com/ffoundation" target="_blank" rel="noopener">奇幻基地 FB</a>
 <a href="https://www.instagram.com/ffoundation_book/" target="_blank" rel="noopener">奇幻基地 IG</a>
@@ -5884,7 +5934,7 @@ h2{margin:18px 0 10px}
 </details>
 <section id="sources-wrap" hidden>
 <h2>來源透明度</h2>
-<p class="meta">本輪每個來源的報導量與驗證參與情形。驗證方式：同一事件被兩個以上獨立媒體以不同報導刊出為「多來源確認」；標題完全相同（多為轉載同一通訊稿）為「多家刊載」，不算獨立交叉確認；僅中央社或 BBC 報導為「單一權威來源」；其他單一來源列入「待交叉確認」，不混入主列表。中國官方媒體（新華社、人民日報、央視/CGTN、環球時報、中國新聞網等）標示為「中國官方媒體」，一般中國媒體標示為「中國媒體」；同一官方媒體體系的多家視為同一個獨立來源，不單獨構成多來源確認，須與其他獨立媒體交叉報導才算；單一中國官方來源比照一般單一來源列入待交叉確認。「新進展」標記表示該多來源事件在最近 3 小時內有新報導加入。「每日精選」取最近 24 小時最重要的 10 則：以驗證等級評分（多來源確認最高，其次多家刊載、單一權威來源），快報級事件、影響公共利益（政策、災害、戰爭外交、重大經濟、公共衛生、交通中斷）與時效性加權；同一分類最多 3 則，台灣與國際新聞都有代表。彩券開獎、星座運勢、例行天氣預報、例行股市收盤數字、廣告式內容與發票開獎等例行資訊不列入精選；娛樂新聞原則上不列入，僅多來源確認且具重要性者（重大頒獎結果、票房紀錄、知名人物逝世、國際級成就）可入選且最多 1 則，八卦與宣傳排除。標題只描述最重要的事實：移除欄目標籤、來源式前綴、情緒詞與詮釋性副題，過長標題截取主句；原文標題保留在詳情頁可查。「豬包小花園」為專屬分類，收錄 PTT marvel 恐怖板、Book 書籍板（恐怖相關）與獨步文化官方部落格公開 RSS 的近 180 天新書上架資訊、書評與社群分享，標示來源性質（社群分享／出版社資訊），不做新聞交叉確認、不進每日精選與快報；IG／FB 貼文因需登入與 API 權限無法自動抓取，分類頁提供出版社專頁連結入口。</p>
+<p class="meta">本輪每個來源的報導量與驗證參與情形。驗證方式：同一事件被兩個以上獨立媒體以不同報導刊出為「多來源確認」；標題完全相同（多為轉載同一通訊稿）為「多家刊載」，不算獨立交叉確認；僅中央社或 BBC 報導為「單一權威來源」；其他單一來源列入「待交叉確認」，不混入主列表。中國官方媒體（新華社、人民日報、央視/CGTN、環球時報、中國新聞網等）標示為「中國官方媒體」，一般中國媒體標示為「中國媒體」；同一官方媒體體系的多家視為同一個獨立來源，不單獨構成多來源確認，須與其他獨立媒體交叉報導才算；單一中國官方來源比照一般單一來源列入待交叉確認。「新進展」標記表示該多來源事件在最近 3 小時內有新報導加入。「每日精選」取最近 24 小時最重要的 10 則：以驗證等級評分（多來源確認最高，其次多家刊載、單一權威來源），快報級事件、影響公共利益（政策、災害、戰爭外交、重大經濟、公共衛生、交通中斷）與時效性加權；同一分類最多 3 則，台灣與國際新聞都有代表。彩券開獎、星座運勢、例行天氣預報、例行股市收盤數字、廣告式內容與發票開獎等例行資訊不列入精選；娛樂新聞原則上不列入，僅多來源確認且具重要性者（重大頒獎結果、票房紀錄、知名人物逝世、國際級成就）可入選且最多 1 則，八卦與宣傳排除。標題只描述最重要的事實：移除欄目標籤、來源式前綴、情緒詞與詮釋性副題，過長標題截取主句；原文標題保留在詳情頁可查。「豬包小花園」為專屬分類，收錄 PTT marvel 恐怖板、Book 書籍板（恐怖相關）、獨步文化官方部落格公開 RSS 的近 180 天新書上架資訊，以及 Google News 關鍵字搜尋的恐怖／奇幻書推薦文（近 60 天，標示網路推薦），標示來源性質（社群分享／出版社資訊／網路推薦），不做新聞交叉確認、不進每日精選與快報；IG／FB 貼文因需登入與 API 權限無法自動抓取，分類頁提供出版社專頁連結入口。</p>
 <div id="sources-table"></div>
 </section>
 </main>
@@ -6076,7 +6126,7 @@ function openDetail(s){
     ${s.original_title?`<div class="original">原文標題：${esc(s.original_title)}</div>`:""}
     ${summaryHtml}
     <div class="meta">來源：${(s.outlet_labels||s.outlets).map(esc).join("、")}</div>
-    <div class="meta verify-note">${s.garden?"來源性質":"驗證"}：${esc(s.level)}${s.has_new_progress?"・新進展（最近 3 小時內有新報導加入）":""} — ${esc({"多來源確認":"兩個以上獨立媒體以不同報導刊出同一事件","多家刊載":"多家媒體標題相同，多為轉載同一通訊稿，不算獨立交叉確認","單一權威來源":"僅中央社或 BBC 報導","待交叉確認":"目前僅單一來源，尚未有其他媒體報導同一事件","社群分享":"PTT 社群貼文，未經新聞交叉確認，內容以原文為準","出版社資訊":"出版社官方新書資訊，未經新聞交叉確認，內容以原文為準"}[s.level]||"")}</div>
+    <div class="meta verify-note">${s.garden?"來源性質":"驗證"}：${esc(s.level)}${s.has_new_progress?"・新進展（最近 3 小時內有新報導加入）":""} — ${esc({"多來源確認":"兩個以上獨立媒體以不同報導刊出同一事件","多家刊載":"多家媒體標題相同，多為轉載同一通訊稿，不算獨立交叉確認","單一權威來源":"僅中央社或 BBC 報導","待交叉確認":"目前僅單一來源，尚未有其他媒體報導同一事件","社群分享":"PTT 社群貼文，未經新聞交叉確認，內容以原文為準","出版社資訊":"出版社官方新書資訊，未經新聞交叉確認，內容以原文為準","網路推薦":"網路上別人發的推薦文（關鍵字搜尋收錄），未經交叉確認，內容以原文為準"}[s.level]||"")}</div>
     ${timelineTitle(s)&&(s.timeline_nodes||[]).length?`<h2>${timelineTitle(s)}</h2>
     <div class="timeline">${nodesHtml(s)}</div>`:""}
     <div class="card-actions">
@@ -6271,7 +6321,8 @@ function gardenPriorityScore(s){
     ? (s.timeline[s.timeline.length-1].excerpt || "") : "";
   const text = (s.title || "") + " " + excerpt;
   const horror = ["恐怖","靈異","怪談","驚悚","懸疑","推理","犯罪",
-    "克蘇魯","都市傳說","鬼談","凶宅","鬼屋","鬼故事","幽靈","詛咒"];
+    "克蘇魯","都市傳說","鬼談","凶宅","鬼屋","鬼故事","幽靈","詛咒",
+    "奇幻","魔幻","異世界"];
   s._gardenScore = gardenStoryFav(s).length * 10
     + horror.filter(k=>text.includes(k)).length * 3;
   return s._gardenScore;
@@ -6282,6 +6333,7 @@ function gardenSectionOf(s){
     ? (s.timeline[s.timeline.length-1].excerpt || "") : "";
   const text = t + " " + excerpt;
   // 心得／書評／推薦／討論類先歸書評區（標題提到出版社／出版也不跑去新書區）
+  if(s.level === "網路推薦") return "review";
   if(/\[(心得|書評|推薦|討論|評價)\]|書評|讀後心得/.test(t))
     return "review";
   if(s.level === "出版社資訊" || /新書上架|新書|出版|上市|預購|首刷|特裝版/.test(t)){
