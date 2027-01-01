@@ -1524,6 +1524,19 @@ FEEDS = [
     # 國際媒體（英文，機器翻譯）
     {"outlet": "半島電視台", "family": "ALJAZEERA", "authoritative": False, "category": "國際", "region": "國際", "lang": "en", "url": "https://www.aljazeera.com/xml/rss/all.xml"},
     {"outlet": "衛報", "family": "GUARDIAN", "authoritative": False, "category": "國際", "region": "國際", "lang": "en", "url": "https://www.theguardian.com/world/rss"},
+    # 更多中國官方媒體（同 CN_STATE 家族，標示身分、不單獨構成多來源確認）
+    {"outlet": "新華社", "family": "CN_STATE", "authoritative": False, "origin": "中國官方媒體", "category": "國際", "region": "國際", "lang": "en", "limit": 20, "url": "http://www.xinhuanet.com/english/rss/worldrss.xml"},
+    {"outlet": "環球時報", "family": "CN_STATE", "authoritative": False, "origin": "中國官方媒體", "category": "兩岸", "region": "兩岸", "lang": "en", "limit": 20, "url": "https://www.globaltimes.cn/rss/outbrain.xml"},
+    {"outlet": "人民日報英文版", "family": "CN_STATE", "authoritative": False, "origin": "中國官方媒體", "category": "兩岸", "region": "兩岸", "lang": "en", "limit": 20, "url": "http://en.people.cn/rss/90777.xml"},
+    {"outlet": "南華早報", "family": "SCMP", "authoritative": False, "origin": "香港媒體", "category": "兩岸", "region": "兩岸", "lang": "en", "limit": 20, "url": "https://www.scmp.com/rss/91/feed"},
+    # 更多外國媒體（英文，機器翻譯成繁體；不同國家視角交叉確認）
+    {"outlet": "DW英文", "family": "DW", "authoritative": False, "category": "國際", "region": "國際", "lang": "en", "limit": 15, "url": "https://rss.dw.com/xml/rss-en-world"},
+    {"outlet": "亞洲新聞台", "family": "CNA_SG", "authoritative": False, "origin": "新加坡媒體", "category": "國際", "region": "國際", "lang": "en", "limit": 15, "url": "https://www.channelnewsasia.com/api/v1/rss-outbound-feed?_format=xml&category=6311"},
+    {"outlet": "日本時報", "family": "JAPANTIMES", "authoritative": False, "origin": "日本媒體", "category": "國際", "region": "國際", "lang": "en", "limit": 15, "url": "https://www.japantimes.co.jp/feed/"},
+    {"outlet": "NPR", "family": "NPR", "authoritative": False, "origin": "美國媒體", "category": "國際", "region": "國際", "lang": "en", "limit": 15, "url": "https://feeds.npr.org/1004/rss.xml"},
+    {"outlet": "紐約時報", "family": "NYT", "authoritative": False, "origin": "美國媒體", "category": "國際", "region": "國際", "lang": "en", "limit": 15, "url": "https://rss.nytimes.com/services/xml/rss/nyt/World.xml"},
+    {"outlet": "CBC", "family": "CBC", "authoritative": False, "origin": "加拿大媒體", "category": "國際", "region": "國際", "lang": "en", "limit": 15, "url": "https://www.cbc.ca/webfeed/rss/rss-world"},
+    {"outlet": "ABC澳洲", "family": "ABC_AU", "authoritative": False, "origin": "澳洲媒體", "category": "國際", "region": "國際", "lang": "en", "limit": 15, "url": "https://www.abc.net.au/news/feed/51120/rss.xml"},
     # 豬包小花園（專屬分類）：恐怖小說上架資訊、書評與社群分享。
     # 只用公開合法來源：PTT 官方 Atom feed（ptt.cc/atom/<看板>.xml）
     # 與出版社官方部落格 RSS。IG/FB 公開貼文在靜態建置環境無法合法
