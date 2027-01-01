@@ -13,6 +13,7 @@ NOIZ 驗證新聞網站產生器。
 壓縮並標示出處，總長度設有上限，不呈現連續長段原文；完整報導仍導向
 原文連結。圖片直接引用來源 feed 提供的網址。
 """
+import base64
 import hashlib
 import html
 import json
