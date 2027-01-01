@@ -1542,10 +1542,10 @@ FEEDS = [
     # 穩定抓取（需登入／API 權限），改在分類頁放專頁連結入口。
     # 花園內容不進每日精選、快報與新聞主列表，驗證標示為來源性質
     # （社群分享／出版社資訊），不冒充新聞交叉確認。
-    {"outlet": "PTT marvel 恐怖板", "family": "PTT_MARVEL", "authoritative": False, "origin": "社群分享", "category": "豬包小花園", "region": "台灣", "garden": True, "garden_level": "社群分享", "max_age_hours": 24 * 120, "limit": 60, "url": "https://www.ptt.cc/atom/marvel.xml"},
+    {"outlet": "PTT marvel 恐怖板", "family": "PTT_MARVEL", "authoritative": False, "origin": "社群分享", "category": "豬包小花園", "region": "台灣", "garden": True, "garden_level": "社群分享", "max_age_hours": 24 * 180, "limit": 100, "url": "https://www.ptt.cc/atom/marvel.xml"},
     # Book 板不全收（使用者決定）：擴大懸疑／驚悚／推理關鍵字，
     # 只收相關心得，恐怖與喜好作者／出版社／系列在書評區排前面。
-    {"outlet": "PTT Book 書籍板", "family": "PTT_BOOK", "authoritative": False, "origin": "社群分享", "category": "豬包小花園", "region": "台灣", "garden": True, "garden_level": "社群分享", "max_age_hours": 24 * 180, "limit": 80,
+    {"outlet": "PTT Book 書籍板", "family": "PTT_BOOK", "authoritative": False, "origin": "社群分享", "category": "豬包小花園", "region": "台灣", "garden": True, "garden_level": "社群分享", "max_age_hours": 24 * 270, "limit": 120,
      "exclude_title_keywords": ["[公告]", "[徵求]", "[買賣]", "[交換]", "板規", "置底"],
      "filter_keywords": [
         # 恐怖／靈異
@@ -4636,6 +4636,18 @@ REC_QUERIES_BUILD = [
     ("靈異小說 千魚", "喜歡千魚的靈異選書"),
     ("輕小說 恐怖", "喜歡恐怖輕小說"),
     ("哥德小說", "喜歡哥德式陰森氛圍"),
+    ("韓國恐怖小說", "喜歡亞洲恐怖"),
+    ("泰國恐怖小說", "喜歡東南亞民俗恐怖"),
+    ("民俗恐怖小說", "喜歡民俗怪談"),
+    ("凶宅小說", "喜歡凶宅題材"),
+    ("詛咒小說", "喜歡詛咒題材"),
+    ("連環殺手小說", "喜歡犯罪驚悚"),
+    ("失蹤懸疑小說", "喜歡失蹤謎團"),
+    ("末日小說", "喜歡末日氛圍"),
+    ("吸血鬼小說", "喜歡暗黑生物"),
+    ("狼人小說", "喜歡暗黑生物"),
+    ("魔法學院小說", "喜歡奇幻世界"),
+    ("異世界小說", "喜歡異世界冒險"),
 ]
 
 def _taaze_get(url):
@@ -4682,7 +4694,7 @@ def fetch_rec_pool():
                               or [None, ""])[1])
             cands.append({"title": title, "id": m.group(1),
                           "publisher": pub, "why": why})
-            if len(cands) >= 20:
+            if len(cands) >= 30:
                 break
         def enrich(c):
             try:
@@ -4720,7 +4732,7 @@ def fetch_rec_pool():
             for r in ex.map(enrich, cands):
                 if r:
                     out.append(r)
-                if len(out) >= 12:
+                if len(out) >= 16:
                     break
         return out
     pool, seen = [], set()
