@@ -5216,13 +5216,13 @@ main{padding-bottom:56px}
 .asst-form button[type="submit"] svg{width:19px;height:19px;display:block}
 .asst-form button[type="submit"]:hover{filter:brightness(1.08)}
 .asst-form button[type="submit"]:active{transform:scale(.92)}
-#list,#pending{display:grid;grid-template-columns:1fr;gap:16px;align-items:start}
-#breaking{display:grid;grid-template-columns:1fr;gap:16px;align-items:start}
+#list,#pending{display:grid;grid-template-columns:1fr;gap:16px;align-items:stretch}
+#breaking{display:grid;grid-template-columns:1fr;gap:16px;align-items:stretch}
 #list,#pending,#breaking,#sources-wrap{transition:opacity .16s ease,transform .16s ease}
 .list-switching{opacity:0!important;transform:translateY(6px)}
 @keyframes card-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @keyframes fade-in{from{opacity:0}to{opacity:1}}
-.card{--cat:var(--accent);background:var(--card);border:1px solid var(--line);
+.card{--cat:var(--accent);background:var(--card);border:1px solid var(--line);height:100%;box-sizing:border-box;
   border-radius:var(--radius);
   padding:18px;display:flex;flex-direction:column;gap:8px;min-width:0;
   box-shadow:var(--shadow);
@@ -5240,7 +5240,7 @@ main{padding-bottom:56px}
             #back-top:hover svg{transform:translateY(-3px)}
 }
 .card:active{transform:scale(.995)}
-.breaking{box-shadow:inset 0 3px 0 var(--accent),var(--shadow)}
+.breaking{box-shadow:var(--shadow)}
 .card-body{display:contents}
 .badge{display:inline-flex;align-items:center;height:23px;box-sizing:border-box;
   font-size:.72rem;font-weight:700;letter-spacing:.04em;line-height:1;
@@ -5272,8 +5272,9 @@ main{padding-bottom:56px}
 .title-btn:hover{color:var(--accent)}
 .title-btn:focus-visible,.thumb-btn:focus-visible,button:focus-visible,
 a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.excerpt{color:var(--muted);font-size:.93rem;display:-webkit-box;
-  -webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.excerpt{color:var(--muted);font-size:.93rem;line-height:1.6;display:-webkit-box;
+  -webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+  min-height:calc(1.6em*2)}
 .card-spacer{margin-top:auto;min-height:42px}
 .thumb-btn{order:-1;position:relative;background:none;border:0;padding:0;
   cursor:pointer;width:100%;display:block;border-radius:12px;overflow:hidden;
@@ -5706,6 +5707,11 @@ body.garden-mode #list{display:block}
   .garden-row-meta{font-size:.74rem}
   .garden-row .garden-go{padding:2px 10px}
 }
+.garden-review{border:2px solid #f0d9a0;border-radius:16px;background:var(--card);padding:10px 14px;margin:8px 0}
+.garden-review summary{cursor:pointer;list-style:none}
+.garden-review summary .t{display:block;font-weight:700;line-height:1.45}
+.garden-review summary .m{display:block;color:var(--muted);font-size:.78rem;margin-top:2px}
+.garden-review[open] summary{margin-bottom:8px}
 .garden-more{margin-top:10px;border:2px solid #f0cf8a;background:#fff8e6;
   color:#7a5210;font-weight:800;border-radius:999px;padding:6px 16px;
   cursor:pointer;white-space:nowrap}
@@ -7497,7 +7503,7 @@ function gardenSearchHtml(q, books, wiki, hits, failures){
   let html = `<h4>到各網站查詢「${esc(q)}」</h4><div class="store-links">`
     + bookStoreLinks(q).map(([name,note,url])=>
       `<a href="${esc(url)}" target="_blank" rel="noopener"><span class="s">${esc(name)} ↗</span><span class="d">${esc(note)}</span></a>`).join("")
-    + `</div><div class="garden-store-slot"></div>`;
+    + `</div><div class="garden-reviews-slot"></div><div class="garden-store-slot"></div>`;
   // 書目查不到（含 API 限流/失敗）不顯示查無/限流警告：
   // 直接靠 AI 整理＋書店即時＋各網站查詢呈現，避免每次跳同一段話。
   if(books.length){
@@ -7515,7 +7521,7 @@ function gardenSearchHtml(q, books, wiki, hits, failures){
   }
   return html;
 }
-async function gardenAiSummary(query, books, wiki, seq, kind, el, storeEl){
+async function gardenAiSummary(query, books, wiki, seq, kind, el, storeEl, reviewsEl){
   if(!el) return;
   try{
     const ctl = new AbortController();
@@ -7614,6 +7620,16 @@ async function gardenAiSummary(query, books, wiki, seq, kind, el, storeEl){
     }
     el.innerHTML = `<h4>🍯 AI 整理（候選書與同名不同作者）</h4>` + aiHtml
       + `<p class="ai-note">${esc(data.note||"AI 整理，出版日期與價格以書店/出版社原文為準")}</p>`;
+    if(reviewsEl && (data.reviews||[]).length){
+      reviewsEl.innerHTML = `<h4>📖 別人的書評與心得（${data.reviews.length} 篇）</h4>`
+        + `<p class="garden-status">點開看完整內容，看看別人的理解有什麼不一樣。</p>`
+        + data.reviews.map(rv=>`<details class="garden-review">`
+          + `<summary><span class="t">${esc(rv.title)}</span>`
+          + `<span class="m">${esc(rv.source||"")}・展開完整書評</span></summary>`
+          + (rv.paras||[]).map(p=>`<p class="detail-excerpt">${esc(p)}</p>`).join("")
+          + `<p class="ai-note">來源：${esc(rv.source||"")}・<a href="${esc(rv.link)}" target="_blank" rel="noopener">原文傳送 ↗</a></p>`
+          + `</details>`).join("");
+    }
     if(storeEl && (data.storeBooks||[]).length){
       storeEl.innerHTML = `<details class="garden-store">`
         + `<summary>🛒 書店即時查詢（讀冊生活，${data.storeBooks.length} 筆）</summary>`
@@ -7698,7 +7714,8 @@ async function gardenBookSearch(q, kind){
   btn.disabled = false; btn.textContent = "查詢";
   gardenAiSummary(query, books, wiki, seq, kind,
     botMsg.querySelector(".garden-ai"),
-    botMsg.querySelector(".garden-store-slot"));
+    botMsg.querySelector(".garden-store-slot"),
+    botMsg.querySelector(".garden-reviews-slot"));
 }
 $("garden-author-chips").innerHTML = GARDEN_FAVS.authors.map(g=>
   `<div class="garden-chip-group"><span class="garden-chip-label">${esc(g.group)}</span>`
