@@ -7446,6 +7446,19 @@ body:not(.garden-mode){
     radial-gradient(800px 360px at -10% 0%, color-mix(in srgb,#a63d2a 6%,transparent), transparent 60%),
     radial-gradient(color-mix(in srgb,var(--text) 5%,transparent) 1px,transparent 1px);
   background-size:auto,auto,22px 22px;background-attachment:fixed,fixed,scroll}
+
+/* WOW 開場：大刊頭＋快報跑馬燈＋首則大卡 */
+body:not(.garden-mode) h1{font-size:clamp(3.2rem,9vw,5.2rem);animation:noizIn .8s cubic-bezier(.22,1,.36,1) both}
+.noiz-ticker{overflow:hidden;border-block:1px solid var(--text);margin:10px 0 4px;
+  font-family:var(--mono);font-size:.8rem;letter-spacing:.05em;white-space:nowrap}
+.noiz-ticker-track{display:inline-block;padding:7px 0;animation:noizTicker 40s linear infinite}
+.noiz-ticker:hover .noiz-ticker-track{animation-play-state:paused}
+@keyframes noizTicker{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@media(min-width:900px){
+  body:not(.garden-mode) #list .card:first-child{grid-column:span 2}
+  body:not(.garden-mode) #list .card:first-child .title{font-size:1.7rem;line-height:1.35}
+}
+@media(prefers-reduced-motion:reduce){.noiz-ticker-track{animation:none}}
 </style>
 </head>
 <body>
@@ -9382,6 +9395,19 @@ $("garden-chat-form").addEventListener("submit",e=>{
 $("garden-back").addEventListener("click",()=>{gardenChatToggle(false);setCategory("全部");});
 // == garden-book-search-end ==
 render(); markLoadedImages();
+
+// 快報跑馬燈
+(function(){
+  const items=(DATA.breaking||[]).slice(0,8);
+  if(!items.length) return;
+  const head=document.querySelector("header");
+  if(!head) return;
+  const div=document.createElement("div"); div.className="noiz-ticker";
+  const text=items.map(s=>"◆ "+s.title).join("　　")+"　　";
+  div.innerHTML='<span class="noiz-ticker-track"></span>';
+  div.firstChild.textContent=text+text;
+  head.appendChild(div);
+})();
 // 分享連結：#garden 直達小花園；#story-<id> 自動打開該則詳情
 (function(){
   if(location.hash === "#garden"){ setCategory("豬包小花園"); return; }
