@@ -7507,6 +7507,13 @@ body.garden-mode .noiz-hero{display:none}
 
 body.garden-mode .noiz-cols{display:block}
 body.garden-mode #breaking-wrap{display:none!important}
+
+/* 分類橫向展開 */
+#cat-btn{display:none!important}
+.tabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{white-space:nowrap;flex:none}
+.cat-panel{display:none!important}
 </style>
 </head>
 <body>
@@ -8596,6 +8603,16 @@ $("cat-panel").innerHTML = DROP_CATS.map(c=>{
   return `<button type="button" role="menuitem" data-c="${esc(c)}"
     style="--cat:${CAT_COLORS[c]||"#245bff"}"><span class="cat-name">${esc(c)}</span>${tail}</button>`;
 }).join("");
+// 分類直接橫向展開到頁籤列
+(function(){
+  const tabs=document.getElementById("tabs");
+  document.querySelectorAll("#cat-panel button").forEach(b=>{
+    b.removeAttribute("role"); b.className="";
+    const name=b.querySelector(".cat-name");
+    b.textContent=name?name.textContent:b.textContent;
+    tabs.appendChild(b);
+  });
+})();
 function syncTabs(){
   document.querySelectorAll("#tabs button[data-c]").forEach(x=>
     x.classList.toggle("active", x.dataset.c===category));
