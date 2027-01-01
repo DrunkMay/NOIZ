@@ -7571,13 +7571,6 @@ body.cat-mode .noiz-hero{display:none!important}
 </div><div class="cat-panel" id="cat-panel" role="menu" aria-label="選擇分類"></div></nav>
 <input id="q" type="hidden" value="">
 <div class="tools">
-<details class="settings-wrap"><summary aria-expanded="false"><span class="sum-label" aria-label="顯示設定" title="顯示設定">⚙</span></summary>
-<div class="settings" aria-label="顯示設定">
-<span class="group"><span>字級</span>
-<button type="button" data-font-set="small">小</button>
-<button type="button" data-font-set="medium">中</button>
-<button type="button" data-font-set="large">大</button></span>
-</div></details>
 <button type="button" id="theme-toggle" aria-label="切換深淺模式" title="切換深淺模式">🌙</button>
 </div>
 </div></div>
