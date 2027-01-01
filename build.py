@@ -5406,17 +5406,39 @@ body.garden-mode{background:linear-gradient(180deg,#f3efe4 0,var(--bg) 340px)}
   "Noto Sans TC","PingFang TC",system-ui,sans-serif}
 body.garden-mode{
   background:
-    radial-gradient(rgba(217,154,43,.14) 1.6px,transparent 2.2px) 0 0/22px 22px,
-    linear-gradient(180deg,#fdf3d7 0,var(--bg) 380px)}
+    radial-gradient(560px 320px at 8% -60px,rgba(255,205,120,.55),transparent 70%),
+    radial-gradient(480px 300px at 96% 6%,rgba(255,183,197,.38),transparent 70%),
+    radial-gradient(520px 340px at 88% 58%,rgba(168,216,160,.30),transparent 70%),
+    radial-gradient(460px 300px at 4% 82%,rgba(255,225,150,.42),transparent 70%),
+    radial-gradient(rgba(217,154,43,.16) 1.6px,transparent 2.2px) 0 0/22px 22px,
+    linear-gradient(180deg,#fff3d0 0,#fffaf0 420px,#fdf6e3 100%)}
+body.garden-mode::before{content:"🌼 🐝 🍯 🌿 🌸 🐝 🌼 🍯 🌿 🌸 🐝 🌼 🍯 🌿 🌸 🐝 🌼 🍯 🌿 🌸";
+  position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;
+  font-size:26px;line-height:2.6;letter-spacing:64px;word-spacing:90px;
+  opacity:.20;transform:rotate(-4deg) scale(1.15);padding:24px}
+body.garden-mode::after{content:"";position:fixed;left:0;right:0;bottom:0;height:110px;
+  z-index:-1;pointer-events:none;opacity:.55;
+  background:
+    radial-gradient(220px 90px at 12% 115%,#a8d8a0 60%,transparent 61%),
+    radial-gradient(300px 110px at 48% 122%,#8fce86 60%,transparent 61%),
+    radial-gradient(240px 95px at 84% 115%,#b5e0ab 60%,transparent 61%)}
+@media (prefers-reduced-motion:no-preference){
+  body.garden-mode::before{animation:gardenFloat 26s ease-in-out infinite alternate}
+  @keyframes gardenFloat{from{transform:rotate(-4deg) scale(1.15) translateY(0)}
+    to{transform:rotate(-4deg) scale(1.15) translateY(-26px)}}}
 @media (prefers-color-scheme:dark){
   :root:not([data-theme="light"]) body.garden-mode{
     background:
+      radial-gradient(560px 320px at 8% -60px,rgba(242,182,60,.20),transparent 70%),
+      radial-gradient(480px 300px at 96% 6%,rgba(255,150,170,.12),transparent 70%),
       radial-gradient(rgba(242,182,60,.10) 1.6px,transparent 2.2px) 0 0/22px 22px,
-      linear-gradient(180deg,#2b2415 0,var(--bg) 380px)}}
+      linear-gradient(180deg,#2b2415 0,var(--bg) 420px)}}
 :root[data-theme="dark"] body.garden-mode{
   background:
+    radial-gradient(560px 320px at 8% -60px,rgba(242,182,60,.20),transparent 70%),
+    radial-gradient(480px 300px at 96% 6%,rgba(255,150,170,.12),transparent 70%),
     radial-gradient(rgba(242,182,60,.10) 1.6px,transparent 2.2px) 0 0/22px 22px,
-    linear-gradient(180deg,#2b2415 0,var(--bg) 380px)}
+    linear-gradient(180deg,#2b2415 0,var(--bg) 420px)}
 .garden-hero{border:2px solid #f0cf8a;border-radius:28px;
   background:
     radial-gradient(circle at 88% 12%,rgba(255,255,255,.75),transparent 42%),
