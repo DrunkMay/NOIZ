@@ -6983,10 +6983,15 @@ body.garden-mode #garden-panel{display:flex}
   border-bottom:1px solid var(--line)}
 .rec-fields>div:last-child{border-bottom:none}
 .rec-fields span{flex:none;width:76px;color:var(--muted);font-weight:700}
-.rec-cover-btn{background:none;border:none;padding:0;cursor:zoom-in;width:100%}
-.cover-zoom{position:fixed;inset:0;z-index:120;background:rgba(0,0,0,.88);
-  display:flex;align-items:center;justify-content:center;cursor:zoom-out;
+.rec-cover-wrap{position:relative;display:inline-block}
+.rec-zoom-btn{position:absolute;right:10px;bottom:10px;width:38px;height:38px;
+  border:none;border-radius:50%;background:rgba(20,16,8,.72);color:#fff;
+  font-size:1.05rem;cursor:zoom-in;display:flex;align-items:center;
+  justify-content:center;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+.rec-zoom-btn:hover{background:rgba(20,16,8,.9)}
+.cover-zoom{border:none;padding:0;background:transparent;cursor:zoom-out;
   animation:fade-in .2s ease both}
+.cover-zoom::backdrop{background:rgba(0,0,0,.88)}
 .cover-zoom img{max-width:min(92vw,560px);max-height:92dvh;border-radius:12px;
   box-shadow:0 24px 70px rgba(0,0,0,.5)}
 @media(max-width:640px){.garden-rec-cover{width:76px;height:110px}
@@ -7124,7 +7129,7 @@ dialog#tl-dialog::backdrop{background:rgba(0,0,0,.5);backdrop-filter:blur(3px);
   display:block;background:var(--line);opacity:0;transition:opacity .35s ease}
 .detail-img.loaded{opacity:1}
 .detail-img-wrap.garden-cover{aspect-ratio:auto;background:transparent;display:flex;justify-content:center}
-.detail-img-wrap.garden-cover .detail-img{width:auto;max-width:min(320px,80vw);height:auto;max-height:460px;aspect-ratio:auto;object-fit:contain;box-shadow:0 8px 24px rgba(90,61,16,.25)}
+.detail-img-wrap.garden-cover .detail-img{opacity:1;width:auto;max-width:min(320px,80vw);height:auto;max-height:460px;aspect-ratio:auto;object-fit:contain;box-shadow:0 8px 24px rgba(90,61,16,.25)}
 .img-caption{color:var(--muted);font-size:.8rem;margin-top:7px}
 .detail-title{font-size:clamp(1.35rem,3.4vw,1.8rem);font-weight:820;line-height:1.35;margin:12px 0 8px}
 .detail-excerpt{margin:12px 0;white-space:pre-wrap}
@@ -9065,7 +9070,7 @@ function recOpenDetail(b){
   const q = encodeURIComponent(b.title);
   $("detail-body").innerHTML = `
     <button class="detail-close" id="detail-close" aria-label="關閉詳情"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg></button>
-    ${b.cover?`<div class="detail-img-wrap garden-cover"><button type="button" class="rec-cover-btn" id="rec-cover-btn" aria-label="放大書封"><img class="detail-img" src="${esc(b.cover)}" alt="《${esc(b.title)}》封面" referrerpolicy="no-referrer" onerror="this.remove()"></button></div>
+    ${b.cover?`<div class="detail-img-wrap garden-cover"><span class="rec-cover-wrap"><img class="detail-img" src="${esc(b.cover)}" alt="《${esc(b.title)}》封面" referrerpolicy="no-referrer" onerror="this.remove()"><button type="button" class="rec-zoom-btn" id="rec-cover-btn" aria-label="放大書封">⛶</button></span></div>
     <div class="img-caption">書封來源：${esc(b.source||"讀冊生活")}・點封面可放大</div>`:""}
     <div class="detail-top" style="margin-top:8px"><span class="meta">🌻 ${esc(b.why||"依喜好推薦")}</span></div>
     <h3 class="detail-title">《${esc(b.title)}》</h3>
@@ -9096,11 +9101,13 @@ function recOpenDetail(b){
   if(close) close.addEventListener("click", closeDetail);
   const coverBtn = $("rec-cover-btn");
   if(coverBtn) coverBtn.addEventListener("click", ()=>{
-    const ov = document.createElement("div");
+    const ov = document.createElement("dialog");
     ov.className = "cover-zoom";
     ov.innerHTML = `<img src="${esc(b.cover)}" alt="《${esc(b.title)}》封面大圖" referrerpolicy="no-referrer">`;
-    ov.addEventListener("click", ()=>ov.remove());
+    ov.addEventListener("click", ()=>ov.close());
+    ov.addEventListener("close", ()=>ov.remove());
     document.body.appendChild(ov);
+    ov.showModal();
   });
   // 缺資訊時自行搜尋補上，再重繪詳細
   if(!b.authors?.length || !b.publisher || !b.date){
