@@ -7083,9 +7083,12 @@ dialog#tl-dialog::backdrop{background:rgba(0,0,0,.5);backdrop-filter:blur(3px);
 .tl-dialog-inner{padding:18px 22px 22px}
 .tl-dialog-title{font-size:1.05rem;font-weight:800;line-height:1.45;margin:0 36px 2px 0}
 .tl-dialog-sub{color:var(--accent);font-weight:750;font-size:.82rem;margin:0 0 4px}
-/* 時間節點彈窗：從按鈕位置浮出，浮在首頁上，不推擠卡片 */
-.tl-pop{position:fixed;z-index:90;width:min(430px,calc(100vw - 16px));
-  max-height:min(70dvh,560px);overflow:auto;overscroll-behavior:contain;
+/* 時間節點彈窗：置中浮出，背景遮罩擋住下方點擊 */
+.tl-backdrop{position:fixed;inset:0;z-index:89;background:rgba(0,0,0,.45);
+  animation:fade-in .18s ease both}
+.tl-pop{position:fixed;z-index:90;left:50%;top:50%;
+  translate:-50% -50%;width:min(430px,calc(100vw - 24px));
+  max-height:min(78dvh,620px);overflow:auto;overscroll-behavior:contain;
   background:var(--card);color:var(--text);border:1px solid var(--line);
   border-radius:18px;box-shadow:0 22px 60px rgba(0,0,0,.30);
   padding:16px 20px 18px;transform-origin:top right;
@@ -7721,6 +7724,7 @@ function findStory(id){
 let _tlPop = null;
 function closeTimeline(){
   if(_tlPop){ _tlPop.remove(); _tlPop = null; }
+  document.querySelectorAll(".tl-backdrop").forEach(el=>el.remove());
 }
 function openTimeline(s, btn){
   if(!s) return;
@@ -7737,22 +7741,14 @@ function openTimeline(s, btn){
     <p class="tl-dialog-sub">${timelineTitle(s)}・${s.timeline_nodes.length} 個節點</p>
     <h3 class="tl-dialog-title">${esc(s.title)}</h3>
     <div class="timeline">${nodesHtml(s)}</div>`;
+  const backdrop = document.createElement("div");
+  backdrop.className = "tl-backdrop";
+  backdrop.addEventListener("click", closeTimeline);
+  document.body.appendChild(backdrop);
   document.body.appendChild(pop);
   _tlPop = pop;
   pop.querySelector(".detail-close").addEventListener("click",closeTimeline);
-  // 從按鈕位置彈開：優先下方、右緣對齊按鈕，空間不足翻到上方
-  const r = btn.getBoundingClientRect();
-  const w = pop.offsetWidth, h = pop.offsetHeight;
-  let left = Math.min(Math.max(8, r.right - w), window.innerWidth - w - 8);
-  let top = r.bottom + 8;
-  if(top + h > window.innerHeight - 8 && r.top - h - 8 > 8){
-    top = r.top - h - 8;
-    pop.classList.add("above");
-  }else if(top + h > window.innerHeight - 8){
-    top = Math.max(8, window.innerHeight - h - 8);
-  }
-  pop.style.left = left + "px";
-  pop.style.top = top + "px";
+  // 置中顯示（CSS translate），不需計算位置
 }
 document.addEventListener("keydown",e=>{
   if(e.key === "Escape") closeTimeline();
@@ -7761,7 +7757,10 @@ window.addEventListener("resize",closeTimeline);
 document.addEventListener("click",e=>{
   const tl = e.target.closest("[data-tl]");
   if(tl){ openTimeline(shown[Number(tl.dataset.tl)], tl); return; }
-  if(_tlPop && !e.target.closest(".tl-pop")) closeTimeline();
+  if(_tlPop && !e.target.closest(".tl-pop")){
+    closeTimeline();
+    return;  // 點窗口外只收起，不點進別的新聞
+  }
   const btn = e.target.closest("[data-open]");
   if(btn){ openDetail(shown[Number(btn.dataset.open)]); return; }
   const dlg = $("detail");
