@@ -7394,6 +7394,15 @@ body.garden-mode{--muted:#7a6a55}
 .method-doc h3{font-family:var(--serif,serif);font-size:1.05rem;margin:22px 0 6px}
 .method-doc ul{margin:0;padding-left:1.2em}
 .method-doc li{margin:4px 0}
+
+/* 報紙主題擴到全站：卡片標題襯線、欄目線、紙紋 */
+body:not(.garden-mode){background-image:radial-gradient(color-mix(in srgb,var(--text) 4%,transparent) 1px,transparent 1px);background-size:22px 22px}
+body:not(.garden-mode) .card .title{font-family:var(--serif);font-weight:700;letter-spacing:.01em;line-height:1.45}
+body:not(.garden-mode) .card{border-top:2px solid var(--text)}
+body:not(.garden-mode) .excerpt{font-family:var(--serif);line-height:1.7}
+body:not(.garden-mode) .card .meta,body:not(.garden-mode) .source-line{font-family:var(--mono);font-size:.74rem;letter-spacing:.05em;text-transform:uppercase}
+body:not(.garden-mode) .breaking .card{border-top:3px solid #b91c1c}
+body:not(.garden-mode) footer{border-top:3px double var(--text);font-family:var(--serif)}
 </style>
 </head>
 <body>
