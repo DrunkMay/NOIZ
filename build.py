@@ -7575,6 +7575,13 @@ body.garden-mode .garden-section{background:#fffaf0!important;color:#4a3517!impo
 
 .sticky-bar{margin-inline:calc(50% - 50vw);width:100vw}
 .sticky-inner{width:100%;padding-inline:16px;box-sizing:border-box}
+
+@media(prefers-color-scheme:dark){html:not([data-theme="light"]){
+--bg:#0e0e0f!important;--card:#1a1a1c!important;--text:#f2f0ea!important;
+--muted:#b8b5ad!important;--line:#33322e!important}}
+html[data-theme="dark"]{--bg:#0e0e0f!important;--card:#1a1a1c!important;
+--text:#f2f0ea!important;--muted:#b8b5ad!important;--line:#33322e!important}
+.card{background:var(--card)!important;color:var(--text)}
 </style>
 </head>
 <body>
