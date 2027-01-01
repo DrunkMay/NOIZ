@@ -7564,6 +7564,10 @@ body.cat-mode .noiz-hero{display:none!important}
 
 .settings-wrap>summary{font-size:1.15rem;padding:6px 8px}
 #theme-toggle{background:none;border:0;cursor:pointer;font-size:1.05rem;padding:6px 8px;min-height:44px}
+
+#noiz-progress{display:none!important}
+.sticky-bar{background:var(--bg)!important;z-index:60!important;
+  box-shadow:0 1px 0 var(--line),0 8px 18px rgba(0,0,0,.06)}
 </style>
 </head>
 <body>
@@ -9624,8 +9628,6 @@ render(); markLoadedImages();
 })();
 // 閱讀進度條
 (function(){
-  const bar=document.createElement("div"); bar.id="noiz-progress";
-  document.body.appendChild(bar);
   addEventListener("scroll",()=>{
     const h=document.documentElement;
     const max=h.scrollHeight-h.clientHeight;
