@@ -7459,6 +7459,11 @@ body:not(.garden-mode) h1{font-size:clamp(3.2rem,9vw,5.2rem);animation:noizIn .8
   body:not(.garden-mode) #list .card:first-child .title{font-size:1.7rem;line-height:1.35}
 }
 @media(prefers-reduced-motion:reduce){.noiz-ticker-track{animation:none}}
+
+/* 閱讀進度條＋捲動浮現 */
+#noiz-progress{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:200;transition:width .1s linear}
+.card{transition:transform .35s cubic-bezier(.22,1,.36,1),border-color .25s ease,box-shadow .35s ease}
+.card:hover{box-shadow:0 14px 34px rgba(0,0,0,.10)}
 </style>
 </head>
 <body>
@@ -9396,6 +9401,17 @@ $("garden-back").addEventListener("click",()=>{gardenChatToggle(false);setCatego
 // == garden-book-search-end ==
 render(); markLoadedImages();
 
+
+// 閱讀進度條
+(function(){
+  const bar=document.createElement("div"); bar.id="noiz-progress";
+  document.body.appendChild(bar);
+  addEventListener("scroll",()=>{
+    const h=document.documentElement;
+    const max=h.scrollHeight-h.clientHeight;
+    bar.style.width=(max>0? (h.scrollTop/max*100):0)+"%";
+  },{passive:true});
+})();
 // 快報跑馬燈
 (function(){
   const items=(DATA.breaking||[]).slice(0,8);
