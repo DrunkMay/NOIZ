@@ -7369,7 +7369,7 @@ body:not(.garden-mode) .detail-title{font-family:var(--serif);font-weight:900}
 
 /* 流暢動畫：一氣呵成（入場交錯、頁籤滑動、彈窗浮現） */
 @keyframes noizIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
-@keyframes noizPop{from{opacity:0;transform:translate(-50%,-46%) scale(.96)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+@keyframes noizPop{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:scale(1)}}
 body:not(.garden-mode) .card{animation:noizIn .55s cubic-bezier(.22,1,.36,1) both}
 body:not(.garden-mode) #list .card:nth-child(2),body:not(.garden-mode) #daily .card:nth-child(2){animation-delay:.05s}
 body:not(.garden-mode) #list .card:nth-child(3),body:not(.garden-mode) #daily .card:nth-child(3){animation-delay:.1s}
