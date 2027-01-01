@@ -7315,7 +7315,7 @@ h2{margin:18px 0 10px}
 <button type="button" data-c="全部" class="active">全部</button>
 <button type="button" id="cat-btn" aria-haspopup="true" aria-expanded="false"><span id="cat-btn-label">分類</span><span class="chev" aria-hidden="true"></span></button>
 </div><div class="cat-panel" id="cat-panel" role="menu" aria-label="選擇分類"></div></nav>
-<label class="search-wrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg><input class="search" id="q" type="search" placeholder="搜尋關鍵字或來源" aria-label="搜尋新聞"></label>
+<input id="q" type="hidden" value="">
 <div class="tools">
 <details class="settings-wrap"><summary aria-expanded="false"><span class="sum-label" data-closed="顯示設定" data-open="收回設定">顯示設定</span><span class="chev" aria-hidden="true"></span></summary>
 <div class="settings" aria-label="顯示設定">
