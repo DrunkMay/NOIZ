@@ -3282,12 +3282,113 @@ def fetch_article_candidates(entry):
     return candidates, "fetched", image
 
 
-def fetch_garden_full(entry):
-    """小花園專用：抓原文完整介紹段落（新書介紹/書評/貼文），站內直接看。
-    回傳段落 list（總長上限 6000 字），失敗回空 list。"""
+def _resolve_google_news(url):
+    """Google News RSS 連結解碼成原文網址（batchexecute），失敗回原連結。"""
+    m = re.search(r"news\.google\.com/(?:rss/)?articles/([^?/]+)", url or "")
+    if not m:
+        return url
+    article_id = m.group(1)
     try:
         req = urllib.request.Request(
-            entry["link"],
+            url, headers={"User-Agent": "Mozilla/5.0",
+                          "Accept-Language": "zh-TW,zh;q=0.9"})
+        with urllib.request.urlopen(req, timeout=FACT_FETCH_TIMEOUT) as resp:
+            page = resp.read(1_500_000).decode("utf-8", errors="ignore")
+        sg = re.search(r'data-n-a-sg="([^"]+)"', page)
+        ts = re.search(r'data-n-a-ts="([^"]+)"', page)
+        if not sg or not ts:
+            return url
+        inner = json.dumps([
+            "garturlreq",
+            [["X", "X", ["X", "X"], None, None, 1, 1, "TW:zh-Hant",
+              None, 1, None, None, None, None, None, 0, 1],
+             "X", "X", 1, [1, 1, 1], 1, 1, None, 0, 0, None, 0],
+            article_id, int(ts.group(1)), sg.group(1)])
+        payload = json.dumps([[["Fbv4je", inner, None, "generic"]]])
+        data = urllib.parse.urlencode({"f.req": payload}).encode()
+        req2 = urllib.request.Request(
+            "https://news.google.com/_/DotsSplashUi/data/batchexecute",
+            data=data,
+            headers={"User-Agent": "Mozilla/5.0",
+                     "Content-Type": "application/x-www-form-urlencoded"})
+        with urllib.request.urlopen(req2, timeout=FACT_FETCH_TIMEOUT) as resp:
+            body = resp.read().decode("utf-8", errors="ignore")
+        for line in body.splitlines():
+            if "Fbv4je" in line:
+                arr = json.loads(line)
+                decoded = json.loads(arr[0][2])
+                if decoded and isinstance(decoded[1], str) and decoded[1].startswith("http"):
+                    return decoded[1]
+    except Exception:
+        pass
+    return url
+
+
+def _garden_cover_image(html_text, base_url, title):
+    """從原文頁找書封：優先 alt 含書名的圖，排除橫幅/logo/圖示。"""
+    book = re.search(r"《([^》]{2,40})》", title or "")
+    candidates = []
+    for tag in re.findall(r"<img[^>]+>", html_text, re.I):
+        m = re.search(r'(?:src|data-src)=["\']([^"\']+)["\']', tag, re.I)
+        if not m:
+            continue
+        url = _usable_image_url(m.group(1), base_url)
+        if not url:
+            continue
+        low = url.lower()
+        if any(k in low for k in ("logo", "banner", "_bn", "icon", "ico_",
+                                  "pagetop", "emoji", "avatar", "140x70",
+                                  "analyzer")):
+            continue
+        alt_m = re.search(r'alt=["\']([^"\']*)["\']', tag, re.I)
+        alt = alt_m.group(1) if alt_m else ""
+        score = 0
+        if book and book.group(1) in alt:
+            score += 10
+        if "《" in alt:
+            score += 5
+        if low.endswith((".jpg", ".jpeg", ".png", ".webp")):
+            score += 2
+        candidates.append((score, url))
+    if not candidates:
+        return ""
+    candidates.sort(key=lambda x: -x[0])
+    return candidates[0][1] if candidates[0][0] >= 2 else ""
+
+
+def _google_books_cover(isbn, title):
+    """用 ISBN 或書名查 Google Books 書封，失敗回空字串。"""
+    queries = []
+    if isbn:
+        queries.append(f"isbn:{isbn}")
+    book = re.search(r"《([^》]{2,40})》", title or "")
+    if book:
+        queries.append(f'intitle:"{book.group(1)}"')
+    for q in queries:
+        try:
+            url = ("https://www.googleapis.com/books/v1/volumes?maxResults=3&q="
+                   + urllib.parse.quote(q))
+            req = urllib.request.Request(url, headers={"User-Agent": "NOIZ/1.0"})
+            with urllib.request.urlopen(req, timeout=10) as resp:
+                data = json.loads(resp.read().decode("utf-8", errors="ignore"))
+            for item in data.get("items", []):
+                links = (item.get("volumeInfo") or {}).get("imageLinks") or {}
+                thumb = links.get("thumbnail") or links.get("smallThumbnail")
+                if thumb:
+                    return thumb.replace("http://", "https://").replace(
+                        "&edge=curl", "")
+        except Exception:
+            continue
+    return ""
+
+
+def fetch_garden_full(entry):
+    """小花園專用：抓原文完整介紹段落與書封，站內直接看。
+    回傳 (段落 list, 書封網址)，失敗回 ([], "")。"""
+    link = _resolve_google_news(entry["link"])
+    try:
+        req = urllib.request.Request(
+            link,
             headers={
                 "User-Agent": "Mozilla/5.0 (compatible; NOIZ/1.0; +https://noiz.tw/)",
                 "Accept": "text/html,application/xhtml+xml",
@@ -3297,22 +3398,26 @@ def fetch_garden_full(entry):
         )
         with urllib.request.urlopen(req, timeout=FACT_FETCH_TIMEOUT) as resp:
             if resp.headers.get_content_type() not in ("text/html", "application/xhtml+xml"):
-                return []
+                return [], ""
             raw = resp.read(2_500_000)
             charset = resp.headers.get_content_charset() or "utf-8"
+            final_url = resp.geturl()
         try:
             html_text = raw.decode(charset, errors="ignore")
         except (LookupError, UnicodeDecodeError):
             html_text = raw.decode("utf-8", errors="ignore")
-        text = extract_main_text(html_text, entry["link"])
+        text = extract_main_text(html_text, final_url)
+        image = _garden_cover_image(html_text, final_url, entry.get("title", ""))
     except Exception:
-        return []
+        return [], ""
     paras, total = [], 0
     for para in re.split(r"\n+", text or ""):
         para = clean_text(para)
-        if len(para) < 8:
+        if len(para) < 4:
             continue
         if re.match(r"^(作者|看板|標題|時間|※|--|推 |噓 |→ )", para):
+            continue
+        if "點擊圖面可看大圖" in para or "點擊圖片" in para:
             continue
         if any(m.lower() in para.lower() for m in BOILERPLATE_MARKERS):
             continue
@@ -3322,7 +3427,13 @@ def fetch_garden_full(entry):
         total += len(para)
         if total >= 6000:
             break
-    return paras if total >= 120 else []
+    if total < 60:
+        paras = []
+    if not image:
+        isbn_m = re.search(r"97[89][\d\-]{10,}", " ".join(paras))
+        isbn = re.sub(r"\D", "", isbn_m.group(0)) if isbn_m else ""
+        image = _google_books_cover(isbn, entry.get("title", ""))
+    return paras, image
 
 
 # ---------- 事件發生時間抽取 ----------
@@ -4045,12 +4156,15 @@ def enrich_stories(stories):
             for future in as_completed(fut_map):
                 story, lead = fut_map[future]
                 try:
-                    paras = future.result(timeout=FACT_FETCH_TIMEOUT + 5)
+                    paras, cover = future.result(timeout=FACT_FETCH_TIMEOUT + 5)
                 except Exception:
-                    paras = []
+                    paras, cover = [], ""
                 if paras:
                     story["garden_full"] = paras
                     story["garden_full_outlet"] = lead["outlet"]
+                if cover and not story.get("image"):
+                    story["image"] = cover
+                    story["image_outlet"] = lead["outlet"]
 
     # 補圖：沒有 RSS 圖片的新聞，用抓原文時取得的 og:image 等主圖
     for story in targets:
@@ -5555,6 +5669,7 @@ body.garden-mode #list{display:block}
   display:flex;align-items:center;justify-content:center;overflow:hidden;
   background:#ffedb8;border:2px solid #f0cf8a;font-size:1.35rem;line-height:1}
 .garden-row-icon img{width:100%;height:100%;object-fit:cover;display:block}
+.garden-row-icon:has(img){width:42px;height:56px;border-radius:8px;overflow:hidden}
 .garden-row:first-of-type{border-top:0}
 .garden-row-main{flex:1;min-width:0}
 .book-tag{display:inline-block;margin:0 0 3px;padding:2px 9px;
@@ -5871,6 +5986,8 @@ dialog#detail.swipe-back{box-shadow:-18px 0 44px rgba(0,0,0,.30);will-change:tra
 .detail-img{width:100%;height:100%;aspect-ratio:16/9;object-fit:cover;border-radius:14px;
   display:block;background:var(--line);opacity:0;transition:opacity .35s ease}
 .detail-img.loaded{opacity:1}
+.detail-img-wrap.garden-cover{aspect-ratio:auto;background:transparent;display:flex;justify-content:center}
+.detail-img-wrap.garden-cover .detail-img{width:auto;max-width:min(320px,80vw);height:auto;max-height:460px;aspect-ratio:auto;object-fit:contain;box-shadow:0 8px 24px rgba(90,61,16,.25)}
 .img-caption{color:var(--muted);font-size:.8rem;margin-top:7px}
 .detail-title{font-size:clamp(1.35rem,3.4vw,1.8rem);font-weight:820;line-height:1.35;margin:12px 0 8px}
 .detail-excerpt{margin:12px 0;white-space:pre-wrap}
@@ -6330,14 +6447,14 @@ function openDetail(s){
       <div class="fact-note">${s.garden?"以上為站內整理的內容摘要，完整貼文／書訊請見原文。":"事實摘要由系統整理自下列來源，完整報導請見原文。"}</div>
     </section>` : `
     <section class="fact-summary"><h2>${s.garden?"內容摘要":"新聞摘要"}</h2>
-      ${excerpts.map(e=>`<p class="detail-excerpt">${esc(e)}</p>`).join("")}
+      ${excerpts.length?excerpts.map(e=>`<p class="detail-excerpt">${esc(e)}</p>`).join(""):`<p class="detail-excerpt">這則暫時抓不到內文，點下方「原文傳送」看完整內容。</p>`}
       <div class="fact-note">${s.garden?"以上為站內整理的內容摘要，完整貼文／書訊請見原文。":"目前僅能取得來源提供的摘要，完整報導請見原文。"}</div>
     </section>`);
   $("detail-body").innerHTML = `
     <button class="detail-close" id="detail-close" aria-label="關閉詳情"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg></button>
-    ${s.image?`<div class="detail-img-wrap"><img class="detail-img" width="1600" height="900" src="${esc(s.image)}" alt="" referrerpolicy="no-referrer"
+    ${s.image?`<div class="detail-img-wrap${s.garden?" garden-cover":""}"><img class="detail-img" width="1600" height="900" src="${esc(s.image)}" alt="" referrerpolicy="no-referrer"
       onload="this.classList.add('loaded')" onerror="this.remove()"></div>
-      <div class="img-caption">圖片來源：${esc(s.image_outlet||s.lead_outlet)}</div>`:""}
+      <div class="img-caption">${s.garden?"書封／圖片來源":"圖片來源"}：${esc(s.image_outlet||s.lead_outlet)}</div>`:""}
     <div class="detail-top" style="margin-top:8px;--cat:${catColor(s)}">${badge(s.level)}<span class="meta">${metaLine(s)}</span></div>
     ${s.garden && gardenBookTag(s)?`<span class="book-tag">${esc(gardenBookTag(s).label)}</span>`:""}${s.garden?gardenFavBadge(gardenStoryFav(s)):""}
     <h3 class="detail-title">${esc(s.title)}</h3>
