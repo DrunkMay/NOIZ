@@ -8777,8 +8777,7 @@ function recFallbackPool(){
   // 備援只用真的書：獨步新書，或有完整介紹且標題含書名號；
   // 影視改編新聞（影集/電影/演員）絕不進推薦
   return (DATA.stories||[]).filter(s=>s.garden && s.image
-      && (s.lead_outlet==="獨步文化"
-          || ((s.garden_full||[]).length && /《[^》]+》/.test(s.title)))
+      && s.lead_outlet==="獨步文化"
       && !/影集|電影|改編|Disney|演員|導演|上線|播出|劇集|票房/.test(s.title))
     .map(s=>({title:(s.title.match(/《([^》]+)》/)||[])[1]||s.title,
       authors:[], publisher:s.lead_outlet||"", date:"",
