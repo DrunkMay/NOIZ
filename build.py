@@ -9626,14 +9626,6 @@ render(); markLoadedImages();
       {timeout:6000,maximumAge:1800000});
   } else showWeather(25.03,121.56,"台北");
 })();
-// 閱讀進度條
-(function(){
-  addEventListener("scroll",()=>{
-    const h=document.documentElement;
-    const max=h.scrollHeight-h.clientHeight;
-    bar.style.width=(max>0? (h.scrollTop/max*100):0)+"%";
-  },{passive:true});
-})();
 // 快報跑馬燈
 (function(){
   const items=(DATA.breaking||[]).slice(0,8);
