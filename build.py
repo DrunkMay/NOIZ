@@ -7526,6 +7526,9 @@ main,header{max-width:var(--wrap)}
 @media(max-width:760px){.sticky-inner{flex-wrap:nowrap}.tools{flex:none}}
 
 .sticky-bar{background:var(--bg)!important;backdrop-filter:none}
+
+body.garden-mode .noiz-hero{display:none!important}
+body.garden-mode .noiz-cols{order:2}
 </style>
 </head>
 <body>
@@ -9499,8 +9502,9 @@ render(); markLoadedImages();
   })();
   const sharp=s=>/1024|1200|1350|ichef\.bbci/.test(s.image)?2:
     /800|ettoday/.test(s.image)?1:0;
-  const items=(DATA.daily_top||[]).filter(s=>s.image)
+  let items=(DATA.daily_top||[]).filter(s=>s.image && sharp(s)>=1)
     .sort((a,b)=>sharp(b)-sharp(a)).slice(0,5);
+  if(items.length<3) items=(DATA.daily_top||[]).filter(s=>s.image).slice(0,5);
   const main=document.querySelector("main");
   if(items.length && main){
     const hero=document.createElement("div"); hero.className="noiz-hero";
