@@ -2515,7 +2515,7 @@ def fetch_feed(feed):
                     return k in haystack
                 if not any(_kw_hit(k) for k in keywords):
                     continue
-            excerpt = excerpt[:420]
+            excerpt = excerpt[:900]
         raw_articles.append({
             "title": title,
             "link": link,
@@ -2523,7 +2523,7 @@ def fetch_feed(feed):
             "family": feed["family"],
             "authoritative": feed["authoritative"],
             "origin": feed.get("origin", ""),
-            "excerpt": excerpt[:EXCERPT_MAX_CHARS],
+            "excerpt": excerpt[:900 if feed.get("garden") else EXCERPT_MAX_CHARS],
             "published": published.isoformat() if published else None,
             "image": item_image(item),
             "lang": feed.get("lang", "zh-Hant"),
@@ -3924,7 +3924,9 @@ def enrich_stories(stories):
     started = time.monotonic()
     main_stories = [s for s in stories if s["level"] != "待交叉確認"
                     and not s.get("garden")]
-    targets = main_stories[:FACT_STORY_LIMIT]
+    # 小花園也抓原文整理內容摘要（書訊/書評詳情不要只有兩行）
+    garden_stories = [s for s in stories if s.get("garden")]
+    targets = main_stories[:FACT_STORY_LIMIT] + garden_stories
 
     # 每則抓代表報導；多來源再抓第二家不同媒體
     tasks = []  # (story, entry)
@@ -6210,9 +6212,9 @@ function openDetail(s){
   const facts = s.fact_summary || [];
   const excerpts = [...new Set(s.timeline.map(t=>t.excerpt).filter(Boolean))].slice(0,2);
   const summaryHtml = facts.length ? `
-    <section class="fact-summary"><h2>完整事實摘要</h2>
+    <section class="fact-summary"><h2>${s.garden?"內容摘要":"完整事實摘要"}</h2>
       <ul>${facts.map(f=>`<li>${esc(f.text)}<span class="node-outlets">（${esc(f.outlet)}）</span></li>`).join("")}</ul>
-      <div class="fact-note">事實摘要由系統整理自下列來源，完整報導請見原文。</div>
+      <div class="fact-note">${s.garden?"以上為站內整理的內容摘要，完整貼文／書訊請見原文。":"事實摘要由系統整理自下列來源，完整報導請見原文。"}</div>
     </section>` : `
     <section class="fact-summary"><h2>${s.garden?"內容摘要":"新聞摘要"}</h2>
       ${excerpts.map(e=>`<p class="detail-excerpt">${esc(e)}</p>`).join("")}
