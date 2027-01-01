@@ -8822,7 +8822,12 @@ async function recFetchPool(){
       }
     }catch(e){ /* 換下一個口味再試 */ }
   }
-  return recFallbackPool();
+  const fb = recFallbackPool();
+  for(let i=fb.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [fb[i],fb[j]]=[fb[j],fb[i]];
+  }
+  return fb;
 }
 function recRender(b){
   _recCurrent = b;
