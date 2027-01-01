@@ -4064,6 +4064,18 @@ def enrich_stories(stories):
                         })
         if pool:
             bullets, nodes, mode = assemble_content(story, pool, True)
+            # 小花園：創作/心得文標題與內文詞彙重疊低，相關性過濾常全擋；
+            # 摘要不足時直接取原文前段句子補足，點開就看得到內容
+            if story.get("garden") and len(bullets) < 3:
+                for cand in pool:
+                    if len(bullets) >= 5:
+                        break
+                    text = cand.get("text", "").strip()
+                    if len(text) < 20:
+                        continue
+                    if any(_similar_text(text, b["text"]) for b in bullets):
+                        continue
+                    bullets.append({**cand, "text": compress_sentence(text, 160)})
         else:
             bullets, nodes, mode = assemble_content(
                 story, fallback_pool(story), False)
