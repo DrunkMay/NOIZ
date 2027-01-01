@@ -2447,6 +2447,17 @@ def fetch_feed(feed):
             break
         except urllib.error.HTTPError as exc:
             last_exc = exc
+            # fc2/PTT 對機房 IP 偶發 403：花園來源換 UA 重試
+            if feed.get("garden") and exc.code in (403, 429) and attempt < 2:
+                headers["User-Agent"] = (
+                    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+                    "AppleWebKit/537.36 (KHTML, like Gecko) "
+                    "Chrome/120.0 Safari/537.36" if attempt == 0 else
+                    "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) "
+                    "AppleWebKit/605.1.15 (KHTML, like Gecko) "
+                    "Version/17.0 Mobile/15E148 Safari/604.1")
+                time.sleep(4 * (attempt + 1))
+                continue
             if exc.code < 500 or attempt == 2:
                 raise
             time.sleep(3 * (attempt + 1))
@@ -4573,6 +4584,9 @@ def select_daily_top(scored, limit=10, per_category=3):
     return picked[:limit]
 
 
+# 獨步 feed 偶發 403 時的備援種子（2027-01-01 抓取，僅 feed 失敗才用）
+APEX_FALLBACK_ARTICLES = [{'title': '新書上架：《與偵探共度的聖誕節》', 'link': 'http://apexpress.blog66.fc2.com/blog-entry-2388.html', 'outlet': '獨步文化', 'family': 'APEXPRESS', 'authoritative': False, 'origin': '出版社新書', 'excerpt': '作者：伊坂幸太郎 繪者：曼紐爾·菲歐 譯者：談智涵 出版日期：2026/12/05 書號：1UF034 ISBN：9786267839676 定價：NT.400 「偵探先生，如果', 'published': '2026-11-26T02:28:30+00:00', 'image': '', 'lang': 'zh-Hant', 'original_title': '★新書上架：《與偵探共度的聖誕節》', 'translation_note': '', 'garden': True, 'garden_level': '出版社資訊', 'category': '豬包小花園', 'region': '台灣'}, {'title': '新書上架：《附身》', 'link': 'http://apexpress.blog66.fc2.com/blog-entry-2386.html', 'outlet': '獨步文化', 'family': 'APEXPRESS', 'authoritative': False, 'origin': '出版社新書', 'excerpt': '作者：宮部美幸 譯者：高詹燦 出版日期：2026/10/29 書號：1UA042X ISBN：9786267839690 定價：NT.380 走投無路的人呀，請小心和佔據欲望為巢', 'published': '2026-10-30T01:25:16+00:00', 'image': '', 'lang': 'zh-Hant', 'original_title': '★新書上架：《附身》', 'translation_note': '', 'garden': True, 'garden_level': '出版社資訊', 'category': '豬包小花園', 'region': '台灣'}, {'title': '新書上架：《和凶手單獨相處》', 'link': 'http://apexpress.blog66.fc2.com/blog-entry-2385.html', 'outlet': '獨步文化', 'family': 'APEXPRESS', 'authoritative': False, 'origin': '出版社新書', 'excerpt': '作者：高野和明 譯者：邱香凝 出版日期：2026/10/31 書號：1UR080 ISBN：9786267839652 定價：NT.480 死了不升天，要當鬼！鬼，才能曝光「凶', 'published': '2026-10-29T07:18:44+00:00', 'image': '', 'lang': 'zh-Hant', 'original_title': '★新書上架：《和凶手單獨相處》', 'translation_note': '', 'garden': True, 'garden_level': '出版社資訊', 'category': '豬包小花園', 'region': '台灣'}, {'title': '新書上架：《就算名偵探們告別了》', 'link': 'http://apexpress.blog66.fc2.com/blog-entry-2382.html', 'outlet': '獨步文化', 'family': 'APEXPRESS', 'authoritative': False, 'origin': '出版社新書', 'excerpt': '作者：藤つかさ 譯者：江主恩 繪者：廖珮蓉 出版日期：2026/09/26 書號：1UY052 ISBN：9786267839584 定價：NT.430 只要將適當的話語串聯起', 'published': '2026-10-06T02:59:17+00:00', 'image': '', 'lang': 'zh-Hant', 'original_title': '★新書上架：《就算名偵探們告別了》', 'translation_note': '', 'garden': True, 'garden_level': '出版社資訊', 'category': '豬包小花園', 'region': '台灣'}, {'title': '新書上架：《皇后之碧》', 'link': 'http://apexpress.blog66.fc2.com/blog-entry-2381.html', 'outlet': '獨步文化', 'family': 'APEXPRESS', 'authoritative': False, 'origin': '出版社新書', 'excerpt': '作者：阿部智里 譯者：王華懋 出版日期：2026/10/01 書號：1UR079 ISBN：9786267839614 定價：NT.420 暢銷突破260萬冊《八咫鳥系列》史上最年', 'published': '2026-10-05T04:54:30+00:00', 'image': '', 'lang': 'zh-Hant', 'original_title': '★新書上架：《皇后之碧》', 'translation_note': '', 'garden': True, 'garden_level': '出版社資訊', 'category': '豬包小花園', 'region': '台灣'}]
+
 def main():
     now = datetime.now(timezone.utc)
     cutoff = now - timedelta(hours=MAX_AGE_HOURS)
@@ -4613,6 +4627,29 @@ def main():
     stories = group_stories(news_articles) + garden_stories(garden_arts)
     stories.sort(key=lambda s: s["latest"] or "", reverse=True)
     print(f"豬包小花園：{len(garden_arts)} 則（PTT／出版社／網路推薦／讀墨公開來源）")
+
+    # 小花園防閃爍：某來源這輪抓取失敗整路消失時，沿用上一版同來源條目；
+    # 獨步連上一版都沒有時用備援種子，新書資訊不能整區空掉。
+    try:
+        present_outlets = {st.get("lead_outlet") for st in stories if st.get("garden")}
+        req = urllib.request.Request(
+            "https://noiz.tw/data.json",
+            headers={"User-Agent": "NOIZ/1.0 (carry-over)"})
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            prev = json.loads(resp.read().decode("utf-8"))
+        carried = [st for st in prev.get("stories", [])
+                   if st.get("garden")
+                   and st.get("lead_outlet") not in present_outlets]
+        if carried:
+            stories.extend(carried)
+            print(f"小花園沿用上一版 {len(carried)} 則（來源本輪失敗）")
+    except Exception as exc:
+        print(f"小花園沿用上一版失敗：{exc}", file=sys.stderr)
+    if not any(st.get("garden") and st.get("lead_outlet") == "獨步文化"
+               for st in stories):
+        stories.extend(garden_stories([dict(a) for a in APEX_FALLBACK_ARTICLES]))
+        print("獨步新書使用備援種子 5 則")
+    stories.sort(key=lambda s: s["latest"] or "", reverse=True)
 
     fact_report = enrich_stories(stories)
     print(f"事實摘要：主列表最近 {fact_report['target_stories']} 則中，"
