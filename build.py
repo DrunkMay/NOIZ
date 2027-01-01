@@ -7540,6 +7540,9 @@ body.sources-mode #sources-wrap{display:block!important}
   background:var(--card);box-shadow:0 2px 10px rgba(0,0,0,.10)}
 
 .card .tl-toggle{position:absolute!important;right:12px;bottom:12px;left:auto;z-index:2}
+
+.card{padding-bottom:52px!important}
+.card .meta{padding-right:118px}
 </style>
 </head>
 <body>
