@@ -7003,8 +7003,8 @@ body.garden-mode #garden-panel{display:flex}
 @media (max-width:640px){
   #garden-fab{right:14px;width:50px;height:50px;
     bottom:calc(14px + env(safe-area-inset-bottom))}
-  #garden-panel{left:0;right:0;bottom:0;width:100%;
-    height:min(86dvh,680px);border-radius:22px 22px 0 0;border-bottom:0}
+  #garden-panel{left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));
+    width:auto;height:min(86dvh,680px);border-radius:22px}
   #garden-chat-form{padding-bottom:calc(11px + env(safe-area-inset-bottom))}
 }
 .garden-go{display:inline-flex;align-items:center;gap:5px;margin-top:2px;
@@ -7277,8 +7277,8 @@ h2{margin:18px 0 10px}
       bottom:calc(76px + env(safe-area-inset-bottom))}
     #asst-fab{right:14px;width:50px;height:50px;
       bottom:calc(14px + env(safe-area-inset-bottom))}
-    #asst-panel{left:0;right:0;bottom:0;width:100%;
-      height:min(80dvh,640px);border-radius:20px 20px 0 0;border-bottom:0}
+    #asst-panel{left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));
+      width:auto;height:min(80dvh,640px);border-radius:20px}
     .asst-form{padding-bottom:calc(12px + env(safe-area-inset-bottom))}
   dialog#detail{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;
     margin:0;border:0;border-radius:0}
