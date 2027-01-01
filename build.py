@@ -5849,9 +5849,9 @@ h2{margin:18px 0 10px}
     min-height:calc(1.38em*2 + 2px)}
   .card .title-btn{min-height:0;padding:1px 0;line-height:1.38}
   .card .title a{min-height:0;line-height:1.38}
-  .card .meta-src{grid-column:2;grid-row:3;line-height:1.35;min-width:0;
-    align-self:center}
-  .card:not(:has(details)) .meta-src{grid-column:2/-1}
+  .card .meta-src{grid-column:2/-1;grid-row:3;line-height:1.35;min-width:0;
+    align-self:center;padding-right:122px}
+  .card:not(:has(details)) .meta-src{padding-right:0}
   .card .excerpt{display:none}
   .card .card-spacer{display:none}
   /* details 展開前後固定佔同一位置：跨滿整列、橫跨第 3-4 列，
@@ -5868,7 +5868,8 @@ h2{margin:18px 0 10px}
   .card details:not([open])>.timeline-note,
   .card details:not([open])>.timeline{display:none}
   .card details>summary.tl-toggle{min-height:32px;font-size:.74rem;
-    gap:4px;padding:3px 9px 3px 7px;white-space:nowrap}
+    gap:4px;padding:3px 9px 3px 7px;white-space:nowrap;
+    background:var(--card);z-index:1}
   .card details>summary.tl-toggle .chev{margin-left:0}
   /* 小縮圖內的佔位封面縮放：隱藏英文欄目列，分類大字縮小 */
   .thumb-ph-frame{inset:5px;border-radius:5px}
