@@ -7529,6 +7529,11 @@ main,header{max-width:var(--wrap)}
 
 body.garden-mode .noiz-hero{display:none!important}
 body.garden-mode .noiz-cols{order:2}
+
+body.sources-mode .noiz-hero,body.sources-mode .noiz-cols,
+body.sources-mode #list-title,body.sources-mode #pending-wrap{display:none!important}
+body.sources-mode #sources-wrap{display:block!important}
+#sources-wrap{max-width:820px;margin:0 auto;padding:10px 0 40px}
 </style>
 </head>
 <body>
@@ -7639,7 +7644,7 @@ body.garden-mode .noiz-cols{order:2}
 </div>
 </details>
 <section id="sources-wrap" hidden>
-<h2>來源透明度</h2>
+<h2>驗證方法與來源透明度</h2>
 <div class="method-doc">
 <p class="meta">本輪每個來源的報導量與驗證參與情形。</p>
 <h3>驗證等級</h3>
@@ -7655,12 +7660,18 @@ body.garden-mode .noiz-cols{order:2}
 <li>同一官方體系的多家視為同一個獨立來源，不單獨構成多來源確認。</li>
 <li>單一中國官方來源比照一般單一來源，列入待交叉確認。</li>
 </ul>
-<h3>每日精選</h3>
+<h3>重要新聞快報與大圖輪播</h3>
 <ul>
-<li>取最近 24 小時最重要的 10 則，依驗證等級、公共利益與時效評分。</li>
-<li>同一分類最多 3 則，台灣與國際都有代表。</li>
-<li>彩券、星座、例行天氣與股市、廣告、發票不列入。</li>
-<li>娛樂僅多來源確認且具重要性者可入選，最多 1 則。</li>
+<li>快報只放多來源確認的重要新聞，與最新新聞並行顯示。</li>
+<li>大圖輪播取近 24 小時重要新聞，依驗證等級、公共利益與時效評分。</li>
+<li>彩券、星座、例行天氣與股市、廣告、發票不列入重要新聞。</li>
+<li>娛樂僅多來源確認且具重要性者可入選。</li>
+</ul>
+<h3>更新方式</h3>
+<ul>
+<li>每 15 分鐘自動抓取台灣、中國與國際媒體來源，翻譯為繁體中文並交叉比對。</li>
+<li>標題只描述事實，移除情緒詞；事實摘要每點標示來源，原文連結在詳情頁。</li>
+<li>待交叉確認的單一來源不混入主列表。</li>
 </ul>
 <h3>標題與標記</h3>
 <ul>
@@ -7670,7 +7681,7 @@ body.garden-mode .noiz-cols{order:2}
 <h3>豬包小花園</h3>
 <ul>
 <li>專屬分類，收錄恐怖小說新書、書評與社群分享。</li>
-<li>不做新聞交叉確認，不進每日精選與快報。</li>
+<li>不做新聞交叉確認，不進快報與大圖輪播。</li>
 </ul>
 </div>
 <div id="sources-table"></div>
@@ -8248,6 +8259,7 @@ function render(){
   document.body.classList.toggle("garden-mode", isGarden);
   if(isGarden) initGardenRec();
   const isSources = category === "來源透明度";
+  document.body.classList.toggle("sources-mode", isSources);
   $("sources-wrap").hidden = !isSources;
   $("list-title").style.display = isSources ? "none" : "";
   $("list").style.display = isSources ? "none" : "";
