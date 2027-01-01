@@ -6861,24 +6861,37 @@ function parseGoogleBooks(data){
   }).filter(b=>b.title);
 }
 async function searchGoogleBooks(q, kind){
-  // intitle 嚴格查詢常漏中文書，一般查詢補位，兩路並行；
-  // 作者/出版社模式加 inauthor:/inpublisher: 專查
-  const base = "https://www.googleapis.com/books/v1/volumes?maxResults=10"
-    + "&printType=books&orderBy=relevance&q=";
+  // intitle 嚴格查詢常漏中文書，一般查詢補位；作者/出版社模式
+  // 加 inauthor:/inpublisher: 專查。relevance 前段常被舊版/代表作
+  // 佔滿，另加 orderBy=newest 兩路把近年新書/續集撈進候選池，
+  // 每路 maxResults=20 擴大池子，最後由 mergeBooks 統一排序。
+  const base = "https://www.googleapis.com/books/v1/volumes?maxResults=20"
+    + "&printType=books&q=";
   const field = kind === "author" ? "inauthor:"
     : kind === "publisher" ? "inpublisher:" : "intitle:";
   return searchMulti("Google Books",
-    [base + encodeURIComponent(field + q),
-     base + encodeURIComponent(q)],
+    [base + encodeURIComponent(field + q) + "&orderBy=relevance",
+     base + encodeURIComponent(q) + "&orderBy=relevance",
+     base + encodeURIComponent(field + q) + "&orderBy=newest",
+     base + encodeURIComponent(q) + "&orderBy=newest"],
     parseGoogleBooks);
 }
 function parseOpenLibrary(data){
+  // date 用 publish_year 的最大值（最新版次年），不要用
+  // first_publish_year，否則新版/重刷會被標成首版年、排序永遠偏舊。
+  const latestYear = d=>{
+    const cap = new Date().getFullYear() + 2;
+    const years = [...(d.publish_year||[]),
+      ...(d.publish_date||[]).map(s=>parseInt(String(s).match(/\d{4}/)?.[0],10))]
+      .filter(y=>y>=1000 && y<=cap);
+    return years.length ? String(Math.max(...years))
+      : (d.first_publish_year ? String(d.first_publish_year) : "");
+  };
   return (data.docs||[]).map(d=>({
     title:d.title||"", subtitle:d.subtitle||"",
     authors:d.author_name||[],
     publisher:(d.publisher||[])[0]||"",
-    date:d.first_publish_year ? String(d.first_publish_year)
-      : ((d.publish_date||[])[0]||""),
+    date:latestYear(d),
     desc:"", cover:d.cover_i
       ? "https://covers.openlibrary.org/b/id/" + d.cover_i + "-M.jpg" : "",
     isbn:(d.isbn||[])[0]||"", price:"",
@@ -6887,13 +6900,18 @@ function parseOpenLibrary(data){
   })).filter(b=>b.title);
 }
 async function searchOpenLibrary(q, kind){
-  const fields = "&limit=10&fields=title,subtitle,author_name,publisher,"
-    + "first_publish_year,publish_date,cover_i,isbn,key";
+  // 相關性兩路 + sort=new 兩路（新到舊），每路 limit=20 擴大候選池，
+  // 避免相關性前 10 全是舊作、新書根本進不了池子。
+  const fields = "&limit=20&fields=title,subtitle,author_name,publisher,"
+    + "first_publish_year,publish_year,publish_date,cover_i,isbn,key";
   const param = kind === "author" ? "author"
     : kind === "publisher" ? "publisher" : "title";
+  const byField = "https://openlibrary.org/search.json?" + param + "="
+    + encodeURIComponent(q) + fields;
+  const byQ = "https://openlibrary.org/search.json?q="
+    + encodeURIComponent(q) + fields;
   return searchMulti("Open Library",
-    ["https://openlibrary.org/search.json?" + param + "=" + encodeURIComponent(q) + fields,
-     "https://openlibrary.org/search.json?q=" + encodeURIComponent(q) + fields],
+    [byField, byQ, byField + "&sort=new", byQ + "&sort=new"],
     parseOpenLibrary);
 }
 async function searchWikipedia(q){
@@ -6934,9 +6952,10 @@ function bookScore(b, q){
   if(t === k) return 100;
   if(t.startsWith(k)) return 85;
   if(t.includes(k)) return 70;
-  // 副標/作者/簡介含關鍵字也算相關，不全濾掉
+  // 副標/作者/出版社/簡介含關鍵字也算相關，不全濾掉
+  // （出版社查詢靠 publisher 命中，漏了會整批只剩低分）
   const extra = normBookKey([b.subtitle||"", (b.authors||[]).join(" "),
-    b.desc||""].join(" "));
+    b.publisher||"", b.desc||""].join(" "));
   if(extra.includes(k)) return 45;
   if(k.includes(t) && t.length >= 2) return 40;
   // 雙字組重疊（如「哈利波特」對「哈利·波特」正規化後已相同；
@@ -6957,40 +6976,66 @@ function bookScore(b, q){
   return 1;
 }
 function mergeBooks(lists, q){
+  const dateKey = b=>{
+    const m = String(b.date||"").match(/^(\d{4})(?:-(\d{1,2}))?(?:-(\d{1,2}))?/);
+    return m ? m[1] + "-" + String(m[2]||0).padStart(2,"0")
+      + "-" + String(m[3]||0).padStart(2,"0") : "";
+  };
   const seen = new Map();
   for(const b of lists.flat()){
-    const key = b.isbn
-      ? "isbn|" + b.isbn.replace(/[^0-9Xx]/g,"")
-      : normBookKey(b.title) + "|" + normBookKey((b.authors||[])[0]||"");
+    // 同名同作者視為同一本（不同版次/ISBN 合併，取較新版次資訊），
+    // 同名不同作者 key 不同、全部保留並標作者區分。
+    const firstAuthor = normBookKey((b.authors||[])[0]||"");
+    const key = firstAuthor
+      ? normBookKey(b.title) + "|" + firstAuthor
+      : (b.isbn ? "isbn|" + b.isbn.replace(/[^0-9Xx]/g,"")
+                : normBookKey(b.title) + "|");
     const prev = seen.get(key);
     if(!prev){ seen.set(key, b); continue; }
-    // 同一本書合併多路資料：缺的欄位互補，來源都標示
-    for(const f of ["subtitle","publisher","date","desc","cover","isbn","price","link"])
+    // 同一本書合併多路資料：缺的欄位互補；日期取較新版次，
+    // 並連同該版次的出版社/ISBN/封面/連結一起更新，避免舊日期拖住排序。
+    if(dateKey(b) > dateKey(prev)){
+      for(const f of ["date","publisher","isbn","cover","price","link"])
+        if(b[f]) prev[f] = b[f];
+    }
+    for(const f of ["subtitle","publisher","date","cover","isbn","price","link"])
       if(!prev[f] && b[f]) prev[f] = b[f];
+    if((b.desc||"").length > (prev.desc||"").length) prev.desc = b.desc;
     if(!prev.authors.length && b.authors.length) prev.authors = b.authors;
     if(!prev.source.includes(b.source)) prev.source += "、" + b.source;
   }
+  // 近年明顯優先：今年/未出版與近 3 年給大加分，舊作只作背景。
+  // 只給真正相關（score>=18，含模糊符合）的書，避免 newest 路
+  // 撈到的無關新書靠日期擠掉相關舊書。
   const recency = b=>{
     const y = parseInt(String(b.date||"").slice(0,4),10);
     if(!y) return 0;
     const now = new Date().getFullYear();
-    if(y >= now) return 22;          // 今年/尚未出版的新書最優先
-    if(y >= now-2) return 18;        // 近 3 年
-    if(y >= now-4) return 10;        // 近 5 年
-    if(y >= now-9) return 4;
+    if(y >= now) return 42;          // 今年/尚未出版最優先
+    if(y === now-1) return 38;
+    if(y === now-2) return 32;       // 近 3 年
+    if(y === now-3) return 24;
+    if(y >= now-5) return 14;        // 近 6 年
+    if(y >= now-9) return 5;
     return 0;                        // 舊作只作背景
   };
-  // 喜好優先：喜歡的作者/系列/出版社加權（不蓋過完全符合的書名）
-  const favBonus = b=>Math.min(24,
-    gardenFavMatches((b.authors||[]).join(" ")).length*18
-    + gardenFavMatches(b.publisher||"").length*10
-    + gardenFavMatches([b.title,b.subtitle||""].join(" ")).length*12);
+  // 喜好優先：喜歡的作者/系列/出版社加權（不蓋過完全符合與近年優先）
+  const favBonus = b=>Math.min(16,
+    gardenFavMatches((b.authors||[]).join(" ")).length*12
+    + gardenFavMatches(b.publisher||"").length*8
+    + gardenFavMatches([b.title,b.subtitle||""].join(" ")).length*10);
+  const total = b=>{
+    const score = bookScore(b,q);
+    // 完全符合書名永遠在最前（tier 加成蓋過 recency+fav 上限），
+    // 其餘相關書以近年優先排序，最新續集/新版排在舊作前面。
+    return (score >= 100 ? 1000 : 0) + score
+      + (score >= 18 ? recency(b) + favBonus(b) : 0);
+  };
   return [...seen.values()]
-    .sort((a,b)=>(bookScore(b,q)+recency(b)+favBonus(b))
-      -(bookScore(a,q)+recency(a)+favBonus(a))
-      || String(b.date||"").localeCompare(String(a.date||""))
+    .sort((a,b)=>total(b) - total(a)
+      || dateKey(b).localeCompare(dateKey(a))
       || (b.desc?1:0)-(a.desc?1:0))
-    .slice(0,8);
+    .slice(0,12);
 }
 function gardenSiteHits(q){
   const k = q.toLowerCase();
@@ -7078,7 +7123,7 @@ async function gardenAiSummary(query, books, wiki, seq, kind, el, storeEl){
         method:"POST", headers:{"Content-Type":"application/json"},
         signal:ctl.signal,
         body:JSON.stringify({title:query,
-          books:books.slice(0,6).map(b=>({title:b.title,
+          books:books.slice(0,8).map(b=>({title:b.title,
             authors:b.authors, publisher:b.publisher, date:b.date,
             // 喜好相關的書目標記給 AI，整理時優先列前面
             source:gardenFavMatches([b.title,b.authors.join(" "),
@@ -7088,13 +7133,17 @@ async function gardenAiSummary(query, books, wiki, seq, kind, el, storeEl){
           wiki:wiki.map(w=>w.title+"："+w.extract).join("\n"),
           instruction:"預設輸入的是書籍相關名字（書名/作者/系列/出版社），"
             +"請先以書籍角度理解與整理，不要當一般主題詞質疑；"
+            +"近年優先：書目已依近年優先排序（完全符合書名者置頂），"
+            +"重點區先講最新作品/續集/新版/尚未出版的新書，出版日期寫最新一本，"
+            +"舊作只作背景一句帶過，不要拿舊代表作當重點；"
             +(kind==="author"
-            ? "這是作者查詢：請整理這位作者的恐怖/奇幻代表作品、"
-              +"系列與建議閱讀順序、最新作品（若資料有）；"
+            ? "這是作者查詢：先列近 3 年最新作品，再列恐怖/奇幻代表作品、"
+              +"系列與建議閱讀順序；"
             : kind==="publisher"
-            ? "這是出版社查詢：請整理這家出版社的恐怖/奇幻新書與代表書系；"
+            ? "這是出版社查詢：先列近 3 年恐怖/奇幻新書，再列代表書系；"
             : "書名可能打不完全，請列出可能的候選書（相似書名）；"
-              +"同書名不同作者要全部列出並標作者區分；")
+              +"同書名不同作者要全部列出並標作者區分；"
+              +"完全符合者先確認，再講它的最新續集/新版；")
             // 喜好優先：名單與標籤按鈕同一份設定，AI 整理先講喜好相關
             +"讀者喜好優先：喜歡的作者/系列有"
             + GARDEN_FAVS.authors.flatMap(g=>g.authors).join("、")
