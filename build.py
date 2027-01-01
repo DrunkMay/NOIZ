@@ -9447,15 +9447,23 @@ render(); markLoadedImages();
     hero.onclick=()=>{ const st=findStory(items[cur].id); if(st) openDetail(st); };
     show(0); restart();
   }
-  fetch("https://api.open-meteo.com/v1/forecast?latitude=25.03&longitude=121.56&current=temperature_2m,weather_code&timezone=Asia%2FTaipei")
-    .then(r=>r.json()).then(d=>{
-      const c=d.current; if(!c) return;
-      const desc={0:"晴",1:"多雲",2:"多雲",3:"陰",45:"霧",48:"霧",51:"毛毛雨",53:"毛毛雨",55:"毛毛雨",61:"雨",63:"雨",65:"大雨",80:"陣雨",81:"陣雨",82:"大雨",95:"雷雨"}[c.weather_code]||"";
-      const el=document.querySelector(".dateline");
-      if(el){ const sp=document.createElement("span");
-        sp.textContent="台北 "+Math.round(c.temperature_2m)+"°C "+desc;
-        el.appendChild(sp); }
-    }).catch(()=>{});
+  function showWeather(lat,lon,label){
+    fetch("https://api.open-meteo.com/v1/forecast?latitude="+lat+"&longitude="+lon+"&current=temperature_2m,weather_code&timezone=auto")
+      .then(r=>r.json()).then(d=>{
+        const c=d.current; if(!c) return;
+        const desc={0:"晴",1:"多雲",2:"多雲",3:"陰",45:"霧",48:"霧",51:"毛毛雨",53:"毛毛雨",55:"毛毛雨",61:"雨",63:"雨",65:"大雨",80:"陣雨",81:"陣雨",82:"大雨",95:"雷雨"}[c.weather_code]||"";
+        const el=document.querySelector(".dateline");
+        if(el){ const sp=document.createElement("span");
+          sp.textContent=label+" "+Math.round(c.temperature_2m)+"°C "+desc;
+          el.appendChild(sp); }
+      }).catch(()=>{});
+  }
+  if(navigator.geolocation){
+    navigator.geolocation.getCurrentPosition(
+      pos=>showWeather(pos.coords.latitude.toFixed(3),pos.coords.longitude.toFixed(3),"你那邊"),
+      ()=>showWeather(25.03,121.56,"台北"),
+      {timeout:6000,maximumAge:1800000});
+  } else showWeather(25.03,121.56,"台北");
 })();
 // 閱讀進度條
 (function(){
