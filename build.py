@@ -7959,15 +7959,23 @@ function render(){
     renderSources();
     return;
   }
+  const searching = !!q && !isGarden;
   $("list-title").textContent =
-    category==="每日精選" ? "每日精選（近 24 小時）"
+    searching ? `搜尋「${q}」的全部新聞`
+    : category==="每日精選" ? "每日精選（近 24 小時）"
     : category==="全部" ? "最新新聞"
     : isGarden ? "書訊與書評" : category;
   const br = DATA.breaking.filter(match);
   const showBreaking = br.length && category==="全部" && !q;
   $("breaking-wrap").style.display = showBreaking ? "" : "none";
   $("breaking").innerHTML = showBreaking ? br.map((s,i)=>card(s,true,i)).join("") : "";
-  if(category === "每日精選"){
+  if(searching){
+    // 搜尋不受目前頁籤限制：每日精選/全部/分類都搜全部新聞
+    filteredMain = DATA.stories.filter(s=>!s.garden
+      && s.level!=="待交叉確認" && matchSearch(s));
+    filteredPending = DATA.stories.filter(s=>!s.garden
+      && s.level==="待交叉確認" && matchSearch(s));
+  }else if(category === "每日精選"){
     filteredMain = (DATA.daily_top||[]).filter(matchSearch);
     filteredPending = [];
   }else if(isGarden){
@@ -7978,14 +7986,15 @@ function render(){
     filteredPending = DATA.stories.filter(s=>s.level==="待交叉確認" && match(s));
   }
   $("pending-wrap").style.display =
-    (category==="每日精選" || isGarden) ? "none" : "";
+    ((category==="每日精選" && !searching) || isGarden) ? "none" : "";
   $("main-more").style.display = isGarden ? "none" : "";
   $("list").innerHTML = isGarden
     ? gardenSectionsHtml(filteredMain)
     : filteredMain.length
     ? filteredMain.slice(0, mainCount).map((s,i)=>card(s,false,i)).join("")
     : "<p class='meta'>" + (
-        category==="每日精選" ? "今日尚無精選新聞，請稍後再來看看。"
+        searching ? "全部新聞裡找不到符合的關鍵字，換個詞試試。"
+        : category==="每日精選" ? "今日尚無精選新聞，請稍後再來看看。"
         : isGarden ? "小花園目前沒有新內容，稍後再來看看，或點上方入口逛逛出版社專頁。"
         : "這個分類目前沒有符合條件的新聞。") + "</p>";
   $("pending").innerHTML = filteredPending.length
