@@ -9461,6 +9461,8 @@ render(); markLoadedImages();
     right.appendChild(lt); right.appendChild(list);
     const more=document.getElementById("main-more");
     if(more) right.appendChild(more);
+    const gp=document.getElementById("garden-page");
+    if(gp) cols.parentNode.insertBefore(gp,cols);
   })();
   const items=(DATA.daily_top||[]).filter(s=>s.image).slice(0,5);
   const main=document.querySelector("main");
