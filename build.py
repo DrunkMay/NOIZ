@@ -7549,6 +7549,9 @@ body:not(.garden-mode):not(.sources-mode) .noiz-cols.cat-view{display:block}
 .noiz-cols.cat-view #list{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
 
 body.cat-mode .noiz-hero{display:none!important}
+
+.settings-wrap>summary{font-size:1.15rem;padding:6px 8px}
+#theme-toggle{background:none;border:0;cursor:pointer;font-size:1.05rem;padding:6px 8px;min-height:44px}
 </style>
 </head>
 <body>
@@ -7568,17 +7571,14 @@ body.cat-mode .noiz-hero{display:none!important}
 </div><div class="cat-panel" id="cat-panel" role="menu" aria-label="選擇分類"></div></nav>
 <input id="q" type="hidden" value="">
 <div class="tools">
-<details class="settings-wrap"><summary aria-expanded="false"><span class="sum-label" data-closed="顯示設定" data-open="收回設定">顯示設定</span><span class="chev" aria-hidden="true"></span></summary>
+<details class="settings-wrap"><summary aria-expanded="false"><span class="sum-label" aria-label="顯示設定" title="顯示設定">⚙</span></summary>
 <div class="settings" aria-label="顯示設定">
 <span class="group"><span>字級</span>
 <button type="button" data-font-set="small">小</button>
 <button type="button" data-font-set="medium">中</button>
 <button type="button" data-font-set="large">大</button></span>
-<span class="group"><span>主題</span>
-<button type="button" data-theme-set="system">跟隨系統</button>
-<button type="button" data-theme-set="light">淺色</button>
-<button type="button" data-theme-set="dark">深色</button></span>
 </div></details>
+<button type="button" id="theme-toggle" aria-label="切換深淺模式" title="切換深淺模式">🌙</button>
 </div>
 </div></div>
 <div class="offline-banner" id="offline-banner" role="status"></div>
@@ -7742,7 +7742,7 @@ let shown = [];
 let filteredMain = [], filteredPending = [];
 let mainCount = PAGE_SIZE, pendingCount = PAGE_SIZE;
 function applySettings(){
-  const font = localStorage.getItem("noiz-font") || "medium";
+  const font = localStorage.getItem("noiz-font") || "large";
   const theme = localStorage.getItem("noiz-theme") || "system";
   document.documentElement.dataset.font = font;
   if(theme === "system") delete document.documentElement.dataset.theme;
@@ -7753,6 +7753,18 @@ function applySettings(){
     b.classList.toggle("active", b.dataset.themeSet === theme));
 }
 try{ applySettings(); }catch(e){}
+function syncThemeIcon(){
+  const dark=document.documentElement.dataset.theme==="dark" ||
+    (!document.documentElement.dataset.theme && matchMedia("(prefers-color-scheme: dark)").matches);
+  const b=document.getElementById("theme-toggle"); if(b) b.textContent=dark?"☀️":"🌙";
+}
+syncThemeIcon();
+document.getElementById("theme-toggle")?.addEventListener("click",()=>{
+  const dark=document.documentElement.dataset.theme==="dark" ||
+    (!document.documentElement.dataset.theme && matchMedia("(prefers-color-scheme: dark)").matches);
+  try{localStorage.setItem("noiz-theme",dark?"light":"dark")}catch(e){}
+  applySettings(); syncThemeIcon();
+});
 document.querySelectorAll("[data-font-set]").forEach(b=>
   b.addEventListener("click",()=>{
     const max = document.documentElement.scrollHeight - window.innerHeight;
