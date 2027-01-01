@@ -7522,7 +7522,6 @@ body.garden-mode #breaking-wrap{display:none!important}
 </header>
 <div class="sticky-bar"><div class="sticky-inner">
 <nav aria-label="新聞分類"><div class="tabs" id="tabs">
-<button type="button" data-c="每日精選">每日精選</button>
 <button type="button" data-c="全部" class="active">全部</button>
 <button type="button" id="cat-btn" aria-haspopup="true" aria-expanded="false"><span id="cat-btn-label">分類</span><span class="chev" aria-hidden="true"></span></button>
 </div><div class="cat-panel" id="cat-panel" role="menu" aria-label="選擇分類"></div></nav>
