@@ -7881,8 +7881,17 @@ function gardenPriorityScore(s){
   const horror = ["恐怖","靈異","怪談","驚悚","懸疑","推理","犯罪",
     "克蘇魯","都市傳說","鬼談","凶宅","鬼屋","鬼故事","幽靈","詛咒",
     "奇幻","魔幻","異世界"];
-  s._gardenScore = gardenStoryFav(s).length * 10
-    + horror.filter(k=>text.includes(k)).length * 3;
+  // 推薦程度：喜好命中 > 恐怖關鍵字 > 內容完整（有完整介紹/封面）
+  // 時間線：越新分數越高（30 天內遞減），兩者相加排序
+  const ageDays = s.latest
+    ? Math.max(0,(Date.now()-new Date(s.latest).getTime())/86400000) : 90;
+  const recency = Math.max(0, 20 - ageDays * 0.5);
+  const completeness = ((s.garden_full||[]).length ? 4 : 0)
+    + (s.image ? 2 : 0)
+    + (/推薦|必看|必讀|入坑|推坑|好書/.test(text) ? 3 : 0);
+  s._gardenScore = gardenStoryFav(s).length * 15
+    + horror.filter(k=>text.includes(k)).length * 3
+    + recency + completeness;
   return s._gardenScore;
 }
 function gardenSectionOf(s){
@@ -7947,23 +7956,36 @@ function gardenSectionsHtml(stories){
     const head = `<section class="garden-section"><h3>${name}（${items.length}）</h3><p class="sec-note">${note}${favCount?`・★ 優先展示`:""}</p>`;
     if(!items.length)
       return head + `<p class="garden-empty">這一區目前還沒有新內容，種子發芽中 🌱</p></section>`;
-    const first = items.slice(0,5).map(gardenRowHtml).join("");
-    const rest = items.slice(5);
-    const more = rest.length
-      ? `<div class="garden-rest" hidden>${rest.map(gardenRowHtml).join("")}</div>`
-        + `<button type="button" class="garden-more" data-garden-more>展開更多（還有 ${rest.length} 則）</button>`
+    // 分頁：每頁 10 則，依推薦程度＋時間排序，逐頁載入
+    const PAGE = 10;
+    const pages = Math.ceil(items.length / PAGE);
+    let body = items.slice(0,PAGE).map(gardenRowHtml).join("");
+    for(let pg=1; pg<pages; pg++){
+      body += `<div class="garden-rest" hidden data-page="${pg+1}">`
+        + items.slice(pg*PAGE,(pg+1)*PAGE).map(gardenRowHtml).join("")
+        + "</div>";
+    }
+    const more = pages > 1
+      ? `<button type="button" class="garden-more" data-garden-more data-total="${items.length}" data-pages="${pages}">載入更多（第 1/${pages} 頁，還有 ${items.length-PAGE} 則）</button>`
       : "";
-    return head + first + more + "</section>";
+    return head + body + more + "</section>";
   }).join("");
 }
 document.addEventListener("click",e=>{
   const btn = e.target.closest("[data-garden-more]");
   if(!btn) return;
-  const rest = btn.parentElement.querySelector(".garden-rest");
-  if(!rest) return;
-  const open = rest.hidden;
-  rest.hidden = !open;
-  btn.textContent = open ? "收合" : "展開更多";
+  const next = btn.parentElement.querySelector(".garden-rest[hidden]");
+  if(!next){ btn.remove(); return; }
+  next.hidden = false;
+  const pages = Number(btn.dataset.pages), total = Number(btn.dataset.total);
+  const shownPages = Number(next.dataset.page);
+  const remaining = total - shownPages * 10;
+  if(remaining > 0)
+    btn.textContent = `載入更多（第 ${shownPages}/${pages} 頁，還有 ${remaining} 則）`;
+  else
+    btn.textContent = `已顯示全部 ${total} 則（共 ${pages} 頁）`;
+  if(!btn.parentElement.querySelector(".garden-rest[hidden]"))
+    setTimeout(()=>btn.remove(), 1200);
 });
 function render(){
   shown = [];
