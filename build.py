@@ -7682,6 +7682,9 @@ background:rgba(255,250,240,.75)!important;border:2px dashed #e8a93d!important;m
 .garden-hero .garden-weather{border:none!important;background:transparent!important;padding:0!important;
 margin:8px 0 0!important;max-width:100%!important;font-size:.75rem!important;align-items:flex-start!important}
 .garden-hero .garden-weather span{text-align:left!important;width:auto!important}
+
+.garden-page button,.garden-page .garden-back,.garden-rec button{border-radius:12px!important}
+.garden-hero,.garden-rec,.garden-search-card,.garden-section{border-radius:16px!important;border-style:solid!important;border-width:1px!important}
 </style>
 </head>
 <body>
