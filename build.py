@@ -6696,7 +6696,7 @@ body.garden-mode::after{content:"";position:fixed;left:0;right:0;bottom:0;height
     radial-gradient(300px 110px at 48% 122%,#8fce86 60%,transparent 61%),
     radial-gradient(240px 95px at 84% 115%,#b5e0ab 60%,transparent 61%)}
 @media (prefers-reduced-motion:no-preference){
-  body.garden-mode::before{animation:gardenFloat 26s ease-in-out infinite alternate}
+  body.garden-mode::before{animation:none!important}
   @keyframes gardenFloat{from{transform:rotate(-4deg) scale(1.15) translateY(0)}
     to{transform:rotate(-4deg) scale(1.15) translateY(-26px)}}}
 @media (prefers-color-scheme:dark){
@@ -7704,7 +7704,7 @@ html[data-theme="dark"] body:not(.garden-mode) .card{background:#1c1c1e!importan
 @media (prefers-color-scheme:dark){html:not([data-theme="light"]) body:not(.garden-mode) .card{background:#1c1c1e!important;color:#f5f5f6!important}}
 .garden-hero{position:relative!important}.garden-days{position:absolute!important;right:12px!important;bottom:10px!important;left:auto!important;top:auto!important}
 @media(min-width:1024px){#list .card,#breaking .card{height:auto!important;min-height:210px}body:not(.garden-mode) #list .card:first-child{grid-column:auto!important}}
-@keyframes bearFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}.garden-hero-img{animation:none!important;transform:none!important;max-width:100%;box-sizing:border-box}
+.garden-hero-img,video.garden-hero-img{animation:none!important;transform:none!important;transition:none!important;max-width:100%;box-sizing:border-box}
 </style>
 </head>
 <body>
