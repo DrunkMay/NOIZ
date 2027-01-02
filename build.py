@@ -7704,7 +7704,7 @@ html[data-theme="dark"] body:not(.garden-mode) .card{background:#1c1c1e!importan
 @media (prefers-color-scheme:dark){html:not([data-theme="light"]) body:not(.garden-mode) .card{background:#1c1c1e!important;color:#f5f5f6!important}}
 .garden-hero{position:relative!important}.garden-days{position:absolute!important;right:12px!important;bottom:10px!important;left:auto!important;top:auto!important}
 @media(min-width:1024px){#list .card,#breaking .card{height:auto!important;min-height:210px}body:not(.garden-mode) #list .card:first-child{grid-column:auto!important}}
-.garden-hero-img,video.garden-hero-img{animation:none!important;transform:none!important;transition:none!important;max-width:100%;box-sizing:border-box}
+.garden-hero-img,video.garden-hero-img{animation:none!important;transform:none!important;transition:none!important;max-width:100%;box-sizing:border-box}.garden-hero-img,video.garden-hero-img{border:none!important;border-radius:28px!important;box-shadow:none!important;-webkit-mask-image:radial-gradient(ellipse 92% 92% at 50% 50%,#000 62%,transparent 98%);mask-image:radial-gradient(ellipse 92% 92% at 50% 50%,#000 62%,transparent 98%)}
 </style>
 </head>
 <body>
