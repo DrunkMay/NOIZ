@@ -6873,7 +6873,7 @@ body.garden-mode #list{display:block}
 .garden-hero h2{grid-column:1;grid-row:2;margin:4px 0 6px;font-size:1.8rem}
 .garden-hero p{grid-column:1;grid-row:3;font-size:.92rem;line-height:1.6}
 .garden-hero-img{display:block;grid-column:2;grid-row:1/4;width:100%;
-  height:188px;object-fit:cover;object-position:center 38%;
+  height:220px;object-fit:cover;object-position:center 38%;
   border-radius:18px;border:2px solid #f0cf8a;margin:0;
   position:relative;z-index:1}
 .garden-hero:not(:has(.garden-hero-img)){grid-template-columns:minmax(0,1fr)}
@@ -6881,7 +6881,7 @@ body.garden-mode #list{display:block}
 @media (max-width:640px){
   .garden-hero{grid-template-columns:minmax(0,1fr) 104px;column-gap:12px;
     padding:16px;border-radius:22px}
-  .garden-hero-img{height:148px;border-radius:16px}
+  .garden-hero-img{height:176px;border-radius:16px}
   .garden-hero-en{font-size:.62rem;letter-spacing:.22em}
   .garden-hero h2{font-size:1.45rem;margin:3px 0 5px}
   .garden-hero p{max-width:none;font-size:.85rem;line-height:1.55}
