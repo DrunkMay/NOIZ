@@ -7624,6 +7624,14 @@ align-items:start;padding:10px 0!important}
 .garden-item .g-title{line-height:1.45;margin:0!important}
 .garden-item .g-meta{line-height:1.4;margin-top:2px!important;white-space:nowrap;
 overflow:hidden;text-overflow:ellipsis}
+
+.garden-row{display:grid!important;grid-template-columns:42px 1fr;column-gap:10px;
+align-items:start;padding:10px 0!important}
+.garden-row-title{line-height:1.45!important;margin:0!important}
+.garden-row-meta{line-height:1.4!important;margin-top:2px!important;white-space:nowrap;
+overflow:hidden;text-overflow:ellipsis}
+.garden-rec-title{line-height:1.4!important}
+.garden-rec-desc{line-height:1.6!important}
 </style>
 </head>
 <body>
