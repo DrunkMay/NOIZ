@@ -7615,6 +7615,15 @@ font-size:1rem;line-height:1.35;-webkit-line-clamp:3}
 white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .card>button.tl-toggle{right:12px!important;bottom:10px!important}
 }
+
+.garden-page *{box-sizing:border-box}
+.garden-rec,.garden-search-card,.garden-section{padding:16px!important;text-align:left}
+.garden-rec h3,.garden-section h3{margin:0 0 8px!important;line-height:1.4}
+.garden-item{display:grid!important;grid-template-columns:42px 1fr;column-gap:10px;
+align-items:start;padding:10px 0!important}
+.garden-item .g-title{line-height:1.45;margin:0!important}
+.garden-item .g-meta{line-height:1.4;margin-top:2px!important;white-space:nowrap;
+overflow:hidden;text-overflow:ellipsis}
 </style>
 </head>
 <body>
