@@ -7703,6 +7703,7 @@ html[data-theme="dark"]{--card:#1c1c1e!important;--text:#f5f5f6!important}
 html[data-theme="dark"] body:not(.garden-mode) .card{background:#1c1c1e!important;color:#f5f5f6!important}
 @media (prefers-color-scheme:dark){html:not([data-theme="light"]) body:not(.garden-mode) .card{background:#1c1c1e!important;color:#f5f5f6!important}}
 .garden-hero{position:relative!important}.garden-days{position:absolute!important;right:12px!important;bottom:10px!important;left:auto!important;top:auto!important}
+@media(min-width:1024px){#list .card,#breaking .card{height:auto!important;min-height:210px}body:not(.garden-mode) #list .card:first-child{grid-column:auto!important}}
 </style>
 </head>
 <body>
