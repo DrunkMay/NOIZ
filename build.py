@@ -7598,6 +7598,10 @@ html[data-theme="dark"]{--bg:#0e0e0f!important;--card:#1a1a1c!important;
 #list .card,#breaking .card{height:210px!important;overflow:hidden}
 @media(max-width:760px){#list .card,#breaking .card{height:176px!important}}
 .card .title{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+
+.card{position:relative!important}
+.card>button.tl-toggle{position:absolute!important;right:12px!important;bottom:12px!important;
+top:auto!important;left:auto!important;margin:0!important;z-index:3}
 </style>
 </head>
 <body>
