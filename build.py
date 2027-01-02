@@ -7632,6 +7632,16 @@ align-items:start;padding:10px 0!important}
 overflow:hidden;text-overflow:ellipsis}
 .garden-rec-title{line-height:1.4!important}
 .garden-rec-desc{line-height:1.6!important}
+
+@import url('https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700&family=Noto+Sans+TC:wght@400;500;700&display=swap');
+body.garden-mode,.garden-page{font-family:'Baloo 2','Noto Sans TC','PingFang TC',sans-serif!important}
+.garden-hero h2,.garden-rec-title,.garden-section h3{font-weight:700;letter-spacing:.02em}
+body.garden-mode[data-season="spring"]{background:linear-gradient(180deg,#fff0f5,#fffaf0 55%)!important}
+body.garden-mode[data-season="summer"]{background:linear-gradient(180deg,#e8f7ee,#fffaf0 55%)!important}
+body.garden-mode[data-season="autumn"]{background:linear-gradient(180deg,#fff2df,#fffaf0 55%)!important}
+body.garden-mode[data-season="winter"]{background:linear-gradient(180deg,#eef4fb,#fffaf0 55%)!important}
+body.garden-mode[data-season="newyear"]{background:linear-gradient(180deg,#fff3d6,#fffaf0 55%)!important}
+body.garden-mode[data-season="christmas"]{background:linear-gradient(180deg,#eaf5ec,#fffaf0 55%)!important}
 </style>
 </head>
 <body>
@@ -9716,7 +9726,7 @@ if("serviceWorker" in navigator){
   });
 }
 </script>
-</body>
+<script>(function(){var d=new Date(),m=d.getMonth()+1,day=d.getDate(),s='winter';if(m===12&&day>=20)s='christmas';else if(m===1&&day<=5)s='newyear';else if(m>=3&&m<=5)s='spring';else if(m>=6&&m<=8)s='summer';else if(m>=9&&m<=11)s='autumn';document.body.dataset.season=s;})();</script></body>
 </html>
 """
 
