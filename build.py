@@ -7602,6 +7602,19 @@ html[data-theme="dark"]{--bg:#0e0e0f!important;--card:#1a1a1c!important;
 .card{position:relative!important}
 .card>button.tl-toggle{position:absolute!important;right:12px!important;bottom:12px!important;
 top:auto!important;left:auto!important;margin:0!important;z-index:3}
+
+@media(max-width:760px){
+#list .card,#breaking .card{height:148px!important;padding:12px!important;
+display:grid!important;grid-template-columns:92px 1fr;grid-template-rows:20px 1fr 20px;
+column-gap:12px;row-gap:4px;align-content:start}
+.card .thumb{grid-column:1;grid-row:1/4;width:92px;height:92px;align-self:start}
+.card .card-top,.card .meta{grid-column:2;grid-row:1;margin:0!important}
+.card .title{grid-column:2;grid-row:2;margin:0!important;min-height:0!important;
+font-size:1rem;line-height:1.35;-webkit-line-clamp:3}
+.card .meta-src{grid-column:2;grid-row:3;margin:0!important;padding-right:76px!important;
+white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card>button.tl-toggle{right:12px!important;bottom:10px!important}
+}
 </style>
 </head>
 <body>
