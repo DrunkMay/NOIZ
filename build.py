@@ -2705,7 +2705,7 @@ def similarity(a, b):
     if not a or not b:
         return 0.0
     shared = len(a & b)
-    if shared < 3:
+    if shared < 5:
         return 0.0
     return shared / min(len(a), len(b))  # overlap coefficient
 
@@ -2735,7 +2735,7 @@ def group_stories(articles):
             score = max(similarity(art_tokens, t) for t in story["_tokens"])
             # 同一媒體的後續報導需要更高相似度才併入，避免把不同新聞黏在一起
             same_family = art["family"] in story["_families"]
-            threshold = 0.62 if same_family else 0.42
+            threshold = 0.70 if same_family else 0.55
             if score >= threshold and score > best_score:
                 best, best_score = story, score
         if best is None:
