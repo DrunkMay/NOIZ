@@ -7591,6 +7591,9 @@ html[data-theme="dark"]{--bg:#0e0e0f!important;--card:#1a1a1c!important;
 #breaking .card{height:100%;display:flex;flex-direction:column}
 #breaking .card .meta{margin-top:auto}
 @media(max-width:1023px){#breaking .card{height:190px}}
+
+.card{position:relative}
+.card .tl-toggle{position:absolute!important;right:12px;bottom:12px;top:auto!important;left:auto!important}
 </style>
 </head>
 <body>
