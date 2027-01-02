@@ -7667,6 +7667,7 @@ body.garden-mode[data-season="newyear"] .garden-hero{border-color:#d94f30!import
 padding:12px;border:3px dashed #e8a93d;border-radius:24px;background:#fffaf0;
 font-size:1rem;color:#6b4a12}
 .garden-weather b{font-size:1.05rem}
+body.garden-mode dialog,body.garden-mode dialog *{font-family:'jf-openhuninn','Baloo 2','Noto Sans TC',sans-serif!important}
 </style>
 </head>
 <body>
