@@ -9789,9 +9789,9 @@ if("serviceWorker" in navigator){
 }
 </script>
 <script>(function(){var d=new Date(),m=d.getMonth()+1,day=d.getDate(),s='winter';if(m===12&&day>=20)s='christmas';else if(m===1&&day<=5)s='newyear';else if(m>=3&&m<=5)s='spring';else if(m>=6&&m<=8)s='summer';else if(m>=9&&m<=11)s='autumn';document.body.dataset.season=s;})();</script><script>(function(){var el=document.getElementById('garden-weather');if(!el)return;
-fetch('https://api.open-meteo.com/v1/forecast?latitude=23.0833&longitude=113.3172&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=Asia%2FShanghai&forecast_days=3')
+fetch('https://api.open-meteo.com/v1/forecast?latitude=23.0833&longitude=113.3172&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=Asia%2FShanghai&forecast_days=2')
 .then(function(r){return r.json()}).then(function(d){var c={0:'☀️晴',1:'🌤️晴時多雲',2:'⛅多雲',3:'☁️陰',45:'🌫️霧',51:'🌦️毛毛雨',61:'🌧️雨',63:'🌧️雨',65:'🌧️大雨',80:'🌦️陣雨',95:'⛈️雷雨'};
-var names=['今天','明天','後天'];el.innerHTML='<b>🐝 廣州海珠區天氣</b>'+d.daily.time.map(function(t,i){
+var names=['今天','明天'];el.innerHTML='<b>🐝 廣州海珠區天氣</b>'+d.daily.time.map(function(t,i){
 return '<span>'+names[i]+' '+(c[d.daily.weather_code[i]]||'🌤️')+' '+Math.round(d.daily.temperature_2m_min[i])+'–'+Math.round(d.daily.temperature_2m_max[i])+'°C</span>'}).join('');})
 .catch(function(){el.textContent='🌤️ 廣州海珠區天氣暫時載入不了';});})();</script><script>(function(){var el=document.getElementById('garden-days');if(el){var d=Math.floor((new Date()-new Date('2025-03-19T00:00:00+08:00'))/86400000)+1;el.textContent='DAY '+d;document.body.appendChild(el);}})();</script></body>
 </html>
