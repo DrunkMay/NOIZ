@@ -7698,6 +7698,10 @@ body.garden-mode[data-season="newyear"]{background:radial-gradient(circle at 20%
 .garden-row{padding:8px 0!important}
 .garden-days{display:inline!important;font-size:.8rem!important;margin:0 0 0 8px!important}
 .garden-days{position:fixed!important;right:10px!important;bottom:10px!important;font-size:.75rem!important;background:rgba(255,250,240,.9)!important;padding:2px 8px!important;border-radius:999px!important;z-index:50!important;margin:0!important}
+
+html[data-theme="dark"]{--card:#1c1c1e!important;--text:#f5f5f6!important}
+html[data-theme="dark"] body:not(.garden-mode) .card{background:#1c1c1e!important;color:#f5f5f6!important}
+@media (prefers-color-scheme:dark){html:not([data-theme="light"]) body:not(.garden-mode) .card{background:#1c1c1e!important;color:#f5f5f6!important}}
 </style>
 </head>
 <body>
