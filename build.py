@@ -7691,6 +7691,7 @@ margin:8px 0 0!important;max-width:100%!important;font-size:.75rem!important;ali
 body.garden-mode::before{font-size:42px!important;opacity:.95!important;letter-spacing:18px!important}
 body.garden-mode[data-season="newyear"]{background:radial-gradient(circle at 20% 0,#ffe9a8,transparent 55%),radial-gradient(circle at 85% 10%,#ffd0c2,transparent 50%),linear-gradient(180deg,#fff3d6,#fffaf0)!important}
 .garden-hero{box-shadow:0 18px 40px rgba(217,154,43,.25)!important}
+.garden-days{font-size:1rem;color:#b97a1e;margin-top:8px;font-weight:700}
 </style>
 </head>
 <body>
@@ -7739,6 +7740,7 @@ body.garden-mode[data-season="newyear"]{background:radial-gradient(circle at 20%
 <div class="garden-hero-en">HONEY FOREST GARDEN</div>
 <h2>豬包小花園</h2>
 <p>這是豬包自己的蜂蜜小花園：<br>恐怖小說的新書上架、書評和社群分享都種在這裡</p>
+<div class="garden-days" id="garden-days"></div>
 <div class="garden-weather" id="garden-weather">🌤️ 廣州海珠區天氣載入中…</div>
 </div>
 <div class="garden-rec" id="garden-rec" aria-label="依喜好推薦一本書">
@@ -9781,7 +9783,7 @@ fetch('https://api.open-meteo.com/v1/forecast?latitude=23.0833&longitude=113.317
 .then(function(r){return r.json()}).then(function(d){var c={0:'☀️晴',1:'🌤️晴時多雲',2:'⛅多雲',3:'☁️陰',45:'🌫️霧',51:'🌦️毛毛雨',61:'🌧️雨',63:'🌧️雨',65:'🌧️大雨',80:'🌦️陣雨',95:'⛈️雷雨'};
 var names=['今天','明天','後天'];el.innerHTML='<b>🐝 廣州海珠區天氣</b>'+d.daily.time.map(function(t,i){
 return '<span>'+names[i]+' '+(c[d.daily.weather_code[i]]||'🌤️')+' '+Math.round(d.daily.temperature_2m_min[i])+'–'+Math.round(d.daily.temperature_2m_max[i])+'°C</span>'}).join('');})
-.catch(function(){el.textContent='🌤️ 廣州海珠區天氣暫時載入不了';});})();</script></body>
+.catch(function(){el.textContent='🌤️ 廣州海珠區天氣暫時載入不了';});})();</script><script>(function(){var el=document.getElementById('garden-days');if(el){var d=Math.floor((new Date()-new Date('2025-03-19T00:00:00+08:00'))/86400000)+1;el.textContent='DAY '+d;}})();</script></body>
 </html>
 """
 
