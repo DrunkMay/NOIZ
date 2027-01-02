@@ -7594,6 +7594,10 @@ html[data-theme="dark"]{--bg:#0e0e0f!important;--card:#1a1a1c!important;
 
 .card{position:relative}
 .card .tl-toggle{position:absolute!important;right:12px;bottom:12px;top:auto!important;left:auto!important}
+
+#list .card,#breaking .card{height:210px!important;overflow:hidden}
+@media(max-width:760px){#list .card,#breaking .card{height:176px!important}}
+.card .title{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 </style>
 </head>
 <body>
