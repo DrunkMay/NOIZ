@@ -7586,6 +7586,11 @@ html[data-theme="dark"]{--bg:#0e0e0f!important;--card:#1a1a1c!important;
 .garden-pager{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none}
 .garden-pager::-webkit-scrollbar{display:none}
 .garden-pager button{flex:0 0 auto;min-width:36px;min-height:36px;padding:4px 10px}
+
+#breaking{align-items:stretch}
+#breaking .card{height:100%;display:flex;flex-direction:column}
+#breaking .card .meta{margin-top:auto}
+@media(max-width:1023px){#breaking .card{height:190px}}
 </style>
 </head>
 <body>
