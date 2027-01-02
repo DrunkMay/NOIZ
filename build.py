@@ -7697,6 +7697,7 @@ body.garden-mode[data-season="newyear"]{background:radial-gradient(circle at 20%
 .garden-rec,.garden-search-card,.garden-section{padding:12px!important;margin:10px 0!important}
 .garden-row{padding:8px 0!important}
 .garden-days{display:inline!important;font-size:.8rem!important;margin:0 0 0 8px!important}
+.garden-days{position:fixed!important;right:10px!important;bottom:10px!important;font-size:.75rem!important;background:rgba(255,250,240,.9)!important;padding:2px 8px!important;border-radius:999px!important;z-index:50!important;margin:0!important}
 </style>
 </head>
 <body>
