@@ -7704,6 +7704,7 @@ html[data-theme="dark"] body:not(.garden-mode) .card{background:#1c1c1e!importan
 @media (prefers-color-scheme:dark){html:not([data-theme="light"]) body:not(.garden-mode) .card{background:#1c1c1e!important;color:#f5f5f6!important}}
 .garden-hero{position:relative!important}.garden-days{position:absolute!important;right:12px!important;bottom:10px!important;left:auto!important;top:auto!important}
 @media(min-width:1024px){#list .card,#breaking .card{height:auto!important;min-height:210px}body:not(.garden-mode) #list .card:first-child{grid-column:auto!important}}
+@keyframes bearFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}.garden-hero-img{animation:bearFloat 3s ease-in-out infinite}
 </style>
 </head>
 <body>
