@@ -7650,6 +7650,18 @@ body.garden-mode[data-season="summer"] .garden-hero{background:linear-gradient(1
 body.garden-mode[data-season="autumn"] .garden-hero{background:linear-gradient(135deg,#ffe3c2,#fff2df)!important}
 body.garden-mode[data-season="winter"] .garden-hero{background:linear-gradient(135deg,#dbeafe,#eef4fb)!important}
 body.garden-mode[data-season="christmas"] .garden-hero{background:linear-gradient(135deg,#d9ecd9,#f3e8e8)!important}
+
+@font-face{font-family:'jf-openhuninn';src:url('https://cdn.jsdelivr.net/gh/justfont/open-huninn-font@master/font/jf-openhuninn-2.0.ttf') format('truetype');font-display:swap}
+.garden-page,.garden-page *{font-family:'jf-openhuninn','Baloo 2','Noto Sans TC',sans-serif!important}
+body.garden-mode::before{font-size:26px!important;opacity:.9!important}
+body.garden-mode[data-season="newyear"]::before{content:"🏮 🧧 ✨ 🏮 🐝 🍯 🧧 ✨ 🏮 🧧 ✨ 🏮"!important}
+body.garden-mode[data-season="christmas"]::before{content:"🎄 ❄️ ⭐ 🎅 🐝 🍯 ❄️ 🎄 ⭐ ❄️"!important}
+body.garden-mode[data-season="spring"]::before{content:"🌸 🦋 🌷 🐝 🍯 🌸 🌷 🦋 🌸"!important}
+body.garden-mode[data-season="summer"]::before{content:"🌻 🍉 🌿 🐝 🍯 🌻 ☀️ 🌿 🌻"!important}
+body.garden-mode[data-season="autumn"]::before{content:"🍂 🎃 🍁 🐝 🍯 🍂 🍁 🎃 🍂"!important}
+body.garden-mode[data-season="winter"]::before{content:"❄️ ⛄ 🧣 🐝 🍯 ❄️ ⛄ ❄️"!important}
+.garden-hero,.garden-rec,.garden-search-card,.garden-section{border:3px dashed #e8a93d!important;border-radius:28px!important}
+body.garden-mode[data-season="newyear"] .garden-hero{border-color:#d94f30!important;background:linear-gradient(135deg,#fff0b8,#ffd76e)!important}
 </style>
 </head>
 <body>
