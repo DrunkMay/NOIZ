@@ -7692,6 +7692,10 @@ body.garden-mode::before{font-size:42px!important;opacity:.95!important;letter-s
 body.garden-mode[data-season="newyear"]{background:radial-gradient(circle at 20% 0,#ffe9a8,transparent 55%),radial-gradient(circle at 85% 10%,#ffd0c2,transparent 50%),linear-gradient(180deg,#fff3d6,#fffaf0)!important}
 .garden-hero{box-shadow:0 18px 40px rgba(217,154,43,.25)!important}
 .garden-days{font-size:1rem;color:#b97a1e;margin-top:8px;font-weight:700}
+
+.garden-hero{padding:14px!important}
+.garden-rec,.garden-search-card,.garden-section{padding:12px!important;margin:10px 0!important}
+.garden-row{padding:8px 0!important}
 </style>
 </head>
 <body>
