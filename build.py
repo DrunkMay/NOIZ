@@ -7671,6 +7671,8 @@ body.garden-mode dialog,body.garden-mode dialog *{font-family:'jf-openhuninn','B
 
 .garden-weather{font-size:.85rem!important;padding:8px!important}
 .garden-weather span{background:#fff;border:2px dashed #f0cf8a;border-radius:16px;padding:4px 10px}
+.garden-weather{flex-direction:column!important;align-items:center!important}
+.garden-weather span{width:100%;text-align:center;box-sizing:border-box}
 </style>
 </head>
 <body>
