@@ -7683,6 +7683,10 @@ background:rgba(255,250,240,.75)!important;border:2px dashed #e8a93d!important;m
 margin:8px 0 0!important;max-width:100%!important;font-size:.75rem!important;align-items:flex-start!important}
 .garden-hero .garden-weather span{text-align:left!important;width:auto!important}
 
+
+body.garden-mode::before{font-size:42px!important;opacity:.95!important;letter-spacing:18px!important}
+body.garden-mode[data-season="newyear"]{background:radial-gradient(circle at 20% 0,#ffe9a8,transparent 55%),radial-gradient(circle at 85% 10%,#ffd0c2,transparent 50%),linear-gradient(180deg,#fff3d6,#fffaf0)!important}
+.garden-hero{box-shadow:0 18px 40px rgba(217,154,43,.25)!important}
 </style>
 </head>
 <body>
