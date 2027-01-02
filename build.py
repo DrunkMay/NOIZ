@@ -7702,6 +7702,7 @@ body.garden-mode[data-season="newyear"]{background:radial-gradient(circle at 20%
 html[data-theme="dark"]{--card:#1c1c1e!important;--text:#f5f5f6!important}
 html[data-theme="dark"] body:not(.garden-mode) .card{background:#1c1c1e!important;color:#f5f5f6!important}
 @media (prefers-color-scheme:dark){html:not([data-theme="light"]) body:not(.garden-mode) .card{background:#1c1c1e!important;color:#f5f5f6!important}}
+.garden-hero{position:relative!important}.garden-days{position:absolute!important;right:12px!important;bottom:10px!important;left:auto!important;top:auto!important}
 </style>
 </head>
 <body>
@@ -9793,7 +9794,7 @@ fetch('https://api.open-meteo.com/v1/forecast?latitude=23.0833&longitude=113.317
 .then(function(r){return r.json()}).then(function(d){var c={0:'☀️晴',1:'🌤️晴時多雲',2:'⛅多雲',3:'☁️陰',45:'🌫️霧',51:'🌦️毛毛雨',61:'🌧️雨',63:'🌧️雨',65:'🌧️大雨',80:'🌦️陣雨',95:'⛈️雷雨'};
 var names=['今天','明天'];el.innerHTML='<b>🐝 廣州海珠區天氣</b>'+d.daily.time.map(function(t,i){
 return '<span>'+names[i]+' '+(c[d.daily.weather_code[i]]||'🌤️')+' '+Math.round(d.daily.temperature_2m_min[i])+'–'+Math.round(d.daily.temperature_2m_max[i])+'°C</span>'}).join('');})
-.catch(function(){el.textContent='🌤️ 廣州海珠區天氣暫時載入不了';});})();</script><script>(function(){var el=document.getElementById('garden-days');if(el){var d=Math.floor((new Date()-new Date('2025-03-19T00:00:00+08:00'))/86400000)+1;el.textContent='DAY '+d;document.body.appendChild(el);}})();</script></body>
+.catch(function(){el.textContent='🌤️ 廣州海珠區天氣暫時載入不了';});})();</script><script>(function(){var el=document.getElementById('garden-days');if(el){var d=Math.floor((new Date()-new Date('2025-03-19T00:00:00+08:00'))/86400000)+1;el.textContent='DAY '+d;;}})();</script></body>
 </html>
 """
 
