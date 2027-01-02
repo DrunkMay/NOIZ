@@ -7678,6 +7678,10 @@ body.garden-mode dialog,body.garden-mode dialog *{font-family:'jf-openhuninn','B
 background:rgba(255,250,240,.75)!important;border:2px dashed #e8a93d!important;max-width:60%}
 .garden-hero .garden-weather span{background:transparent!important;border:none!important;padding:2px!important}
 .garden-hero .garden-weather{font-size:.7rem!important;padding:4px 8px!important;max-width:52%!important;line-height:1.5!important}
+
+.garden-hero .garden-weather{border:none!important;background:transparent!important;padding:0!important;
+margin:8px 0 0!important;max-width:100%!important;font-size:.75rem!important;align-items:flex-start!important}
+.garden-hero .garden-weather span{text-align:left!important;width:auto!important}
 </style>
 </head>
 <body>
