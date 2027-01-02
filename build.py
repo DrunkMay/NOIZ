@@ -7642,6 +7642,14 @@ body.garden-mode[data-season="winter"]{background:linear-gradient(180deg,#eef4fb
 body.garden-mode[data-season="newyear"]{background:linear-gradient(180deg,#fff3d6,#fffaf0 55%)!important}
 body.garden-mode[data-season="christmas"]{background:linear-gradient(180deg,#eaf5ec,#fffaf0 55%)!important}
 .garden-page,.garden-page *{font-family:'Baloo 2','Noto Sans TC','PingFang TC',sans-serif!important}
+
+body.garden-mode[data-season="newyear"]{background:linear-gradient(180deg,#ffe9a8,#fff6da 60%)!important}
+body.garden-mode[data-season="newyear"] .garden-hero{background:linear-gradient(135deg,#fff3c4,#ffe08a)!important}
+body.garden-mode[data-season="spring"] .garden-hero{background:linear-gradient(135deg,#ffe4ee,#fff0f5)!important}
+body.garden-mode[data-season="summer"] .garden-hero{background:linear-gradient(135deg,#d9f2e2,#eefaf1)!important}
+body.garden-mode[data-season="autumn"] .garden-hero{background:linear-gradient(135deg,#ffe3c2,#fff2df)!important}
+body.garden-mode[data-season="winter"] .garden-hero{background:linear-gradient(135deg,#dbeafe,#eef4fb)!important}
+body.garden-mode[data-season="christmas"] .garden-hero{background:linear-gradient(135deg,#d9ecd9,#f3e8e8)!important}
 </style>
 </head>
 <body>
