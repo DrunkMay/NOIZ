@@ -7673,6 +7673,10 @@ body.garden-mode dialog,body.garden-mode dialog *{font-family:'jf-openhuninn','B
 .garden-weather span{background:#fff;border:2px dashed #f0cf8a;border-radius:16px;padding:4px 10px}
 .garden-weather{flex-direction:column!important;align-items:center!important}
 .garden-weather span{width:100%;text-align:center;box-sizing:border-box}
+
+.garden-hero .garden-weather{margin:10px 0 0!important;padding:6px!important;font-size:.8rem!important;
+background:rgba(255,250,240,.75)!important;border:2px dashed #e8a93d!important;max-width:60%}
+.garden-hero .garden-weather span{background:transparent!important;border:none!important;padding:2px!important}
 </style>
 </head>
 <body>
@@ -7721,8 +7725,8 @@ body.garden-mode dialog,body.garden-mode dialog *{font-family:'jf-openhuninn','B
 <div class="garden-hero-en">HONEY FOREST GARDEN</div>
 <h2>豬包小花園</h2>
 <p>這是豬包自己的蜂蜜小花園：<br>恐怖小說的新書上架、書評和社群分享都種在這裡</p>
-</div>
 <div class="garden-weather" id="garden-weather">🌤️ 廣州海珠區天氣載入中…</div>
+</div>
 <div class="garden-rec" id="garden-rec" aria-label="依喜好推薦一本書">
 <div class="garden-rec-head"><span>🌻 今天推薦一本</span><span class="garden-rec-why" id="garden-rec-why">依豬包的喜好挑的</span></div>
 <div class="garden-rec-body" id="garden-rec-body">
