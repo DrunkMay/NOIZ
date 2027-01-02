@@ -7696,6 +7696,7 @@ body.garden-mode[data-season="newyear"]{background:radial-gradient(circle at 20%
 .garden-hero{padding:14px!important}
 .garden-rec,.garden-search-card,.garden-section{padding:12px!important;margin:10px 0!important}
 .garden-row{padding:8px 0!important}
+.garden-days{display:inline!important;font-size:.8rem!important;margin:0 0 0 8px!important}
 </style>
 </head>
 <body>
