@@ -7683,14 +7683,6 @@ background:rgba(255,250,240,.75)!important;border:2px dashed #e8a93d!important;m
 margin:8px 0 0!important;max-width:100%!important;font-size:.75rem!important;align-items:flex-start!important}
 .garden-hero .garden-weather span{text-align:left!important;width:auto!important}
 
-.garden-page button,.garden-page .garden-back,.garden-rec button{border-radius:12px!important}
-.garden-hero,.garden-rec,.garden-search-card,.garden-section{border-radius:16px!important;border-style:solid!important;border-width:1px!important}
-
-body.garden-mode{background:#fdf8ee!important}
-body.garden-mode::before{opacity:.25!important;font-size:18px!important}
-.garden-hero{background:#fffdf6!important;border:none!important;border-bottom:2px solid #f0cf8a!important;border-radius:0!important;box-shadow:none!important}
-.garden-rec,.garden-search-card,.garden-section{background:transparent!important;border:none!important;box-shadow:none!important;border-bottom:1px solid #eee0c0!important;border-radius:0!important}
-.garden-page button{background:#f7c65c!important;border:none!important;color:#5a3d10!important;box-shadow:none!important}
 </style>
 </head>
 <body>
