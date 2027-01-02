@@ -7582,6 +7582,10 @@ body.garden-mode .garden-section{background:#fffaf0!important;color:#4a3517!impo
 html[data-theme="dark"]{--bg:#0e0e0f!important;--card:#1a1a1c!important;
 --text:#f2f0ea!important;--muted:#b8b5ad!important;--line:#33322e!important}
 .card{background:var(--card)!important;color:var(--text)}
+
+.garden-pager{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none}
+.garden-pager::-webkit-scrollbar{display:none}
+.garden-pager button{flex:0 0 auto;min-width:36px;min-height:36px;padding:4px 10px}
 </style>
 </head>
 <body>
