@@ -7717,7 +7717,7 @@ body.garden-mode dialog,body.garden-mode dialog *{font-family:'jf-openhuninn','B
 <h2>豬包小花園</h2>
 <p>這是豬包自己的蜂蜜小花園：<br>恐怖小說的新書上架、書評和社群分享都種在這裡</p>
 </div>
-<div class="garden-weather" id="garden-weather">🌤️ 廣州天氣載入中…</div>
+<div class="garden-weather" id="garden-weather">🌤️ 廣州海珠區天氣載入中…</div>
 <div class="garden-rec" id="garden-rec" aria-label="依喜好推薦一本書">
 <div class="garden-rec-head"><span>🌻 今天推薦一本</span><span class="garden-rec-why" id="garden-rec-why">依豬包的喜好挑的</span></div>
 <div class="garden-rec-body" id="garden-rec-body">
@@ -9754,11 +9754,11 @@ if("serviceWorker" in navigator){
 }
 </script>
 <script>(function(){var d=new Date(),m=d.getMonth()+1,day=d.getDate(),s='winter';if(m===12&&day>=20)s='christmas';else if(m===1&&day<=5)s='newyear';else if(m>=3&&m<=5)s='spring';else if(m>=6&&m<=8)s='summer';else if(m>=9&&m<=11)s='autumn';document.body.dataset.season=s;})();</script><script>(function(){var el=document.getElementById('garden-weather');if(!el)return;
-fetch('https://api.open-meteo.com/v1/forecast?latitude=23.1291&longitude=113.2644&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=Asia%2FShanghai&forecast_days=3')
+fetch('https://api.open-meteo.com/v1/forecast?latitude=23.0833&longitude=113.3172&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=Asia%2FShanghai&forecast_days=3')
 .then(function(r){return r.json()}).then(function(d){var c={0:'☀️晴',1:'🌤️晴時多雲',2:'⛅多雲',3:'☁️陰',45:'🌫️霧',51:'🌦️毛毛雨',61:'🌧️雨',63:'🌧️雨',65:'🌧️大雨',80:'🌦️陣雨',95:'⛈️雷雨'};
-var names=['今天','明天','後天'];el.innerHTML='<b>🐝 廣州天氣</b>'+d.daily.time.map(function(t,i){
+var names=['今天','明天','後天'];el.innerHTML='<b>🐝 廣州海珠區天氣</b>'+d.daily.time.map(function(t,i){
 return '<span>'+names[i]+' '+(c[d.daily.weather_code[i]]||'🌤️')+' '+Math.round(d.daily.temperature_2m_min[i])+'–'+Math.round(d.daily.temperature_2m_max[i])+'°C</span>'}).join('');})
-.catch(function(){el.textContent='🌤️ 廣州天氣暫時載入不了';});})();</script></body>
+.catch(function(){el.textContent='🌤️ 廣州海珠區天氣暫時載入不了';});})();</script></body>
 </html>
 """
 
