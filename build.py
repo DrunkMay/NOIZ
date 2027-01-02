@@ -6873,7 +6873,7 @@ body.garden-mode #list{display:block}
 .garden-hero h2{grid-column:1;grid-row:2;margin:4px 0 6px;font-size:1.8rem}
 .garden-hero p{grid-column:1;grid-row:3;font-size:.92rem;line-height:1.6}
 .garden-hero-img{display:block;grid-column:2;grid-row:1/4;width:100%;
-  height:220px;object-fit:cover;object-position:center 38%;
+  height:220px;object-fit:cover;object-position:32% 38%;
   border-radius:18px;border:2px solid #f0cf8a;margin:0;
   position:relative;z-index:1}
 .garden-hero:not(:has(.garden-hero-img)){grid-template-columns:minmax(0,1fr)}
