@@ -6124,7 +6124,7 @@ TEMPLATE = r"""<!DOCTYPE html>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="NOIZ">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,700;6..72,900&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,700;6..72,900&family=Baloo+2:wght@500;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 :root{
   --bg:#fafafa;--card:#fff;--text:#111113;--muted:#6f7278;--line:#e6e6e8;
@@ -7633,7 +7633,6 @@ overflow:hidden;text-overflow:ellipsis}
 .garden-rec-title{line-height:1.4!important}
 .garden-rec-desc{line-height:1.6!important}
 
-@import url('https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700&family=Noto+Sans+TC:wght@400;500;700&display=swap');
 body.garden-mode,.garden-page{font-family:'Baloo 2','Noto Sans TC','PingFang TC',sans-serif!important}
 .garden-hero h2,.garden-rec-title,.garden-section h3{font-weight:700;letter-spacing:.02em}
 body.garden-mode[data-season="spring"]{background:linear-gradient(180deg,#fff0f5,#fffaf0 55%)!important}
@@ -7642,6 +7641,7 @@ body.garden-mode[data-season="autumn"]{background:linear-gradient(180deg,#fff2df
 body.garden-mode[data-season="winter"]{background:linear-gradient(180deg,#eef4fb,#fffaf0 55%)!important}
 body.garden-mode[data-season="newyear"]{background:linear-gradient(180deg,#fff3d6,#fffaf0 55%)!important}
 body.garden-mode[data-season="christmas"]{background:linear-gradient(180deg,#eaf5ec,#fffaf0 55%)!important}
+.garden-page,.garden-page *{font-family:'Baloo 2','Noto Sans TC','PingFang TC',sans-serif!important}
 </style>
 </head>
 <body>
