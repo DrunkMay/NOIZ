@@ -7668,6 +7668,9 @@ padding:12px;border:3px dashed #e8a93d;border-radius:24px;background:#fffaf0;
 font-size:1rem;color:#6b4a12}
 .garden-weather b{font-size:1.05rem}
 body.garden-mode dialog,body.garden-mode dialog *{font-family:'jf-openhuninn','Baloo 2','Noto Sans TC',sans-serif!important}
+
+.garden-weather{font-size:.85rem!important;padding:8px!important}
+.garden-weather span{background:#fff;border:2px dashed #f0cf8a;border-radius:16px;padding:4px 10px}
 </style>
 </head>
 <body>
